@@ -394,3 +394,24 @@ html[data-theme] body #app #prospectingView #prospectorMarketPanel #marketPulseD
 html[data-theme] body #app #prospectingView #prospectorMarketPanel #marketPulseDataPanel #marketReviewStatus[data-state="waiting"] {color:var(--ds-muted)!important}
 html[data-theme] body #app #prospectingView #prospectorMarketPanel #marketPulseDataPanel #marketReviewStatus[data-state="fresh"] {color:var(--ds-success)!important}
 html[data-theme] body #app #prospectingView #prospectorMarketPanel #marketPulseDataPanel #marketReviewStatus[data-state="error"] {color:var(--ds-danger)!important}
+
+/* Hotspotting uses the same flat report rows; outreach controls are separate. */
+html[data-theme] body #app #prospectorMarketPanel .market-hotspot-results{padding-inline:0!important}
+html[data-theme] body #app #prospectorMarketPanel .market-hotspot-results #marketPulseList{margin:0!important;border-top:1px solid var(--ds-rule)!important}
+html[data-theme] body #app #prospectorMarketPanel .market-hotspot-results .market-review-head #clearMarketPulseEvents{min-height:44px!important;flex:none}
+html[data-theme] body #app #prospectorMarketPanel .market-hotspot-actions{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;grid-column:1/-1;min-width:0}
+html[data-theme] body #app #prospectorMarketPanel .market-hotspot-actions button,
+html[data-theme] body #app #prospectorMarketPanel .market-hotspot-remove{min-height:44px!important;min-width:44px!important;font-size:12px!important;box-sizing:border-box}
+html[data-theme] body #app #prospectorMarketPanel .market-hotspot-start{padding:6px 12px!important;white-space:normal}
+html[data-theme] body #app #prospectorMarketPanel :is(.market-hotspot-sms,.market-hotspot-skip,.market-hotspot-remove){box-shadow:none!important}
+html[data-theme] body #app #prospectorMarketPanel .market-hotspot-sms{display:inline-grid;place-items:center;padding:0!important}
+html[data-theme] body #app #prospectorMarketPanel .market-hotspot-sms svg{width:19px;height:19px}
+html[data-theme] body #app #prospectorMarketPanel #hotSpottingPanel .market-hotspot-results{padding-top:6px!important}
+html[data-theme] body #app #prospectorMarketPanel #hotSpottingPanel .market-hotspot-results .market-review-head{align-items:center!important}
+html[data-theme] body #app #prospectorMarketPanel #hotSpottingPanel .market-review-head>div{flex:1 1 auto;min-width:0}
+html[data-theme] body #app #prospectorMarketPanel #hotSpottingPanel :is(.market-hotspot-actions button,.market-hotspot-remove,#clearMarketPulseEvents){width:auto!important;max-width:100%!important;min-width:44px!important;min-height:44px!important}
+html[data-theme] body #app #prospectorMarketPanel #hotSpottingPanel .market-hotspot-actions button{flex:0 0 auto!important}
+html[data-theme] body #app #prospectorMarketPanel #hotSpottingPanel #backFromMarketPulse{border:0!important;background:transparent!important;padding-inline:0!important;margin-inline:0!important}
+html[data-theme] body #app #prospectorMarketPanel #hotSpottingPanel .market-hotspot-row .market-collection-row-details summary::after{content:'⌄';margin-left:auto}
+html[data-theme] body #app #prospectorMarketPanel #hotSpottingPanel .market-hotspot-row .market-collection-row-details[open] summary::after{content:'⌃'}
+html[data-theme] body #app #prospectorMarketPanel #hotSpottingPanel .market-hotspot-start:disabled{background:transparent!important;border:1px solid var(--ds-rule)!important;color:var(--ds-muted)!important;opacity:1!important}

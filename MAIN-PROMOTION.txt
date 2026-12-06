@@ -1,3 +1,60 @@
+AGNT v2.30.25 | Shared MarketPulse and Hotspotting report layout
+Baseline: AGNT-v2.30.24-Home-Rings-Main-RC.zip, SHA-256
+6af3394568ed201f0781b1abdb7e787e7e0d7068c4a169915299670092a49601.
+At preparation, GitHub main's head was 479737cbed0c087d8883969d7fafee38108b51ac.
+
+WHAT CHANGED
+- Market → Hotspotting → Market Updates uses the same compact property row
+  as MarketPulse: status, address, configuration, price, date and Report
+  details. Report movement, prior price, auction and agency evidence stay
+  available. A sold report without sale price is still Price undisclosed.
+- The outreach line adds clients ready, estimated time and requested follow-ups.
+  Start/Resume session, Bulk SMS draft and Skip sit inline. No-match rows
+  cannot start a session or draft SMS. Completed rows retain their outcome
+  counts under Report details, where Remove from queue also lives. Clearing
+  or removing queue items still preserves Market Overview history.
+- Fixed a start-state bug found while testing: the old start handler changed
+  a normalised copy of the event instead of the stored record. The original
+  event now receives the existing sessionStartedAt timestamp so returning
+  from a started session can show Resume session. No change to storage schema,
+  call outcomes, skip behaviour, recipient selection, priority or two-day
+  queue retention. MarketPulse stays read-only and otherwise unchanged.
+
+VALIDATION
+- Fixture Chromium at 320, 390 and 430px in light and dark: same report data
+  and type styling in both tabs, two-day queue, report details preserved
+  during refresh, action sizes, disabled no-match state, opening SMS draft
+  without sending, start/resume/back, skip/completed counts and removal.
+- Existing Home rings and taps, Schedule, People, MarketPulse and Performance
+  fixture smoke checks; campaign/GCI, Schedule and archive checks; browser
+  root worker 2.30.24 → 2.30.25 → offline load → rollback, sibling routes,
+  version markers, manifest/icons, protected file hashes and full ZIP tested.
+- Not tested on a physical phone or with a live account. No calls, SMS, live
+  writes or deployment performed.
+
+CHANGED FILES
+app.js                         Shared report rows and saved session-start state.
+index.html                     Scoped Hotspotting queue header and release.
+design-cohesion.css            Compact actions and disclosure within Hotspotting.
+MAIN-PROMOTION.txt             This note; previous release notes preserved.
+campaign-storage.js            Release marker.
+campaign-walkthrough.js        Release marker.
+gci-view.js                    Release marker.
+operating-system-checks.mjs    Release expectations.
+operating-system-data.js       Release marker.
+operating-system.js            Release marker.
+prospecting-storage.js         Release marker.
+runtime.js                     Release marker.
+service-worker.js              Release/cache markers only.
+
+NO CONFIGURATION CHANGES
+Firebase, rules, scripts, permissions, storage keys, Android, icons and GitHub
+Pages settings do not need changes. Use the existing app-only main overlay
+workflow. Preserve repository-only files; do not replace the entire repo.
+Nothing deployed.
+
+---- PRIOR MAIN PROMOTION NOTES (HISTORICAL, UNCHANGED) ----
+
 AGNT v2.30.24 | Restore the Home metrics screen | Main release candidate
 Source: AGNT-v2.30.23-Daily-Workflow-Main-RC.zip
 Source SHA-256: 182fb75e14d21e95a41711ff5d75756f93cb5b23035afbd1cd9845d7844930fa
