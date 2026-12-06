@@ -9,14 +9,16 @@
 <meta name="apple-mobile-web-app-title" content="AGNT">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
-<link rel="stylesheet" href="styles.css?v=1.46.65-siri">
-<link rel="stylesheet" href="cleanup.css?v=1.46.65-siri">
-<link rel="stylesheet" href="visual-system.css?v=1.46.65-siri">
+<link rel="stylesheet" href="styles.css?v=2.30.24-main-rc1">
+<link rel="stylesheet" href="cleanup.css?v=2.30.24-main-rc1">
+<link rel="stylesheet" href="visual-system.css?v=2.30.24-main-rc1">
+<link rel="stylesheet" href="operating-system.css?v=2.30.24-main-rc1">
+<link rel="stylesheet" href="design-cohesion.css?v=2.30.24-main-rc1">
 <title>AGNT</title>
 </head>
 <body>
 <div id="statusBarSurface" aria-hidden="true"></div>
-<div id="bootGate" class="boot-gate" aria-live="polite"><div class="boot-mark">AGNT<span aria-hidden="true">.</span></div><small>Loading your day…</small></div>
+<div id="bootGate" class="boot-gate" aria-live="polite"><div class="boot-mark">AGNT<span aria-hidden="true">.</span></div><small id="bootStatus">Loading your day…</small><button id="bootRetry" class="boot-retry" type="button" aria-describedby="bootStatus" hidden>Retry loading</button></div>
 <div id="authGate" class="auth-gate hidden">
   <form id="authForm" class="auth-card glass" onsubmit="return false;">
     <div class="brand-mark">AGNT</div>
@@ -441,7 +443,7 @@
         <div class="view-head timeline-view-head">
           <div><span>YOUR DAY</span><h2 id="timelineDateLabel"></h2></div>
         </div>
-        <section class="timeline-overview glass">
+        <section id="scheduleCurrentOverview" class="timeline-overview glass">
           <div class="timeline-command-head">
             <span id="timelineCurrentKicker" class="timeline-overview-label">RIGHT NOW</span>
             <time id="timelineCurrentTime">—</time>
@@ -457,6 +459,7 @@
         </section>
         <div class="schedule-plan-heading"><div><h3>Day plan</h3><p id="schedulePlanSummary"></p></div><button id="openTaskComposer" class="schedule-add-task" type="button"><span aria-hidden="true">+</span> Add task</button></div>
         <section id="associateAlerts" class="associate-schedule" aria-label="Associate completion updates" aria-live="polite" hidden></section>
+        <section id="osSchedule" aria-label="Your listing actions" hidden></section>
         <section id="associateSchedule" class="associate-schedule" aria-label="Associate daily tasks" hidden></section>
         <section id="dailyTimeline" class="daily-timeline glass" aria-label="Day plan" aria-live="polite"></section>
         <button id="openDayReview" class="open-day-review hidden" type="button"><span>DAY IN REVIEW</span><strong>Review Day and Send Stats</strong><b aria-hidden="true">›</b></button>
@@ -551,7 +554,7 @@
           <button id="endKnockingSession" type="button">End Session</button>
         </header>
         <section id="knockingHotSpottingRecommendations" class="knocking-hotspot-recommendations glass hidden" aria-label="Recommended streets to door knock">
-          <div class="knocking-hotspot-head knocking-hotspot-intro"><span>PRIORITY STREET</span><strong>Choose where to knock</strong><small>Just Listed or Sold activity matched to contact data in AGNT.</small></div>
+          <div class="knocking-hotspot-head knocking-hotspot-intro"><span>PRIORITY STREET</span><strong>Street focus</strong><small>Choose a street from recent listed and sold activity.</small></div>
           <label class="knocking-street-picker" for="knockingStreetSelect"><span>Street</span><select id="knockingStreetSelect" aria-label="Choose a priority street"></select><small id="knockingStreetSummary"></small></label>
           <button id="toggleKnockingHotSpotting" class="knocking-hotspot-toggle" type="button" aria-expanded="false" aria-controls="knockingHotSpottingList">
             <span class="knocking-hotspot-detail-label">Why this street</span>
@@ -647,7 +650,7 @@
             <div class="leaderboard-hero-copy"><span id="leaderboardHeroLabel">YOUR DAY</span><h3 id="leaderboardHeadline">Ready when you are</h3><small id="leaderboardHeroContext">Your activity will appear here.</small></div>
           </div>
           <div class="leaderboard-summary-line" aria-label="Selected period summary">
-            <div><strong id="leaderboardHeroRank">—</strong><span>Your position</span></div>
+            <div><strong id="leaderboardHeroRank">—</strong><span id="leaderboardHeroRankLabel">Your position</span></div>
             <div><strong id="leaderboardGap">—</strong><span>Gap to lead</span></div>
             <div><strong id="leaderboardAgentCount">0</strong><span>Agents ranked</span></div>
           </div>
@@ -680,7 +683,7 @@
       <div class="prospecting-toolbar glass">
         <div class="prospecting-search-wrap">
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg>
-          <input id="prospectSearch" type="search" placeholder="Search name, street, suburb, phone etc." autocomplete="off">
+          <input id="prospectSearch" type="search" placeholder="Search contacts" aria-label="Search contacts by name, address or phone" autocomplete="off">
         </div>
         <button id="openManualDialler" class="prospecting-call-button" type="button" aria-label="Open call keypad" title="Call a number">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.2 3.9 9.8 3c.7-.2 1.5.2 1.8.9l1.2 3.1c.2.6.1 1.2-.4 1.6l-1.7 1.5a14 14 0 0 0 3.2 3.2l1.5-1.7c.4-.5 1.1-.6 1.6-.4l3.1 1.2c.7.3 1.1 1.1.9 1.8l-.9 2.6c-.3.9-1.1 1.5-2.1 1.5C10.8 18.3 5.7 13.2 5.7 6c0-1 .6-1.8 1.5-2.1Z"/></svg>
@@ -793,9 +796,9 @@
         </section>
 
         <section id="prospectorMarketPanel" class="prospector-market-panel hidden" aria-live="polite">
-          <div id="myMarketHub" class="my-market-hub">
-            <section id="myMarketSignal" class="my-market-signal" aria-label="Market snapshot"><div class="my-market-signal-head"><div><span class="eyebrow">IMPORTED REPORTS</span><h3 class="market-overview-title">Your market at a glance</h3><p id="myMarketCounts" class="my-market-counts"></p></div><button class="marketpulse-orb my-market-pulse" type="button" data-my-market-open="marketpulse" aria-label="MarketPulse — view today’s activity"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17 9 10l4 5 7-9"/><path d="M15 6h5v5"/></svg></button></div><p id="myMarketLifetimeTotals" class="my-market-muted"></p><div id="myMarketAnalytics"></div></section>
-            <div class="my-market-controls"><details class="my-market-refine"><summary><span>Filters</span><small id="myMarketRefineSummary">All suburbs · All categories</small></summary><div class="my-market-selects"><label><span class="my-market-field-title">Suburb</span><select id="myMarketSuburb"><option value="">All suburbs</option></select></label><label><span class="my-market-field-title">Category</span><select id="myMarketCategory"><option value="">All categories</option><option value="House">House</option><option value="Strata">Strata</option><option value="Unknown">Not recorded</option></select></label></div></details><label><span class="my-market-field-title">Show</span><select id="myMarketStatus"><option value="current">Current listings</option><option value="aged60">60+ days</option><option value="aged90">90+ days</option><option value="aged120">120+ days</option><option value="withdrawn">Withdrawn · last 6 months</option><option value="sold">Sold · last 6 months</option><option value="price">Price changes</option><option value="auction">Auction results</option></select></label></div>
+          <div id="myMarketHub" class="my-market-hub market-collection">
+            <section id="myMarketSignal" class="my-market-signal" aria-label="Market snapshot"><div class="my-market-signal-head"><div><span class="eyebrow">IMPORTED REPORTS</span><h3 class="market-overview-title">Market snapshot</h3><p id="myMarketCounts" class="my-market-counts"></p></div><button class="marketpulse-orb my-market-pulse" type="button" data-my-market-open="marketpulse" aria-label="MarketPulse — view today’s activity"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17 9 10l4 5 7-9"/><path d="M15 6h5v5"/></svg></button></div><details class="market-collection-disclosure"><summary>Report totals and insights</summary><p id="myMarketLifetimeTotals" class="my-market-muted"></p><div id="myMarketAnalytics"></div></details></section>
+            <div class="market-collection-tabs" aria-label="Market Overview property filters"><button type="button" data-market-overview-filter="current" aria-pressed="false">Listed</button><button type="button" data-market-overview-filter="sold" aria-pressed="false">Sold</button><button type="button" data-market-overview-filter="price" aria-pressed="false">Price</button><button type="button" data-market-overview-filter="withdrawn" aria-pressed="false">Withdrawn</button></div><div class="my-market-controls"><details class="my-market-refine"><summary><span>Filters</span><small id="myMarketRefineSummary">All suburbs · All categories</small></summary><div class="my-market-selects"><label><span class="my-market-field-title">Suburb</span><select id="myMarketSuburb"><option value="">All suburbs</option></select></label><label><span class="my-market-field-title">Category</span><select id="myMarketCategory"><option value="">All categories</option><option value="House">House</option><option value="Strata">Strata</option><option value="Unknown">Not recorded</option></select></label><label><span class="my-market-field-title">Show</span><select id="myMarketStatus"><option value="current">Current listings</option><option value="aged60">60+ days</option><option value="aged90">90+ days</option><option value="aged120">120+ days</option><option value="withdrawn">Withdrawn · last 6 months</option><option value="sold">Sold · last 6 months</option><option value="price">Price changes</option><option value="auction">Auction results</option></select></label></div></details></div>
             <div class="market-list-heading"><h3>Properties</h3><span id="myMarketListCount"></span></div>
             <div id="myMarketProperties" class="my-market-properties"></div>
             <button id="myMarketMore" class="secondary hidden" type="button">Show more properties</button>
@@ -817,15 +820,15 @@
             </section>
             <button id="openMarketPulseData" class="marketpulse-page-entry" type="button"><span class="marketpulse-page-entry-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 17 9 10l4 5 7-9"/><path d="M15 6h5v5"/></svg></span><span><strong>MarketPulse</strong><small>Review today’s property activity</small></span><b aria-hidden="true">›</b></button>
           </div>
-          <div id="marketPulseDataPanel" class="market-pulse-data-panel hidden">
+          <div id="marketPulseDataPanel" class="market-pulse-data-panel market-collection hidden">
             <button id="backFromMarketPulseData" class="market-pulse-back text-btn" type="button">‹ Back to Market Updates</button>
             <span id="marketPulseEventCount" hidden>0</span>
             <section class="market-review-panel glass">
               <div class="market-review-head">
-                <div><span id="marketReviewDate">DAILY REVIEW</span><h3>Property activity</h3><small id="marketReviewOpportunitySummary">Listed and Sold activity is prioritised.</small></div>
+                <div><span id="marketReviewDate">DAILY REVIEW</span><h3>Daily activity</h3></div>
                 <span id="marketReviewStatus" class="daily-briefing-status" data-state="waiting">Awaiting today</span>
               </div>
-              <div id="marketReviewCounts" class="market-review-counts" aria-label="MarketPulse review totals"></div>
+              <div id="marketReviewCounts" class="market-review-counts" aria-label="MarketPulse review totals"></div><details class="market-collection-disclosure"><summary>Report status and context</summary><small id="marketReviewOpportunitySummary">Listed and Sold activity is prioritised.</small></details>
               <div id="marketReviewFilters" class="market-review-filters" aria-label="Filter MarketPulse events">
                 <button class="active" type="button" data-market-review-filter="all">All</button>
                 <button type="button" data-market-review-filter="listed">Listed</button>
@@ -1021,6 +1024,8 @@ Thanks,
 
 
 
+    <section id="listingsView" class="view" aria-label="Campaign workspace"></section>
+
     <section id="settingsView" class="view">
       <button class="workspace-back" type="button" data-workspace-route="profile-back">‹ Back</button>
       <div class="settings glass">
@@ -1033,6 +1038,16 @@ Thanks,
           <article><span>This week</span><strong id="profileWeekScore">0%</strong></article>
           <article><span>Work days</span><strong id="profileWorkDays">4</strong></article>
         </div>
+        <section class="settings-identity" aria-label="Agent details">
+        <label>Mobile for SMS signature<input id="agentMobile" type="tel" maxlength="50" placeholder="Your mobile number"></label>
+        <label>Agent name<input id="agentName" type="text" maxlength="40" placeholder="Your name"></label>
+        </section>
+        <fieldset class="settings-targets"><legend>Activity targets</legend><div class="settings-target-grid">
+        <label>Calls target<input id="callsTarget" type="number" min="1"></label>
+        <label>Connects target<input id="connectsTarget" type="number" min="1"></label>
+        <label>Data target<input id="dataTarget" type="number" min="1"></label>
+        <label>Weekly knocking (minutes)<input id="weeklyKnockTarget" type="number" min="1"></label>
+        </div></fieldset>
         <fieldset id="teamAccountCard" class="team-account-settings">
           <legend>Team</legend>
           <div class="team-account-summary">
@@ -1044,32 +1059,7 @@ Thanks,
           <button id="leaveCurrentTeam" class="secondary team-leave-button hidden" type="button">Leave team</button>
           <button id="openTeamSetup" class="secondary" type="button">Choose setup</button>
         </fieldset>
-        <fieldset class="marketpulse-automation-settings">
-          <legend>MarketPulse Automation</legend>
-          <div class="marketpulse-automation-card">
-            <div class="marketpulse-automation-heading">
-              <div><span id="marketPulseAutomationStatus" data-state="unavailable">Connecting</span><strong id="marketPulseAutomationEmail">Sign in to connect</strong></div>
-              <span class="marketpulse-automation-badge">AUTO</span>
-            </div>
-            <p id="marketPulseAutomationDetail">Checking your automatic Market Updates connection.</p>
-            <div class="marketpulse-automation-route"><span>FORWARD MARKETPULSE TO</span><strong id="marketPulseAutomationDestination">agnt.marketpulse@gmail.com</strong><small>Daily check around 6:00 am Sydney time. Forward from the same email used to sign in to AGNT.</small></div>
-          </div>
-        </fieldset>
-        <label>Mobile for SMS signature<input id="agentMobile" type="tel" maxlength="50" placeholder="Your mobile number"></label>
-        <label>Agent name<input id="agentName" type="text" maxlength="40" placeholder="Your name"></label>
-        <label>Calls target<input id="callsTarget" type="number" min="1"></label>
-        <label>Connects target<input id="connectsTarget" type="number" min="1"></label>
-        <label>Data target<input id="dataTarget" type="number" min="1"></label>
-        <label>Weekly knocking target<input id="weeklyKnockTarget" type="number" min="1"></label>
-        <fieldset class="appearance-settings">
-          <legend>Appearance</legend>
-          <p>Choose how AGNT looks after you sign in.</p>
-          <div class="appearance-options" role="radiogroup" aria-label="Appearance">
-            <label><input type="radio" name="appearancePreference" value="system"><span>System</span></label>
-            <label><input type="radio" name="appearancePreference" value="light"><span>Light</span></label>
-            <label><input type="radio" name="appearancePreference" value="dark"><span>Dark</span></label>
-          </div>
-        </fieldset>
+        <fieldset><legend>GCI goals</legend><div id="gciGoalSettings"></div></fieldset>
         <fieldset class="workday-settings">
           <legend>Accountability days</legend>
           <p>Select the days included in your targets, insights and leaderboard.</p>
@@ -1081,6 +1071,30 @@ Thanks,
             <label><input type="checkbox" name="workDay" value="5"><span>Fri</span></label>
             <label><input type="checkbox" name="workDay" value="6"><span>Sat</span></label>
             <label><input type="checkbox" name="workDay" value="0"><span>Sun</span></label>
+          </div>
+        </fieldset>
+        <details class="settings-disclosure settings-connections"><summary>Email connections</summary><div class="settings-disclosure-body">
+        <fieldset><legend>Email imports</legend><div id="emailImportSettings"></div></fieldset>
+        <fieldset class="marketpulse-automation-settings">
+          <legend>MarketPulse Automation</legend>
+          <div class="marketpulse-automation-card">
+            <div class="marketpulse-automation-heading">
+              <div><span id="marketPulseAutomationStatus" data-state="unavailable">Connecting</span><strong id="marketPulseAutomationEmail">Sign in to connect</strong></div>
+              <span class="marketpulse-automation-badge">AUTO</span>
+            </div>
+            <p id="marketPulseAutomationDetail">Checking your automatic Market Updates connection.</p>
+            <div class="marketpulse-automation-route"><span>FORWARD MARKETPULSE TO</span><strong id="marketPulseAutomationDestination">agnt.marketpulse@gmail.com</strong><small>Daily check around 6:00 am Sydney time. Forward from the same email used to sign in to AGNT.</small></div>
+          </div>
+        </fieldset>
+        </div></details>
+        <details class="settings-disclosure settings-preferences"><summary>Appearance, calendar and alerts</summary><div class="settings-disclosure-body">
+        <fieldset class="appearance-settings">
+          <legend>Appearance</legend>
+          <p>Choose how AGNT looks after you sign in.</p>
+          <div class="appearance-options" role="radiogroup" aria-label="Appearance">
+            <label><input type="radio" name="appearancePreference" value="system"><span>System</span></label>
+            <label><input type="radio" name="appearancePreference" value="light"><span>Light</span></label>
+            <label><input type="radio" name="appearancePreference" value="dark"><span>Dark</span></label>
           </div>
         </fieldset>
         <fieldset class="calendar-preference-settings">
@@ -1116,8 +1130,10 @@ Thanks,
           </div>
           <p id="agntNotifyStatus" role="status" aria-live="polite"></p>
         </fieldset>
+        </div></details>
         <section id="associateTeamControls" class="associate-team-controls" hidden></section>
         <button id="saveSettings" class="primary">Save settings</button>
+        <details class="settings-disclosure settings-maintenance"><summary>Backup and diagnostics</summary><div class="settings-disclosure-body">
         <button id="exportData" class="secondary">Export backup</button>
         <button id="restoreMarketOverview" class="secondary" type="button">Restore Market Overview</button>
         <p id="marketRecoveryStatus" role="status" aria-live="polite"></p>
@@ -1125,9 +1141,10 @@ Thanks,
         <button id="checkCloudSync" class="secondary" type="button">Check cloud sync</button>
         <button id="exportDiagnostics" class="secondary" type="button">Download app diagnostics</button>
         <label class="file-btn secondary">Import backup<input id="importData" type="file" accept="application/json"></label>
+        </div></details>
         <button id="signOut" class="danger">Sign out</button>
         <p id="modeNote"></p>
-        <small class="release-version">AGNT v1.46.65</small>
+        <small class="release-version">AGNT v2.30.24</small>
       </div>
     </section>
   </main>
@@ -1136,6 +1153,7 @@ Thanks,
     <button class="active" type="button" data-view="todayView" data-workspace-area="today" aria-current="page"><b class="tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="4.5" width="16" height="16" rx="3"/><path d="M8 2.5v4M16 2.5v4M4 9h16m-11 6 2 2 5-5"/></svg></b><span>Today</span></button>
     <button type="button" data-view="prospectingView" data-workspace-area="people"><b class="tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M3 20v-1a6 6 0 0 1 12 0v1M16 4.5a3.5 3.5 0 0 1 0 7M18 15a5 5 0 0 1 3 5"/></svg></b><span>People</span></button>
     <button type="button" data-view="prospectingView" data-workspace-area="market"><b class="tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3.5 18.5 9 12l4 3.5L20.5 5M14.5 5h6v6"/></svg></b><span>Market</span></button>
+    <button type="button" data-view="listingsView" data-workspace-area="listings"><b class="tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10H3zM9 20v-7h6v7"/></svg></b><span>Campaigns</span></button>
     <button type="button" data-view="insightsView" data-workspace-area="performance"><b class="tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 20h16M6 16v-5M12 16V4M18 16V8"/></svg></b><span>Performance</span></button>
   </nav>
 </div>
@@ -1289,7 +1307,7 @@ Thanks,
 
 
 
-<script src="runtime.js?v=1.46.65-siri"></script>
-<script type="module" src="app.js?v=1.46.65-siri"></script>
+<script src="runtime.js?v=2.30.24-main-rc1"></script>
+<script type="module" src="app.js?v=2.30.24-main-rc1"></script>
 </body>
 </html>

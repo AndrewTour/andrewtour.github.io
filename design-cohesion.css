@@ -1,0 +1,396 @@
+/* AGNT v2.19.0 — Campaigns-led presentation pass.
+   Explicit component scope; no changes to data, hidden states, viewport shells,
+   metric geometry, navigation, modal layers or event targets. */
+html[data-theme] body #app :is(#todayView,#scheduleView,#prospectingView,#insightsView,#settingsView,#appointmentsView){--agnt-section-gap:20px;--agnt-row-gap:12px}
+/* A single active-tab treatment across existing navigation groups. */
+html[data-theme] body #app :is(.today-page-tabs,.prospector-sections,.leaderboard-mode-tabs,.insight-period-switch,.appointment-filter,.broadcast-review-switch,.buyer-quick-filters,.pipeline-temperature-filters,.market-review-filters,.appointment-history-tabs) button{border-radius:0!important;box-shadow:none!important;font-weight:500!important;letter-spacing:0!important;min-height:44px!important}
+html[data-theme] body #app :is(.today-page-tabs,.prospector-sections,.leaderboard-mode-tabs,.insight-period-switch,.appointment-filter,.broadcast-review-switch,.buyer-quick-filters,.pipeline-temperature-filters,.market-review-filters,.appointment-history-tabs) button.active{color:var(--ds-accent)!important;border-bottom-color:var(--ds-accent)!important;background:transparent!important}
+/* Open sections. Keep the meaningful record boundaries below them. */
+html[data-theme] body #app :is(#prospectingView,#settingsView,#insightsView,#appointmentsView) :is(.prospecting-section-head,.buyer-results-head,.market-list-heading,.pipeline-timeframe-head,.appointment-history-head){border:0!important;padding-top:12px!important;padding-bottom:10px!important;box-shadow:none!important}
+html[data-theme] body #app :is(#prospectingView,#settingsView,#insightsView,#appointmentsView) :is(.prospecting-section-head h3,.buyer-results-head h3,.market-list-heading h3,.pipeline-timeframe-head h3,.appointment-history-head h2){font-size:17px!important;font-weight:600!important;line-height:1.35!important;letter-spacing:-.025em!important;color:var(--ds-ink)!important;margin:0!important}
+html[data-theme] body #app :is(.prospecting-section-head>div>span,.pipeline-overview-head>div>span,.my-market-signal-head .eyebrow,.market-review-head>div>span){font-size:10px!important;font-weight:400!important;letter-spacing:0!important;color:var(--ds-muted)!important;line-height:1.5!important}
+/* Counter summaries use spacing rather than internal rules. */
+html[data-theme] body #app :is(.buyer-work-summary dl>div,.profile-kpis>div,.pipeline-overview-stats>div,.my-market-summary-grid>div){border-left:0!important;border-right:0!important}
+html[data-theme] body #app :is(.buyer-work-summary,.pipeline-overview,.my-market-signal,.prospecting-hero,.leaderboard-dashboard,.profile-hero){background:transparent!important;border-radius:0!important;box-shadow:none!important;border-top:0!important;border-left:0!important;border-right:0!important;padding-top:16px!important;padding-bottom:16px!important}
+/* Record names, secondary information and next steps follow Campaigns. */
+html[data-theme] body #app :is(.prospect-card,.buyer-card,.pipeline-seller-card,.market-pulse-card,.my-market-property,.my-market-person-row,.appointment-card-premium){border-radius:0!important;box-shadow:none!important;border-top:0!important;border-left:0!important;border-right:0!important;background:transparent!important;margin-block:0!important;padding-top:16px!important;padding-bottom:16px!important}
+html[data-theme] body #app :is(.prospect-card-copy,.buyer-row-identity,.pipeline-seller-card,.my-market-person-row,.appointment-card-premium) strong{font-weight:600!important;letter-spacing:-.02em!important;color:var(--ds-ink)!important;line-height:1.35!important}
+html[data-theme] body #app :is(.buyer-row-location,.buyer-row-brief,.prospect-card-copy small,.pipeline-seller-card small,.my-market-property small,.appointment-card-premium small){color:var(--ds-muted)!important;line-height:1.5!important;letter-spacing:0!important}
+html[data-theme] body #app :is(.buyer-row-next,.prospect-next-action,.pipeline-seller-next){border:0!important;background:transparent!important;border-radius:0!important;font-weight:400!important;font-size:11px!important;color:var(--ds-secondary)!important}
+/* Quiet secondary actions with the same eight-pixel control radius. */
+html[data-theme] body #app :is(.buyer-card-actions,.person-profile-actions,.prospect-card-actions,.my-market-property-actions,.appointment-card-actions) :is(button,a){min-height:44px!important;border-radius:8px!important;box-shadow:none!important;font-size:12px!important;font-weight:500!important;line-height:1.35!important;letter-spacing:0!important}
+html[data-theme] body #app :is(.buyer-card-actions,.person-profile-actions,.prospect-card-actions,.my-market-property-actions,.appointment-card-actions) :is(button,a):not(.primary):not(.danger):not([href^="tel:"]):not([data-call-buyer]):not([data-prospect-call]){background:var(--ds-canvas)!important;border-color:var(--ds-rule)!important;color:var(--ds-secondary)!important}
+/* Primary commits use the established campaign accent. Destructive actions keep their colour. */
+html[data-theme] body #app :is(#prospectingView,#settingsView,#appointmentsView) button.primary:not(.danger){background:var(--ds-accent)!important;border-color:var(--ds-accent)!important;color:var(--ds-canvas)!important;-webkit-text-fill-color:var(--ds-canvas)!important;border-radius:8px!important;box-shadow:none!important;font-weight:500!important;font-size:13px!important;min-height:44px!important;letter-spacing:0!important}
+/* Existing forms remain readable and avoid iPhone input zoom. */
+html[data-theme] body #app :is(.prospect-editor,.buyer-editor,.seller-property-editor-form,#prospectLogForm,#appointmentForm,.settings) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="file"]):not([type="range"]):not([type="color"]),select,textarea){border:1px solid var(--ds-rule)!important;background:var(--ds-canvas)!important;color:var(--ds-ink)!important;-webkit-text-fill-color:var(--ds-ink)!important;border-radius:8px!important;box-shadow:none!important;font:400 16px/1.4 var(--ds-font)!important;min-height:44px!important;min-width:0!important;max-width:100%!important;box-sizing:border-box!important;padding:10px 12px!important}
+html[data-theme] body #app :is(.prospect-editor,.buyer-editor,#prospectLogForm,#appointmentForm,.settings) label{font-size:12px!important;font-weight:400!important;line-height:1.5!important;color:var(--ds-secondary)!important;letter-spacing:0!important;min-width:0!important}
+html[data-theme] body #app :is(.prospect-editor,.buyer-editor,#appointmentForm,.settings) :is(h3,legend){font-size:15px!important;font-weight:550!important;line-height:1.4!important;letter-spacing:0!important;color:var(--ds-ink)!important}
+/* Profile settings are sections, with no nested card chrome. */
+html[data-theme] body #app #settingsView .settings{padding:0!important;background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important}
+html[data-theme] body #app #settingsView fieldset{border:0!important;border-bottom:1px solid var(--ds-rule)!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;padding:16px 0!important;margin:12px 0!important;min-width:0!important}
+html[data-theme] body #app #settingsView fieldset legend{padding:0!important;margin-bottom:8px!important}
+/* Detail pages retain one full-width surface and the existing action order. */
+html[data-theme] body #app #prospectDetail :is(.prospect-profile,.buyer-detail-card,.person-profile,.prospecting-section,.profile-notes,.contact-properties){background:transparent!important;border-radius:0!important;box-shadow:none!important;border-top:0!important;border-left:0!important;border-right:0!important}
+html[data-theme] body #app #prospectDetail :is(.profile-notes,.contact-properties){padding:14px 0!important;margin:0!important}
+html[data-theme] body #app #prospectDetail .device-contact-action{background:transparent!important;border-radius:0!important;box-shadow:none!important;border-top:0!important;border-left:0!important;border-right:0!important;min-height:44px!important}
+/* Day plan keeps activity boundaries but drops redundant inner rules. */
+html[data-theme] body #app #scheduleView :is(.schedule-plan-heading,.timeline-plan-copy,.timeline-plan-actions,.timeline-current-actions){border:0!important;box-shadow:none!important}
+html[data-theme] body #app #scheduleView .schedule-plan-heading{padding:14px 0 10px!important}
+html[data-theme] body #app #scheduleView .schedule-plan-heading h3{font-size:17px!important;font-weight:600!important;letter-spacing:-.025em!important}
+html[data-theme] body #app #scheduleView :is(.timeline-plan-action,.schedule-add-task){min-height:44px!important;border-radius:8px!important;font-size:12px!important;font-weight:500!important;box-shadow:none!important}
+/* Performance keeps rings, bars and rankings intact. */
+html[data-theme] body #app #insightsView :is(.leaderboard-head,.leaderboard-summary-line,.leaderboard-insight,.leaderboard-period-head){background:transparent!important;box-shadow:none!important;border-top:0!important;border-left:0!important;border-right:0!important;border-radius:0!important}
+html[data-theme] body #app #todayInsightsPanel :is(.scorecard-focus,.scorecard-trends,.scorecard-productivity,.scorecard-momentum){background:transparent!important;border-radius:0!important;box-shadow:none!important;border-top:0!important;border-left:0!important;border-right:0!important;padding-top:16px!important;padding-bottom:16px!important}
+/* Preserve visible keyboard focus and established status/destructive colours. */
+html[data-theme] body #app :is(#prospectingView,#settingsView,#appointmentsView,#scheduleView,#insightsView) :is(button,a,input,select,textarea,summary):focus-visible{outline:2px solid var(--ds-focus)!important;outline-offset:3px!important}
+@media(prefers-reduced-motion:reduce){html body #app :is(.prospect-card,.buyer-card,.pipeline-seller-card,.appointment-card-premium){transition:none!important}}
+/* The shared toolbar is the visible navigation above People/Market/Today. */
+html[data-theme] body #app #workspaceToolbar button{min-height:44px!important;border-radius:0!important;font-weight:500!important;box-shadow:none!important}
+html[data-theme] body #app #workspaceToolbar button.active{color:var(--ds-accent)!important;border-bottom-color:var(--ds-accent)!important}
+html[data-theme] body #app #workspaceToolbar button.active::after{background:var(--ds-accent)!important}
+/* People is already named in the page header; retain result counts and all actions. */
+html[data-theme] body #app #prospectorContactsPanel :is(#prospectContactsEyebrow,#prospectContactsHeading,#peopleContactsTotal){display:none!important}
+html[data-theme] body #app #settingsView fieldset{gap:10px!important}
+html[data-theme] body #app #settingsView fieldset legend{text-transform:none!important}
+html[data-theme] body #app #settingsView fieldset p{margin-top:0!important;margin-bottom:10px!important}
+html[data-theme] body #app #settingsView button.secondary{background:var(--ds-canvas)!important;border-color:var(--ds-rule)!important;color:var(--ds-secondary)!important}
+html[data-theme] body #app #settingsView button[data-save-gci-goal]{background:var(--ds-accent)!important;color:var(--ds-canvas)!important;-webkit-text-fill-color:var(--ds-canvas)!important;border-color:var(--ds-accent)!important}
+
+/* Compact contact profile, reusing the buyer call/message icons. */
+html[data-theme] body #app #prospectDetail .contact-compact .prospect-profile-grid{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:8px!important;padding:12px 0!important;border:0!important}
+html[data-theme] body #app #prospectDetail .contact-compact .prospect-profile-grid>div{border:0!important;padding:0!important;min-width:0!important}
+html[data-theme] body #app #prospectDetail .contact-compact .prospect-profile-grid span{font-size:9px!important;letter-spacing:0!important;line-height:1.4!important;font-weight:400!important}
+html[data-theme] body #app #prospectDetail .contact-compact .prospect-profile-grid strong{font-size:14px!important;line-height:1.5!important;font-weight:550!important;overflow-wrap:anywhere}
+html[data-theme] body #app #prospectDetail .contact-compact .person-profile-actions{grid-template-columns:44px 44px minmax(0,1fr)!important;justify-content:start!important;gap:8px!important;padding:10px 0!important;border:0!important}
+html body #app #prospectDetail .contact-compact .person-profile-actions svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.7}
+html[data-theme] body #app #prospectDetail .contact-compact .contact-tools-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:10px 0}
+html[data-theme] body #app #prospectDetail .contact-compact .contact-tools-row button{display:flex!important;align-items:center;justify-content:center;gap:4px;min-width:0;min-height:44px!important;border:1px solid var(--ds-rule)!important;border-radius:8px!important;padding:6px!important;font-size:11px!important;font-weight:400!important;text-align:center;background:var(--ds-canvas)!important;color:var(--ds-secondary)!important}
+html[data-theme] body #app #prospectDetail .contact-compact .contact-tools-row button strong{font-size:11px!important;font-weight:500!important;line-height:1.3!important}
+html body #app #prospectDetail .contact-tools-row button small,html body #app #prospectDetail .contact-tools-row button b[aria-hidden]{display:none!important}
+html body #app #prospectDetail .contact-tools-row [data-toggle-eom] b{font-size:11px!important}
+html[data-theme] body #app #prospectDetail .contact-compact .contact-property-summary{padding:12px 0!important;border-bottom:1px solid var(--ds-rule);margin-bottom:12px}
+html[data-theme] body #app #prospectDetail .contact-compact .contact-property-summary .property-details-action{border:0!important;padding:0 0 10px!important;min-height:44px!important}
+html[data-theme] body #app #prospectDetail .contact-compact .contact-property-summary .seller-estimate{padding:4px 0!important;margin:0!important;border:0!important;background:transparent!important}
+html[data-theme] body #app #prospectDetail .contact-compact .seller-estimate strong{font-size:21px!important;line-height:1.3!important}
+html[data-theme] body #app #prospectDetail .contact-compact .seller-estimate small{font-size:11px!important;line-height:1.5!important;color:var(--ds-muted)!important}
+html[data-theme] body #app #todayView #knockingMetricCard{border-bottom:0!important}
+@media(max-width:350px){html[data-theme] body #app #prospectDetail .contact-compact .contact-tools-row{grid-template-columns:repeat(2,minmax(0,1fr))}}
+html body #app #prospectDetail .contact-compact .prospect-profile-grid span{display:block!important;min-height:25px!important}
+
+/* Shared contact/buyer profile rhythm, v2.21.0. */
+html[data-theme] body #app #prospectDetail.profile-refined>.prospect-detail-nav{padding:0 0 8px!important;border:0!important;margin:0!important}
+html[data-theme] body #app #prospectDetail.profile-refined>.prospect-detail-nav>button{background:transparent!important;border:0!important;padding:8px 0!important;min-height:44px!important;font-size:12px!important}
+html[data-theme] body #app #prospectDetail .contact-compact .person-profile-head{padding-top:10px!important;padding-bottom:10px!important;border:0!important;gap:10px!important}
+html[data-theme] body #app #prospectDetail .contact-compact .person-profile-head h2{margin:5px 0!important;font-size:24px!important;line-height:1.25!important}
+html[data-theme] body #app #prospectDetail .contact-compact .prospect-profile-grid{padding:8px 0!important}
+html[data-theme] body #app #prospectDetail .contact-compact .prospect-profile-grid span{min-height:16px!important;font-size:9px!important;text-transform:none!important}
+html[data-theme] body #app #prospectDetail .contact-compact .contact-tools-row{display:flex!important;gap:10px;padding:8px 0!important;align-items:flex-start}
+html[data-theme] body #app #prospectDetail .contact-compact .contact-tools-row>button{flex:1}
+html[data-theme] body #app #prospectDetail .contact-compact .profile-more{flex:1;min-width:0}
+html[data-theme] body #app #prospectDetail .contact-compact .profile-more>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;justify-content:center;font-size:12px;border:1px solid var(--ds-rule);border-radius:8px;color:var(--ds-secondary);list-style:none}
+html body #app #prospectDetail .profile-more>summary::-webkit-details-marker{display:none}
+html body #app #prospectDetail .profile-more>summary::after{content:'⌄';margin-left:8px}
+html body #app #prospectDetail .profile-more[open]>summary::after{content:'⌃'}
+html body #app #prospectDetail .profile-more-actions{display:flex;flex-direction:column;gap:6px;padding-top:6px}
+html[data-theme] body #app #prospectDetail .contact-compact .profile-add-property{display:block;width:auto;min-height:44px;background:transparent!important;border:0!important;padding:8px 0!important;font-size:12px;color:var(--ds-secondary)!important}
+html body #app #prospectDetail .profile-add-property small,html body #app #prospectDetail .profile-add-property b{display:none!important}
+html[data-theme] body #app #prospectDetail .contact-compact .contact-property-summary{padding:8px 0!important;margin-bottom:8px!important}
+html[data-theme] body #app #prospectDetail .contact-compact .seller-estimate span{font-size:11px!important;font-weight:400!important;letter-spacing:0!important;text-transform:none!important;color:var(--ds-muted)!important}
+html[data-theme] body #app #prospectDetail .contact-compact .seller-estimate strong{font-size:21px!important;font-weight:500!important;letter-spacing:-.025em!important}
+html[data-theme] body #app #prospectDetail.profile-refined>.prospecting-section{padding:12px 0!important;margin:0!important}
+html[data-theme] body #app #prospectDetail.profile-refined .prospecting-section-head{padding:0 0 8px!important;margin:0!important;min-height:0!important;border:0!important}
+html[data-theme] body #app #prospectDetail.profile-refined .prospecting-section-head h3{font-size:17px!important;font-weight:550!important;margin:0!important}
+html[data-theme] body #app #prospectDetail .contact-compact .buyer-detail-section{padding:12px 0!important;margin:0!important;background:transparent!important;border-radius:0!important}
+html[data-theme] body #app #prospectDetail .contact-compact .buyer-detail-section-head{padding:0 0 8px!important;border:0!important}
+html[data-theme] body #app #prospectDetail .contact-compact .buyer-detail-section-head span{display:none!important}
+
+/* v2.22.0 — booking, task and outcome form rhythm.
+   Preserve field visibility, validation, sheet scrolling and event hooks. */
+html[data-theme] body :is(#appointmentForm,#taskForm,#prospectLogForm,#buyerCallLogForm,#outcomeModal .outcome-sheet,#appointmentAssignmentModal .appointment-assignment-card,.buyer-followup-sheet,.buyer-match-outcome-sheet,#osEditor[data-kind="task"],#osEditor[data-kind="vendor-call"]) label{font-size:12px!important;font-weight:400!important;line-height:1.45!important;letter-spacing:0!important;color:var(--ds-secondary)!important;min-width:0;gap:6px!important}
+html[data-theme] body :is(#appointmentForm,#taskForm,#prospectLogForm,#buyerCallLogForm,#outcomeModal .outcome-sheet,#appointmentAssignmentModal .appointment-assignment-card,.buyer-followup-sheet,.buyer-match-outcome-sheet,#osEditor[data-kind="task"],#osEditor[data-kind="vendor-call"]) label>span{font-weight:400!important;letter-spacing:0!important;font-size:12px!important}
+html[data-theme] body :is(#appointmentForm,#taskForm,#prospectLogForm,#buyerCallLogForm,#outcomeModal .outcome-sheet,#appointmentAssignmentModal .appointment-assignment-card,.buyer-followup-sheet,.buyer-match-outcome-sheet,#osEditor[data-kind="task"],#osEditor[data-kind="vendor-call"]) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]),select,textarea){box-sizing:border-box!important;min-width:0!important;max-width:100%!important;min-height:44px!important;border:1px solid var(--ds-rule)!important;border-radius:8px!important;background:var(--ds-canvas)!important;color:var(--ds-ink)!important;-webkit-text-fill-color:var(--ds-ink)!important;font:400 16px/1.4 var(--ds-font)!important;padding:10px 12px!important;box-shadow:none!important}
+html[data-theme] body :is(#appointmentForm,#taskForm,#prospectLogForm,#buyerCallLogForm,#outcomeModal .outcome-sheet,#appointmentAssignmentModal .appointment-assignment-card,.buyer-followup-sheet,.buyer-match-outcome-sheet,#osEditor[data-kind="task"],#osEditor[data-kind="vendor-call"]) :is(input,textarea)::placeholder{color:var(--ds-muted)!important;font-weight:400!important}
+html[data-theme] body :is(#appointmentForm,#taskForm,#prospectLogForm,#buyerCallLogForm,#outcomeModal .outcome-sheet,#appointmentAssignmentModal .appointment-assignment-card,.buyer-followup-sheet,.buyer-match-outcome-sheet,#osEditor[data-kind="task"],#osEditor[data-kind="vendor-call"]) textarea{height:auto!important;min-height:76px!important;resize:vertical}
+html[data-theme] body :is(#appointmentForm,#taskForm,#prospectLogForm,#buyerCallLogForm,#outcomeModal .outcome-sheet,#appointmentAssignmentModal .appointment-assignment-card,.buyer-followup-sheet,.buyer-match-outcome-sheet,#osEditor[data-kind="task"],#osEditor[data-kind="vendor-call"]) :is(button.primary,button.secondary){min-height:44px!important;border-radius:8px!important;padding:10px 14px!important;font-size:13px!important;font-weight:500!important;line-height:1.4!important;letter-spacing:0!important;box-shadow:none!important}
+html[data-theme] body :is(#appointmentForm,#taskForm,#prospectLogForm,#buyerCallLogForm,#outcomeModal .outcome-sheet,#appointmentAssignmentModal .appointment-assignment-card,.buyer-followup-sheet,.buyer-match-outcome-sheet,#osEditor[data-kind="task"],#osEditor[data-kind="vendor-call"]) button.primary{background:var(--ds-accent)!important;border-color:var(--ds-accent)!important;color:var(--ds-canvas)!important;-webkit-text-fill-color:var(--ds-canvas)!important}
+html[data-theme] body :is(#appointmentForm,#taskForm,#prospectLogForm,#buyerCallLogForm,#outcomeModal .outcome-sheet,#appointmentAssignmentModal .appointment-assignment-card,.buyer-followup-sheet,.buyer-match-outcome-sheet,#osEditor[data-kind="task"],#osEditor[data-kind="vendor-call"]) button.secondary{background:var(--ds-canvas)!important;border-color:var(--ds-rule)!important;color:var(--ds-secondary)!important}
+html[data-theme] body :is(#appointmentForm,#taskForm,#prospectLogForm,#buyerCallLogForm,#outcomeModal .outcome-sheet,#appointmentAssignmentModal .appointment-assignment-card,.buyer-followup-sheet,.buyer-match-outcome-sheet,#osEditor[data-kind="task"],#osEditor[data-kind="vendor-call"]) :is(input,select,textarea,button,summary):focus-visible{outline:2px solid var(--ds-focus)!important;outline-offset:3px!important}
+html[data-theme] body :is(#appointmentForm,#prospectLogForm,#taskForm,#buyerCallLogForm){gap:12px!important}
+html[data-theme] body #app :is(#appointmentForm,#prospectLogForm){padding:12px 0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}
+html[data-theme] body #app :is(#appointmentForm .appointment-schedule,#prospectLogForm .prospect-form-grid){gap:10px!important;margin:0!important;min-width:0}
+html[data-theme] body #app #prospectLogForm .prospect-detail-nav{border:0!important;padding:0 0 8px!important;margin:0!important}
+html[data-theme] body #app #prospectLogForm .prospect-detail-nav button{min-height:44px!important;background:transparent!important;border:0!important;font-size:12px!important;padding:8px!important}
+html[data-theme] body #app #prospectLogForm .prospect-log-person{border:0!important;background:transparent!important;padding:4px 0 8px!important;margin:0!important}
+html[data-theme] body #app #prospectLogForm .prospect-log-person span{font-size:19px!important;font-weight:550!important;letter-spacing:-.02em!important}
+html[data-theme] body :is(.task-composer-card,.appointment-assignment-card,.buyer-followup-sheet,.buyer-match-outcome-sheet){background:var(--ds-canvas)!important;color:var(--ds-ink)!important;border-color:var(--ds-rule)!important;border-radius:16px!important;padding:18px!important;box-shadow:none!important}
+html[data-theme] body :is(.task-composer-head,.buyer-followup-head,.buyer-match-outcome-head){margin-bottom:12px!important;gap:10px!important}
+html[data-theme] body :is(.task-composer-head,.buyer-followup-head,.buyer-match-outcome-head) h2{font-size:20px!important;font-weight:550!important;line-height:1.3!important;letter-spacing:-.025em!important;color:var(--ds-ink)!important;margin:0!important}
+html[data-theme] body .task-composer-head>div>span{display:none!important}
+html[data-theme] body :is(.task-composer-head,.buyer-followup-head,.buyer-match-outcome-head)>button{min-width:44px!important;min-height:44px!important;width:44px!important;height:44px!important;border:0!important;background:transparent!important;color:var(--ds-secondary)!important;border-radius:8px!important}
+html[data-theme] body #outcomeModal .action-sheet-head h2{font-size:20px!important;font-weight:550!important;letter-spacing:-.025em!important}
+html[data-theme] body #outcomeModal .appointment-outcome-context{border:0!important;background:transparent!important;border-radius:0!important;padding:4px 0 10px!important;margin:4px 0 8px!important}
+html[data-theme] body #outcomeModal .appointment-outcome-context strong{font-size:14px!important;font-weight:550!important}
+html[data-theme] body #outcomeModal .appointment-outcome-context small{font-size:12px!important;white-space:normal!important}
+html[data-theme] body #outcomeModal .outcome-options{gap:6px!important;margin:0 0 12px!important}
+html[data-theme] body #outcomeModal .outcome-options button{min-height:44px!important;border-radius:8px!important;padding:8px 10px!important;gap:8px!important}
+html[data-theme] body #outcomeModal .outcome-options button span{font-size:13px!important;font-weight:500!important}
+html[data-theme] body #outcomeModal .outcome-options button i{font-size:11px!important;font-weight:400!important}
+html[data-theme] body #outcomeModal .appointment-outcome-purchase{border:0!important;border-radius:0!important;background:transparent!important;padding:0!important;gap:10px!important}
+html[data-theme] body #outcomeModal .action-sheet-actions{gap:10px!important;border:0!important;background:var(--ds-canvas)!important}
+html[data-theme] body #app #appointmentForm .ofi-duration-summary{background:transparent!important;border:0!important;border-radius:0!important;padding:4px 0!important}
+html[data-theme] body :is(#taskFormError,#appointmentFormError,#outcomeFormError){font-size:12px!important;font-weight:500!important}
+
+/* Existing full-page sheets have stronger selectors; keep their geometry. */
+html[data-theme] body :is(#taskComposerModal#taskComposerModal,#appointmentAssignmentModal#appointmentAssignmentModal,#outcomeModal#outcomeModal,#manualCallOutcomeModal#manualCallOutcomeModal) button.primary{background:var(--ds-accent)!important;border-color:var(--ds-accent)!important;color:var(--ds-canvas)!important;-webkit-text-fill-color:var(--ds-canvas)!important;font-size:13px!important;font-weight:500!important;border-radius:8px!important;min-height:44px!important;letter-spacing:0!important}
+html[data-theme] body #outcomeModal#outcomeModal #outcomeOptions .outcome-option{min-height:44px!important;padding:8px 10px!important;border-radius:8px!important}
+html[data-theme] body #outcomeModal#outcomeModal #outcomeOptions .outcome-option span{font-size:13px!important;font-weight:500!important}
+html[data-theme] body #outcomeModal#outcomeModal #outcomeOptions .outcome-option i{font-size:10px!important;font-weight:400!important}
+html[data-theme] body #taskComposerModal#taskComposerModal#taskComposerModal .task-composer-head{border:0!important;padding-bottom:4px!important;margin-bottom:12px!important}
+html[data-theme] body #manualCallOutcomeModal#manualCallOutcomeModal .manual-call-outcome-options{gap:6px!important}
+html[data-theme] body #manualCallOutcomeModal#manualCallOutcomeModal .manual-call-outcome-options button{min-height:44px!important;border-radius:8px!important;padding:10px 12px!important}
+html[data-theme] body #manualCallOutcomeModal#manualCallOutcomeModal .manual-call-outcome-options span{font-size:13px!important;font-weight:500!important;letter-spacing:0!important}
+html[data-theme] body .buyer-match-outcome-sheet .buyer-match-outcome-options button{min-height:44px!important;border-radius:8px!important}
+html[data-theme] body .buyer-match-outcome-sheet .buyer-match-outcome-options button span{font-size:13px!important;font-weight:500!important;letter-spacing:0!important}
+
+/* v2.23.0 — Profile/settings and Market/session detail rhythm.
+   Native disclosures retain controls and values; no workflow/data changes. */
+html[data-theme] body #app #settingsView#settingsView .settings-identity{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:12px 0}
+html[data-theme] body #app #settingsView#settingsView .settings-target-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;min-width:0}
+html[data-theme] body #app #settingsView#settingsView .settings-identity label,html[data-theme] body #app #settingsView#settingsView .settings-target-grid label{display:grid;gap:6px;min-width:0}
+html[data-theme] body #app #settingsView#settingsView :is(.profile-hero,.profile-kpis){padding:12px 0!important;border:0!important}
+html[data-theme] body #app #settingsView#settingsView .profile-hero-copy h2{font-size:20px!important;font-weight:550!important;letter-spacing:-.025em!important;margin:0 0 4px!important}
+html[data-theme] body #app #settingsView#settingsView .profile-kpis strong{font-size:22px!important;font-weight:500!important}
+html[data-theme] body #app #settingsView#settingsView fieldset{padding:12px 0!important;margin:0!important;border:0!important}
+html[data-theme] body #app #settingsView#settingsView :is(legend,.settings-disclosure>summary){font-size:15px!important;font-weight:550!important;letter-spacing:0!important;color:var(--ds-ink)!important;line-height:1.4!important}
+html[data-theme] body #app #settingsView#settingsView fieldset p{font-size:12px!important;line-height:1.5!important;color:var(--ds-muted)!important}
+html[data-theme] body #app #settingsView#settingsView .settings-disclosure{border:0;border-top:1px solid var(--ds-rule);margin:0;padding:0;background:transparent}
+html[data-theme] body #app #settingsView#settingsView .settings-disclosure>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px;padding:8px 0;cursor:pointer;list-style:none}
+html body #app #settingsView .settings-disclosure>summary::-webkit-details-marker{display:none}
+html body #app #settingsView .settings-disclosure>summary:after{content:'⌄';color:var(--ds-muted);flex-shrink:0}
+html body #app #settingsView .settings-disclosure[open]>summary:after{content:'⌃'}
+html[data-theme] body #app #settingsView#settingsView .settings-disclosure-body{display:grid;gap:10px;padding:0 0 14px;min-width:0}
+html[data-theme] body #app #settingsView#settingsView .settings-disclosure-body :is(button,.file-btn){min-height:44px!important;font-size:12px!important;font-weight:500!important;border-radius:8px!important;box-shadow:none!important}
+html[data-theme] body #app #settingsView#settingsView .settings-disclosure-body :is(.marketpulse-automation-card,.marketpulse-automation-route){background:transparent!important;border:0!important;border-radius:0!important;padding:8px 0!important;box-shadow:none!important}
+html[data-theme] body #app #settingsView#settingsView .marketpulse-automation-route strong{font-size:14px!important;font-weight:500!important;overflow-wrap:anywhere}
+html[data-theme] body #app #settingsView#settingsView :is(#accountEmail,#modeNote,.release-version){font-size:11px!important;line-height:1.5!important;color:var(--ds-muted)!important}
+/* Market property details retain ownership cautions and evidence. */
+html[data-theme] body #app #myMarketPropertyScreen#myMarketPropertyScreen :is(.my-market-detail-head,.my-market-detail-section){border:0!important;border-radius:0!important;background:transparent!important;padding:12px 0!important;margin:0!important;box-shadow:none!important}
+html[data-theme] body #app #myMarketPropertyScreen#myMarketPropertyScreen .my-market-detail-head h2{font-size:24px!important;font-weight:600!important;line-height:1.25!important;letter-spacing:-.025em!important;margin:6px 0!important;overflow-wrap:anywhere}
+html[data-theme] body #app #myMarketPropertyScreen#myMarketPropertyScreen .my-market-detail-head>strong{font-size:21px!important;font-weight:500!important;letter-spacing:-.025em!important}
+html[data-theme] body #app #myMarketPropertyScreen#myMarketPropertyScreen :is(.eyebrow,.my-market-facts dt){font-size:10px!important;font-weight:400!important;letter-spacing:0!important;color:var(--ds-muted)!important}
+html[data-theme] body #app #myMarketPropertyScreen#myMarketPropertyScreen h3{font-size:17px!important;font-weight:550!important;line-height:1.4!important;margin:6px 0!important}
+html[data-theme] body #app #myMarketPropertyScreen#myMarketPropertyScreen :is(p,small){font-size:12px!important;line-height:1.5!important;color:var(--ds-muted)!important}
+html[data-theme] body #app #myMarketPropertyScreen#myMarketPropertyScreen .my-market-facts{gap:12px!important;margin:8px 0!important}
+html[data-theme] body #app #myMarketPropertyScreen#myMarketPropertyScreen .my-market-facts>div{border:0!important;padding:0!important;min-width:0!important}
+html[data-theme] body #app #myMarketPropertyScreen#myMarketPropertyScreen .my-market-facts dd{font-size:14px!important;font-weight:500!important;line-height:1.45!important;overflow-wrap:anywhere}
+html[data-theme] body #app #myMarketPropertyScreen#myMarketPropertyScreen :is(button,a,summary){min-height:44px!important;box-sizing:border-box;font-size:12px!important;font-weight:500!important;box-shadow:none!important}
+html[data-theme] body #app #myMarketPropertyScreen#myMarketPropertyScreen .my-market-history li{padding-block:10px!important}
+/* The same flat hierarchy inside the active prospecting workflow. */
+html[data-theme] body #app #prospectingSession#prospectingSession :is(.prospect-session-card,.prospect-session-context){background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;padding:12px 0!important}
+html[data-theme] body #app #prospectingSession#prospectingSession .prospect-session-head{border:0!important;padding:8px 0!important;margin:0 0 8px!important;gap:10px!important}
+html[data-theme] body #app #prospectingSession#prospectingSession .prospect-session-card h2{font-size:24px!important;font-weight:600!important;letter-spacing:-.025em!important;line-height:1.25!important}
+html[data-theme] body #app #prospectingSession#prospectingSession .prospect-session-card>p{font-size:13px!important;color:var(--ds-muted)!important;line-height:1.5!important}
+html[data-theme] body #app #prospectingSession#prospectingSession :is(.seller-session-status,.prospect-session-context span){font-size:11px!important;font-weight:400!important;letter-spacing:0!important;color:var(--ds-muted)!important}
+html[data-theme] body #app #prospectingSession#prospectingSession .prospect-session-context strong{font-size:14px!important;font-weight:500!important}
+html[data-theme] body #app #prospectingSession#prospectingSession .prospect-session-context small{font-size:12px!important;line-height:1.5!important;color:var(--ds-muted)!important}
+html[data-theme] body #app #prospectingSession#prospectingSession .prospect-session-actions{gap:8px!important;padding:8px 0!important;border:0!important}
+html[data-theme] body #app #prospectingSession#prospectingSession :is(button,a){min-height:44px!important;font-size:12px!important;font-weight:500!important;border-radius:8px!important;box-shadow:none!important}
+@media(max-width:350px){html[data-theme] body #app #settingsView#settingsView .settings-identity{grid-template-columns:minmax(0,1fr)}}
+html[data-theme] body #app #settingsView#settingsView :is(.settings-identity,.settings-target-grid)>label{margin:0!important;padding:0!important}
+html[data-theme] body #app #prospectingSession#prospectingSession .prospect-session-context>div{border:0!important;padding:8px 0!important;background:transparent!important}
+
+/* v2.24.0 — One collection language for Overview and MarketPulse.
+   Shared row markup/styles; dates, evidence and opportunity states retained. */
+html[data-theme] body #app #prospectorMarketPanel#prospectorMarketPanel .market-collection{--market-row-gap:6px}
+html[data-theme] body #app #prospectorMarketPanel#prospectorMarketPanel :is(.my-market-signal,.market-review-panel){padding:12px 0!important;margin:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}
+html[data-theme] body #app #prospectorMarketPanel#prospectorMarketPanel :is(.my-market-signal-head,.market-review-head){gap:12px!important;padding:0!important;margin:0 0 10px!important;border:0!important;align-items:start!important}
+html[data-theme] body #app #prospectorMarketPanel#prospectorMarketPanel .my-market-signal-head>div>.eyebrow{display:none!important}
+html[data-theme] body #app #prospectorMarketPanel#prospectorMarketPanel :is(.market-overview-title,.market-review-head h3){font-size:17px!important;font-weight:550!important;letter-spacing:-.025em!important;line-height:1.35!important;margin:0 0 10px!important}
+html[data-theme] body #app #prospectorMarketPanel#prospectorMarketPanel :is(#marketReviewDate,#marketReviewStatus){font-size:11px!important;font-weight:400!important;letter-spacing:0!important;line-height:1.45!important}
+html[data-theme] body #app #prospectorMarketPanel#prospectorMarketPanel #marketReviewDate{display:block;margin-bottom:5px}
+html[data-theme] body #app #prospectorMarketPanel#prospectorMarketPanel .my-market-pulse{width:44px!important;min-width:44px!important;height:44px!important;min-height:44px!important;margin:0!important}
+/* The Overview shortcut already has a 44px hit box; the legacy extra hit area overflowed this row. */
+html[data-theme] body #app #prospectorMarketPanel .my-market-pulse::before{content:none}
+html[data-theme] body #app #prospectorMarketPanel#prospectorMarketPanel :is(.my-market-counts,.market-review-counts){display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px!important;padding:8px 0!important;margin:0!important;border:0!important}
+html[data-theme] body #app #prospectorMarketPanel#prospectorMarketPanel .market-review-counts{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+html[data-theme] body #app #prospectorMarketPanel#prospectorMarketPanel :is(.my-market-counts,.market-review-counts)>span{display:flex!important;flex-direction:column;align-items:start!important;gap:3px!important;min-width:0!important;padding:0!important;border:0!important;font-size:11px!important;font-weight:400!important;color:var(--ds-muted)!important;line-height:1.4!important}
+html[data-theme] body #app #prospectorMarketPanel#prospectorMarketPanel :is(.my-market-counts,.market-review-counts) strong{font-size:23px!important;line-height:1.25!important;font-weight:500!important;letter-spacing:-.025em!important;color:var(--ds-ink)!important}
+html[data-theme] body #app #prospectorMarketPanel#prospectorMarketPanel .my-market-counts small{font-size:11px!important;line-height:1.4!important;font-weight:400!important}
+html[data-theme] body #app #prospectorMarketPanel#prospectorMarketPanel :is(.market-collection-disclosure,.my-market-refine){border:0!important;background:transparent!important;padding:0!important;margin:0!important;border-radius:0!important;min-width:0}
+html[data-theme] body #app #prospectorMarketPanel#prospectorMarketPanel :is(.market-collection-disclosure,.my-market-refine)>summary{display:flex;align-items:center;gap:8px;min-height:44px!important;padding:8px 0!important;border:0!important;list-style:none;font-size:12px!important;font-weight:400!important;line-height:1.4!important;letter-spacing:0!important;color:var(--ds-secondary)!important;cursor:pointer}
+html body #app #prospectorMarketPanel .market-collection-disclosure>summary::-webkit-details-marker{display:none}
+html body #app #prospectorMarketPanel .market-collection-disclosure>summary:after{content:'⌄';margin-left:auto;color:var(--ds-muted)}
+html body #app #prospectorMarketPanel .market-collection-disclosure[open]>summary:after{content:'⌃'}
+html[data-theme] body #app #prospectorMarketPanel#prospectorMarketPanel :is(#myMarketLifetimeTotals,#marketReviewOpportunitySummary){font-size:12px!important;font-weight:400!important;line-height:1.5!important;color:var(--ds-muted)!important;margin:0 0 10px!important}
+html[data-theme] body #app #prospectorMarketPanel#prospectorMarketPanel #myMarketAnalytics .my-market-facts{padding:6px 0!important;border:0!important;margin:0!important}
+html[data-theme] body #app #prospectorMarketPanel#prospectorMarketPanel #myMarketAnalytics .my-market-facts>div{border:0!important;padding:6px 0!important}
+html[data-theme] body #app #prospectorMarketPanel#prospectorMarketPanel :is(.market-collection-tabs,.market-review-filters){display:flex!important;gap:0!important;border:0!important;border-bottom:1px solid var(--ds-rule)!important;padding:0!important;margin:8px 0!important;border-radius:0!important;background:transparent!important}
+html[data-theme] body #app #prospectorMarketPanel#prospectorMarketPanel :is(.market-collection-tabs,.market-review-filters)>button{flex:1 1 0!important;min-width:0!important;min-height:44px!important;padding:8px 2px!important;border:0!important;border-bottom:2px solid transparent!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;font-size:12px!important;font-weight:500!important;line-height:1.35!important;color:var(--ds-muted)!important}
+html[data-theme] body #app #prospectorMarketPanel#prospectorMarketPanel :is(.market-collection-tabs,.market-review-filters)>button.active{border-bottom-color:var(--ds-accent)!important;color:var(--ds-accent)!important}
+html[data-theme] body #app #prospectorMarketPanel#prospectorMarketPanel .my-market-controls{display:block!important;padding:0!important;margin:0!important;border:0!important}
+html[data-theme] body #app #prospectorMarketPanel#prospectorMarketPanel .my-market-refine>summary{justify-content:space-between!important;flex-wrap:wrap}
+html[data-theme] body #app #prospectorMarketPanel#prospectorMarketPanel .my-market-refine>summary :is(span,small){font-size:12px!important;font-weight:400!important;letter-spacing:0!important;line-height:1.45!important;color:var(--ds-muted)!important}
+html[data-theme] body #app #prospectorMarketPanel#prospectorMarketPanel .my-market-selects{gap:10px!important;margin-bottom:12px!important}
+html[data-theme] body #app #prospectorMarketPanel#prospectorMarketPanel .my-market-selects select{min-height:44px!important;width:100%!important;box-sizing:border-box!important;border:1px solid var(--ds-rule)!important;border-radius:8px!important;background:var(--ds-canvas)!important;color:var(--ds-ink)!important;font-size:16px!important;font-weight:400!important}
+html[data-theme] body #app #prospectorMarketPanel#prospectorMarketPanel .market-list-heading{padding:8px 0!important;margin:0!important;border:0!important}
+html[data-theme] body #app #prospectorMarketPanel#prospectorMarketPanel .market-list-heading h3{display:none!important}
+html[data-theme] body #app #prospectorMarketPanel#prospectorMarketPanel .market-list-heading span{font-size:11px!important;color:var(--ds-muted)!important;font-weight:400!important}
+/* Matching property hierarchy, with one quiet boundary between records. */
+html[data-theme] body #app #prospectorMarketPanel#prospectorMarketPanel .market-collection-row{display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;gap:8px!important;width:100%!important;min-width:0!important;padding:16px 0!important;margin:0!important;border:0!important;border-bottom:1px solid var(--ds-rule)!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;text-align:left!important;white-space:normal!important}
+html[data-theme] body #app #prospectorMarketPanel#prospectorMarketPanel .market-collection-row-copy{display:grid;gap:6px;min-width:0;grid-column:1}
+html[data-theme] body #app #prospectorMarketPanel#prospectorMarketPanel .market-collection-row-status{display:flex;flex-wrap:wrap;gap:8px;font-size:10px!important;font-weight:500!important;line-height:1.4!important;letter-spacing:0!important;text-transform:none;color:var(--ds-accent)!important}
+html[data-theme] body #app #prospectorMarketPanel#prospectorMarketPanel .market-collection-row-signals{color:var(--ds-muted)!important}
+html[data-theme] body #app #prospectorMarketPanel#prospectorMarketPanel .market-collection-row-signals :is(span,b){background:transparent!important;padding:0!important;border:0!important;font-size:10px!important;font-weight:400!important;color:var(--ds-muted)!important}
+html[data-theme] body #app #prospectorMarketPanel#prospectorMarketPanel .market-collection-row-address{font-size:18px!important;font-weight:550!important;line-height:1.35!important;letter-spacing:-.02em!important;color:var(--ds-ink)!important;overflow-wrap:anywhere}
+html[data-theme] body #app #prospectorMarketPanel#prospectorMarketPanel .market-collection-row-config{font-size:12px!important;font-weight:400!important;line-height:1.5!important;color:var(--ds-muted)!important}
+html[data-theme] body #app #prospectorMarketPanel#prospectorMarketPanel .market-collection-row-price{font-size:15px!important;font-weight:500!important;line-height:1.4!important;letter-spacing:0!important;color:var(--ds-ink)!important}
+html[data-theme] body #app #prospectorMarketPanel#prospectorMarketPanel .market-collection-row-footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;font-size:11px!important;font-weight:400!important;line-height:1.5!important;color:var(--ds-muted)!important}
+html[data-theme] body #app #prospectorMarketPanel#prospectorMarketPanel .market-collection-row-footer small{font-size:11px!important;font-weight:400!important;color:var(--ds-muted)!important}
+html[data-theme] body #app #prospectorMarketPanel#prospectorMarketPanel .market-collection-row-arrow{align-self:center;grid-column:2;font-size:20px!important;font-weight:400!important;color:var(--ds-muted)!important}
+html[data-theme] body #app #prospectorMarketPanel#prospectorMarketPanel .market-collection-row-details{grid-column:1/-1;min-width:0;margin:0!important}
+html[data-theme] body #app #prospectorMarketPanel#prospectorMarketPanel .market-collection-row-details summary{min-height:44px;display:flex;align-items:center;gap:8px;font-size:11px;font-weight:400;color:var(--ds-muted);cursor:pointer}
+html[data-theme] body #app #prospectorMarketPanel#prospectorMarketPanel .market-collection-row-details p{font-size:12px!important;font-weight:400!important;line-height:1.5!important;color:var(--ds-muted)!important;margin:0 0 8px!important}
+html[data-theme] body #app #prospectorMarketPanel#prospectorMarketPanel #backFromMarketPulseData{padding:6px 0!important;margin:0 0 8px!important;border:0!important;background:transparent!important;min-height:44px!important;font-size:12px!important;font-weight:400!important;color:var(--ds-secondary)!important}
+html[data-theme] body #app #prospectorMarketPanel#prospectorMarketPanel .my-market-refine>summary{display:flex!important;flex-wrap:nowrap!important;gap:10px!important}
+html[data-theme] body #app #prospectorMarketPanel#prospectorMarketPanel .my-market-refine>summary>small{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* Startup recovery is a single action, only visible after a load failure. */
+.boot-gate .boot-retry{
+  min-height:44px;min-width:44px;padding:0 14px;font:inherit;font-size:.875rem;
+  font-weight:700;color:inherit;background:transparent;border:1px solid currentColor;
+  border-radius:8px;cursor:pointer;
+}
+.boot-gate .boot-retry[hidden]{display:none}
+.boot-gate #bootStatus{max-width:min(290px,calc(100vw - 32px));text-align:center}
+
+/* Large People lists keep every result searchable and selectable. Browsers
+   that support content visibility can defer layout/paint of offscreen rows. */
+@supports (content-visibility:auto) and (contain-intrinsic-block-size:auto 84px){
+  html body #app #prospectContactList[data-long-people-list]>.people-record-row{
+    content-visibility:auto;contain-intrinsic-block-size:auto 84px;
+  }
+}
+
+
+/* Reuse the app's safe-area surface only for a genuine, delayed wait. */
+body:has(#bootGate[data-startup-loading]:not(.hidden):not([aria-hidden="true"])) #statusBarSurface::before,
+body:has(#app:not(.hidden) #listingsView.active[data-preparing-campaigns]):not(:has(#bootGate:not(.hidden):not([aria-hidden="true"]))) #statusBarSurface::before {
+  content:"";position:absolute;top:100%;inset-inline:0;height:2px;
+  background:var(--ds-accent,#d05832);opacity:.2;
+}
+body:has(#bootGate[data-startup-loading]:not(.hidden):not([aria-hidden="true"])) #statusBarSurface::after,
+body:has(#app:not(.hidden) #listingsView.active[data-preparing-campaigns]):not(:has(#bootGate:not(.hidden):not([aria-hidden="true"]))) #statusBarSurface::after {
+  content:"";position:absolute;top:100%;left:30%;width:40%;height:2px;
+  background:var(--ds-accent,#d05832);
+}
+@media (prefers-reduced-motion:no-preference) {
+  body:has(#bootGate[data-startup-loading]:not(.hidden):not([aria-hidden="true"])) #statusBarSurface::after,
+  body:has(#app:not(.hidden) #listingsView.active[data-preparing-campaigns]):not(:has(#bootGate:not(.hidden):not([aria-hidden="true"]))) #statusBarSurface::after {
+    animation:agnt-loading-cue 1.35s ease-in-out infinite alternate;
+  }
+}
+@keyframes agnt-loading-cue {from{transform:translateX(-75%)}to{transform:translateX(75%)}}
+
+/* v2.30.7 — spacing audit: named controls, comparable editors and list introductions only. */
+html[data-theme] body #app .topbar .top-actions #todaySyncSlot{
+  flex:0 0 44px;width:44px;min-width:44px;height:36px;
+}
+html[data-theme] body #app #syncBadge{
+  --sync-dot:#d79a20;
+  --sync-halo:rgba(215,154,32,.13);
+  position:relative;display:grid;place-items:center;flex:none;
+  width:44px;min-width:44px;height:44px;min-height:44px;margin:0;padding:0;
+  background:transparent!important;border:0!important;box-shadow:none!important;transform:none;
+}
+html[data-theme] body #app #syncBadge::after{
+  content:"";width:9px;height:9px;border-radius:50%;pointer-events:none;
+  background:var(--sync-dot);box-shadow:0 0 0 2px var(--sync-halo);
+}
+html[data-theme] body #app #syncBadge.live{--sync-dot:#18aa75;--sync-halo:rgba(24,170,117,.13)}
+html[data-theme] body #app #syncBadge.saving{--sync-dot:#0b63f3;--sync-halo:rgba(11,99,243,.13)}
+html[data-theme] body #app #syncBadge.offline{--sync-dot:#9aa1ad;--sync-halo:rgba(154,161,173,.14)}
+html[data-theme] body #app #syncBadge.error{--sync-dot:#d83c54;--sync-halo:rgba(216,60,84,.13)}
+html[data-theme] body #app #syncBadge:focus-visible{outline:2px solid var(--ds-focus);outline-offset:-4px}
+html[data-theme] body #app .leaderboard-period-bar .leaderboard-mode-tabs button{
+  min-width:44px!important;justify-content:center;text-align:center;
+}
+html[data-theme] body #app #listingsView .gci-segments button{min-width:44px!important}
+html[data-theme] body #app #listingsView .os-task-row .os-task-title{min-height:44px!important;padding-block:4px!important}
+
+/* Keep existing section boundaries and conditional fields; align just the recurring label and row gaps. */
+html[data-theme] body{--agnt-label-gap:8px;--agnt-field-row-gap:12px}
+html[data-theme] body #app #prospectDetail :is(#prospectEditor,#buyerEditor,#sellerPropertyEditor,#prospectLogForm,#buyerPurchaseForm),
+html[data-theme] body #app #listingsView #osEditor,
+html[data-theme] body #taskForm{gap:var(--agnt-field-row-gap)!important}
+html[data-theme] body :is(#appointmentForm,#taskForm,#osEditor,#buyerCallLogForm,#outcomeModal .outcome-sheet,#appointmentAssignmentModal .appointment-assignment-card,.buyer-followup-sheet,.buyer-match-outcome-sheet) label:not(.auction-toggle):not(.os-checkbox-label){
+  gap:var(--agnt-label-gap)!important;
+}
+html[data-theme] body #app #listingsView #osEditor .os-form-grid,
+html[data-theme] body #app #prospectDetail :is(.prospect-form-grid,.buyer-config-grid:not(.hidden)),
+html[data-theme] body #app #appointmentForm .appointment-schedule,
+html[data-theme] body #taskForm .task-schedule-grid{gap:var(--agnt-field-row-gap)!important}
+html[data-theme] body #app #appointmentForm:is(#appointmentForm)>:is(label,.appointment-schedule){margin-bottom:var(--agnt-field-row-gap)!important}
+html[data-theme] body #app #appointmentForm .appointment-types{margin:0 0 var(--agnt-field-row-gap)!important}
+html[data-theme] body #app #prospectDetail .buyer-editor-section{padding-block:var(--agnt-section-gap)!important}
+
+/* More of the first record, not a redesign: preserve filters, status, explanations and the row layouts. */
+html[data-theme] body #app #prospectorContactsPanel .contacts-head{padding:8px 0!important;gap:8px!important}
+html[data-theme] body #app :is(#prospectorBuyersPanel,#prospectorPipelinePanel) :is(.buyer-work-summary,.pipeline-overview){padding:8px 0 12px!important}
+html[data-theme] body #app :is(#prospectorBuyersPanel,#prospectorPipelinePanel) :is(.buyer-summary-head,.pipeline-overview-head){gap:12px!important}
+html[data-theme] body #app :is(#prospectorBuyersPanel,#prospectorPipelinePanel) :is(.buyer-work-summary h2,.pipeline-overview-head h3){margin:3px 0 4px!important}
+html[data-theme] body #app #prospectorBuyersPanel .buyer-work-summary dl{margin-top:8px!important}
+html[data-theme] body #app #prospectorBuyersPanel .buyer-quick-filters{gap:16px!important;padding-top:4px!important}
+html[data-theme] body #app #prospectorBuyersPanel .buyer-results-head{padding-bottom:4px!important}
+html[data-theme] body #app #prospectorPipelinePanel .pipeline-next-steps{margin:8px 0!important}
+html[data-theme] body #app #prospectorPipelinePanel .pipeline-controls{padding:4px 0 8px!important;gap:4px!important}
+html[data-theme] body #app #prospectorPipelinePanel .pipeline-temperature-filter{gap:16px!important}
+html[data-theme] body #app #prospectorPipelinePanel .pipeline-timeframe{padding-top:12px!important}
+html[data-theme] body #app #prospectorPipelinePanel .pipeline-empty{display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 8px;padding:4px 0 8px!important}
+html[data-theme] body #app #prospectorMarketPanel#prospectorMarketPanel :is(.my-market-signal,.market-review-panel){padding:8px 0!important}
+html[data-theme] body #app #prospectorMarketPanel#prospectorMarketPanel :is(.my-market-signal-head,.market-review-head){margin-bottom:8px!important}
+html[data-theme] body #app #prospectorMarketPanel#prospectorMarketPanel :is(.market-overview-title,.market-review-head h3){margin-bottom:6px!important}
+html[data-theme] body #app #prospectorMarketPanel#prospectorMarketPanel :is(.my-market-counts,.market-review-counts){padding-block:4px!important}
+html[data-theme] body #app #prospectorMarketPanel#prospectorMarketPanel :is(.market-collection-tabs,.market-review-filters){margin-block:6px!important}
+html[data-theme] body #app #prospectorMarketPanel#prospectorMarketPanel .market-pulse-data-panel{gap:8px!important}
+html[data-theme] body #app #prospectorMarketPanel#prospectorMarketPanel #backFromMarketPulseData{margin-bottom:4px!important}
+
+/* v2.30.8 — the field's existing border signals focus, not an exterior ring.
+   An important layer wins over older screen-specific focus rules, without touching
+   keyboard outlines on buttons, links, checkboxes, radios or sliders. */
+@layer agnt-field-focus {
+  :root{--agnt-field-focus-color:var(--ds-accent)}
+  :is(input:not(:is([type="hidden"],[type="checkbox"],[type="radio"],[type="range"],[type="file"],[type="color"],[type="button"],[type="submit"],[type="reset"],[type="image"])),select,textarea):focus,
+  html .prospecting-search-wrap:focus-within{
+    border-color:var(--agnt-field-focus-color)!important;
+    outline:none!important;
+    box-shadow:none!important;
+  }
+  @media(forced-colors:active){
+    :root{--agnt-field-focus-color:Highlight}
+    :is(input:not(:is([type="hidden"],[type="checkbox"],[type="radio"],[type="range"],[type="file"],[type="color"],[type="button"],[type="submit"],[type="reset"],[type="image"])),select,textarea):focus-visible{
+      outline:1px solid Highlight!important;
+      outline-offset:-1px!important;
+    }
+  }
+}
+
+/* The waiting explanation belongs in its scheduled block, not in a billboard. */
+html body #app #scheduleView #todayOverviewPanel>#scheduleCurrentOverview.timeline-overview[hidden] {display:none!important}
+html body #app #scheduleView .schedule-waiting-detail summary {
+  display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;
+  color:var(--ds-ink);font-size:14px;font-weight:500;line-height:1.35;list-style:none;cursor:pointer
+}
+#scheduleView .schedule-waiting-detail summary::-webkit-details-marker {display:none}
+#scheduleView .schedule-waiting-detail summary::after {
+  content:'';width:6px;height:6px;flex:none;margin-inline-end:3px;border:solid var(--ds-muted);
+  border-width:0 1.5px 1.5px 0;transform:translateY(-2px) rotate(45deg)
+}
+#scheduleView .schedule-waiting-detail[open] summary::after {transform:translateY(2px) rotate(225deg)}
+#scheduleView .schedule-waiting-detail small {padding-bottom:6px}
+
+/* Date text remains the evidence; colour reinforces the actual feed state. */
+html[data-theme] body #app #prospectingView #prospectorMarketPanel #marketPulseDataPanel #marketReviewStatus {transition:none!important}
+html[data-theme] body #app #prospectingView #prospectorMarketPanel #marketPulseDataPanel #marketReviewStatus[data-state="waiting"] {color:var(--ds-muted)!important}
+html[data-theme] body #app #prospectingView #prospectorMarketPanel #marketPulseDataPanel #marketReviewStatus[data-state="fresh"] {color:var(--ds-success)!important}
+html[data-theme] body #app #prospectingView #prospectorMarketPanel #marketPulseDataPanel #marketReviewStatus[data-state="error"] {color:var(--ds-danger)!important}

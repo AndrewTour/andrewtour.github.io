@@ -21,7 +21,8 @@ export function createSyncHealth({now=()=>Date.now(),limit=160}={}){
   read(scope,{fromCache=false,hasPendingWrites=false,probe=false}={}){if(fromCache||hasPendingWrites)return;const entry=channel(scope);entry.lastReadAt=now();if(!probe)entry.readError=null;log(probe?'check-server-read':'server-read',scope)},
   reconcileProspecting({matches=false,serverVerified=false,pending=true}={}){
    const entry=channel('prospecting');
-   if(!matches||!serverVerified||pending||operations.size||entry.readError||entry.writeError?.reason!=='concurrent-cloud-change')return false;
+   if(!serverVerified||pending||operations.size||entry.readError||entry.writeError?.reason!=='concurrent-cloud-change')return false;
+   if(!(typeof matches==='function'?matches():matches))return false;
    entry.writeError=null;log('conflict-reconciled','prospecting');return true;
   },
   readFailed(scope,error){const entry=channel(scope);entry.readError={...safeSyncError(error),at:now()};log('read-failed',scope,entry.readError)},

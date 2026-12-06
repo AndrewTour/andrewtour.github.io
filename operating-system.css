@@ -1,0 +1,523 @@
+/* Campaigns — a continuous workspace within AGNT's existing visual system. */
+html body #app .tabbar.workspace-navigation{grid-template-columns:repeat(5,minmax(0,1fr))!important}
+html body #app .tabbar.workspace-navigation [data-workspace-area="listings"].active,
+html body #app[data-pending-tab="listings"] .tabbar.workspace-navigation [data-workspace-area="listings"]{color:var(--ds-accent)!important}
+html body #app #listingsView{min-width:0;overflow-y:auto!important;overflow-x:hidden!important;padding:0 0 32px!important;background:var(--ds-canvas);color:var(--ds-ink);overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+html body #app #listingsView:not(.active){display:none!important}
+html body #app #listingsView.active{display:block!important}
+:is(#listingsView,#osSchedule) *{box-sizing:border-box;min-width:0}
+html body #app :is(#listingsView,#osSchedule) button{width:auto;max-width:100%;margin:0;min-height:44px;background:transparent;color:var(--ds-info);border:0;box-shadow:none;padding:10px 12px;border-radius:8px;font:600 13px/1.35 var(--ds-font);cursor:pointer;touch-action:manipulation;letter-spacing:normal}
+:is(#listingsView,#osSchedule) a{display:inline-flex;align-items:center;min-height:44px;color:var(--ds-info);text-decoration:none;padding:8px;font:600 13px/1.35 var(--ds-font);touch-action:manipulation}
+html body #app #listingsView button.primary{background:var(--ds-accent)!important;color:var(--ds-canvas)!important;padding:12px 16px!important;box-shadow:none!important;border-radius:8px!important}
+:is(#listingsView,#osSchedule) button:disabled{opacity:.45;cursor:default}
+:is(#listingsView,#osSchedule) :is(button,a,input,select,textarea):focus-visible{outline:2px solid var(--ds-focus);outline-offset:2px}
+:is(#listingsView,#osSchedule) .os-eyebrow{display:block;color:var(--ds-muted);font-size:9px;font-weight:650;letter-spacing:.1em;line-height:1.6;text-transform:uppercase}
+#listingsView h2{font-size:26px;letter-spacing:-.8px;line-height:1.15;margin:7px 0 8px;font-weight:650;color:var(--ds-ink);white-space:normal;overflow-wrap:anywhere}
+:is(#listingsView,#osSchedule) h3{font-size:16px;line-height:1.4;margin:5px 0;color:var(--ds-ink);font-weight:650;letter-spacing:-.2px}
+:is(#listingsView,#osSchedule) p{font-size:13px;line-height:1.6;margin:7px 0;overflow-wrap:anywhere}
+#listingsView .os-heading{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:24px 0 10px}
+#listingsView .os-heading>div{flex:1;min-width:0}
+#listingsView .os-heading h2{font-size:25px;max-width:230px}
+html body #app #listingsView .os-heading>button{flex:0 0 auto;max-width:116px;font-size:12px;padding:11px 13px!important}
+#listingsView .os-sync{display:flex;align-items:center;gap:6px;font-size:10px;line-height:1.6;color:var(--ds-muted);padding:8px 0}
+#listingsView .os-sync>span{width:5px;height:5px;flex:0 0 5px;border-radius:50%;background:var(--ds-success)}
+#listingsView .os-sync.needs-attention>span{background:var(--ds-accent)}
+#listingsView .os-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-bottom:1px solid var(--ds-rule);gap:0;flex:none}
+html body #app #listingsView .os-tabs button{min-height:46px;white-space:nowrap;display:block;width:100%;border-radius:0;color:var(--ds-muted);border-bottom:2px solid transparent;font-size:12px;padding:10px 5px}
+html body #app #listingsView .os-tabs button.active{color:var(--ds-ink);border-bottom-color:var(--ds-accent)}
+#listingsView .os-detail-tabs{grid-template-columns:repeat(4,minmax(0,1fr));margin-top:5px}
+#listingsView .os-command-summary{display:flex;gap:40px;padding:22px 0 20px;border-bottom:1px solid var(--ds-rule)}
+#listingsView .os-command-summary>div,#listingsView .os-command-summary>button{display:flex;flex-direction:column;align-items:flex-start;gap:5px;flex:1;min-width:0}
+html body #app #listingsView .os-command-summary>button{padding:0;border-radius:0;text-align:left;justify-content:center}
+#listingsView .os-command-summary strong{font-size:32px;font-weight:600;letter-spacing:-1.2px;color:var(--ds-ink);line-height:1}
+#listingsView .os-command-summary span{font-size:11px;color:var(--ds-muted);font-weight:400}
+#listingsView .os-command-summary i{font-style:normal;color:var(--ds-accent);margin-left:5px}
+#listingsView .os-filters{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0 10px}
+#listingsView label{display:flex;flex-direction:column;gap:7px;font-size:12px;font-weight:600;color:var(--ds-secondary)}
+#listingsView .os-filters label{flex:1;min-width:100px}
+#listingsView .os-filters .os-search-label{flex:1 0 100%}
+#listingsView :is(input,select,textarea){width:100%;min-width:0;min-height:46px;background:var(--ds-soft);color:var(--ds-ink);border:1px solid var(--ds-rule);border-radius:8px;padding:12px;font-size:16px;box-shadow:none;max-width:100%}
+#listingsView .os-browse-filters select{font-size:13px;min-height:42px;padding:10px;background:transparent}
+#listingsView .os-list-caption{font-size:10px;color:var(--ds-muted);margin:16px 0 2px}
+#listingsView textarea{resize:vertical}
+html body #app #listingsView .os-listing-row{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;width:100%;padding:20px 0;text-align:left;border-radius:0;border-bottom:1px solid var(--ds-rule);color:var(--ds-ink)}
+#listingsView .os-listing-row>span:first-child{flex:1}
+#listingsView .os-listing-row strong{display:block;font-size:18px;letter-spacing:-.35px;font-weight:600;line-height:1.35;overflow-wrap:anywhere;margin:7px 0 4px}
+#listingsView .os-listing-row small{display:block;color:var(--ds-muted);font-size:11px;line-height:1.7;font-weight:400}
+#listingsView .os-record-stage{display:flex;align-items:center;flex-wrap:wrap;gap:10px;color:var(--ds-accent);font-size:10px;font-weight:650;line-height:1.5}
+#listingsView .os-record-stage em{color:var(--ds-danger);font-size:9px;font-style:normal;font-weight:500}
+#listingsView .os-row-end{display:flex;flex-direction:column;align-items:center;gap:12px;flex:0 0 32px;padding-top:2px}
+#listingsView .os-row-end>i{font-size:22px;font-style:normal;font-weight:400;color:var(--ds-muted)}
+#listingsView .os-agent-mark{display:inline-grid;place-items:center;flex:none;width:28px;height:28px;border-radius:50%;background:var(--ds-soft);color:var(--ds-secondary);font-size:9px;font-weight:600}
+#listingsView .os-next-line{display:block;font-size:12px;font-weight:400;line-height:1.5;margin-top:13px;color:var(--ds-secondary)}
+#listingsView .os-next-line>i{font-style:normal;color:var(--ds-accent);margin-right:4px}
+#listingsView .os-next-line small{margin-top:2px;padding-left:17px;font-size:10px}
+#listingsView .os-empty{padding:32px 0;color:var(--ds-muted);font-size:13px;max-width:350px}
+#listingsView .os-empty h3{font-size:20px;letter-spacing:-.5px;margin:12px 0}
+#listingsView .os-empty p{margin-bottom:18px}
+#listingsView .os-empty-mark{font-size:30px;color:var(--ds-accent);line-height:1}
+#listingsView .os-muted{color:var(--ds-muted);font-size:12px}
+#listingsView .os-notice{padding:12px 0;border-bottom:1px solid var(--ds-rule);font-size:12px;line-height:1.6;color:var(--ds-danger)}
+#listingsView .os-detail-nav{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:4px 0}
+html body #app #listingsView .os-detail-nav button{padding-inline:0;font-size:12px}
+#listingsView .os-property-head{display:block;position:static;padding:12px 0 18px;background:transparent;border:0;box-shadow:none}
+#listingsView .os-property-head h2{font-size:28px;font-weight:600;letter-spacing:-1px;margin-top:14px}
+#listingsView .os-property-head p{font-size:12px;color:var(--ds-secondary)}
+#listingsView .os-property-kicker{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#listingsView .os-team-identity{display:flex;align-items:center;gap:6px;font-size:10px;color:var(--ds-muted);max-width:65%;overflow-wrap:anywhere}
+#listingsView .os-team-identity .os-agent-mark{width:22px;height:22px;font-size:8px}
+#listingsView .os-progress-track{height:2px;background:var(--ds-rule);margin-top:22px;overflow:hidden}
+#listingsView .os-progress-track>span{display:block;height:100%;background:var(--ds-accent);max-width:100%}
+#listingsView .os-property-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:5px}
+#listingsView .os-property-footer small{font-size:10px;color:var(--ds-muted)}
+html body #app #listingsView .os-property-footer button{font-size:11px;color:var(--ds-accent);padding-right:0}
+#listingsView .os-section{padding:22px 0;border-bottom:1px solid var(--ds-rule)}
+#listingsView .os-section-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
+#listingsView .os-section-head>small{font-size:11px;color:var(--ds-muted)}
+html body #app #listingsView .os-section-head>button{font-size:11px;padding-right:0;flex:none}
+#listingsView .os-inline-actions{display:flex;gap:3px 8px;flex-wrap:wrap;align-items:center;margin-top:5px}
+#listingsView .os-inline-actions :is(button,a){font-size:12px;padding-inline:6px}
+#listingsView .os-facts{margin:8px 0}
+#listingsView .os-facts>div{display:flex;justify-content:space-between;gap:20px;padding:14px 0;border-bottom:1px solid var(--ds-rule);font-size:12px}
+#listingsView .os-facts dt{color:var(--ds-muted)}
+#listingsView .os-facts dd{margin:0;text-align:right;overflow-wrap:anywhere;color:var(--ds-ink)}
+#listingsView .os-note{white-space:pre-wrap;color:var(--ds-secondary)}
+:is(#listingsView,#osSchedule) .os-task-row{display:flex;align-items:flex-start;gap:10px;border-bottom:1px solid var(--ds-rule);padding:15px 0}
+:is(#listingsView,#osSchedule) .os-task-row>div{flex:1;overflow-wrap:anywhere}
+html body #app :is(#listingsView,#osSchedule) .os-task-title{display:block;width:100%;text-align:left;min-height:28px;padding:2px 0 5px;color:var(--ds-ink);font-size:14px;font-weight:550;line-height:1.4;border-radius:0}
+:is(#listingsView,#osSchedule) .os-task-row small{display:block;color:var(--ds-muted);font-size:10px;line-height:1.8}
+:is(#listingsView,#osSchedule) .os-task-row p{font-size:11px;color:var(--ds-secondary);margin:5px 0 0}
+html body #app :is(#listingsView,#osSchedule) .os-check{width:44px;min-width:44px;height:44px;min-height:44px;display:grid;place-items:center;padding:0;color:var(--ds-success);font-size:18px;line-height:1;position:relative;background:transparent;border:0}
+:is(#listingsView,#osSchedule) .os-check::before{content:'';position:absolute;width:23px;height:23px;border:1px solid var(--ds-rule);border-radius:5px;z-index:0;pointer-events:none}
+:is(#listingsView,#osSchedule) .os-check[aria-pressed="true"]::before{border-color:var(--ds-success)}
+:is(#listingsView,#osSchedule) .is-done .os-task-title{color:var(--ds-muted)}
+html body #app :is(#listingsView,#osSchedule) .os-edit-action{width:44px;min-height:44px;padding:10px 8px;color:var(--ds-muted)}
+:is(#listingsView,#osSchedule) .os-edit-action svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
+:is(#listingsView,#osSchedule) .os-overdue{color:var(--ds-danger)!important}
+#listingsView .os-disclosure{border-bottom:1px solid var(--ds-rule);padding:12px 0;margin:3px 0}
+#listingsView .os-disclosure>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;cursor:pointer;list-style:none;font-size:12px;font-weight:550;color:var(--ds-secondary);touch-action:manipulation}
+#listingsView .os-disclosure>summary::-webkit-details-marker{display:none}
+#listingsView .os-disclosure>summary::after{content:'+';font-size:19px;color:var(--ds-muted);font-weight:400}
+#listingsView .os-disclosure[open]>summary::after{content:'−'}
+#listingsView .os-disclosure>summary span{color:var(--ds-muted);margin-left:auto}
+#listingsView .os-chase-group h3{display:flex;justify-content:space-between}
+#listingsView .os-chase-group h3 span{font-size:12px;color:var(--ds-muted)}
+#listingsView .os-buyer{padding:16px 0;border-bottom:1px solid var(--ds-rule)}
+#listingsView .os-buyer-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+#listingsView .os-buyer strong{display:block;font-size:16px;font-weight:600}
+#listingsView .os-buyer-heading>b{font-size:15px;font-weight:600;color:var(--ds-ink)}
+#listingsView .os-buyer>small{display:block;font-size:10px;color:var(--ds-accent);margin-top:5px}
+#listingsView .os-buyer>p{font-size:12px;color:var(--ds-secondary)}
+#listingsView .os-suggestion{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px 0;border-bottom:1px solid var(--ds-rule)}
+#listingsView .os-suggestion strong{display:block;font-size:14px;font-weight:550}
+#listingsView .os-suggestion small{display:block;color:var(--ds-muted);font-size:10px;line-height:1.7;margin-top:4px}
+#listingsView .os-history{display:flex;gap:12px;padding:16px 0;border-bottom:1px solid var(--ds-rule)}
+#listingsView .os-history-dot{width:5px;height:5px;flex:0 0 5px;background:var(--ds-rule);border-radius:50%;margin-top:6px}
+#listingsView .os-history small{font-size:10px;color:var(--ds-muted)}
+#listingsView .os-history p{font-size:12px;color:var(--ds-secondary)}
+#listingsView .os-link-row{border-bottom:1px solid var(--ds-rule);padding:6px 0}
+#listingsView .os-link-row a{display:flex;justify-content:space-between;gap:14px;padding-inline:0;overflow-wrap:anywhere}
+#listingsView .os-gci-summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0;margin:18px 0}
+#listingsView .os-gci-summary>div{padding:20px 10px 20px 0;border-bottom:1px solid var(--ds-rule)}
+#listingsView .os-gci-summary span{display:block;font-size:11px;color:var(--ds-muted)}
+#listingsView .os-gci-summary strong{display:block;font-size:26px;font-weight:550;letter-spacing:-1px;margin-top:8px;color:var(--ds-ink)}
+#listingsView .os-figure-hero{padding:10px 0 22px}
+#listingsView .os-figure-hero h2{font-size:40px;letter-spacing:-1.6px;margin-top:12px}
+#listingsView .os-figure-hero p{font-size:12px;color:var(--ds-muted)}
+#listingsView .os-editor{display:flex;flex-direction:column;gap:18px;padding:18px 0 32px}
+#listingsView .os-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+#listingsView .os-editor [hidden]{display:none!important}
+#listingsView .os-editor-disclosure{margin:0;padding:4px 0 14px}
+#listingsView .os-editor-disclosure>summary{font-size:14px;color:var(--ds-ink);margin-bottom:5px}
+#listingsView .os-editor-disclosure[open]>summary{margin-bottom:16px}
+#listingsView .os-editor-disclosure p{margin-bottom:14px}
+#listingsView .os-split-row{display:flex;gap:10px;align-items:flex-end;margin:12px 0}
+#listingsView .os-split-row label:first-child{flex:1}
+#listingsView .os-split-row label:nth-child(2){width:85px;flex:none}
+html body #app #listingsView .os-split-row button{padding-inline:4px;font-size:11px}
+#listingsView .os-editor-actions{display:flex;gap:12px;position:sticky;bottom:0;padding:14px 0;background:var(--ds-canvas);border-top:1px solid var(--ds-rule)}
+#listingsView .os-checkbox-label{flex-direction:row;align-items:center;line-height:1.5;font-size:11px}
+#listingsView .os-checkbox-label input{width:20px;min-height:20px;flex:none}
+#osSchedule{padding:18px 0;border-top:1px solid var(--ds-rule);margin-bottom:16px}
+#osSchedule[hidden]{display:none!important}
+#osSchedule .os-schedule-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.os-visually-hidden{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}
+@media(max-width:360px){#listingsView .os-heading h2{font-size:22px}#listingsView .os-property-head h2{font-size:25px}#listingsView .os-form-grid{grid-template-columns:1fr}#listingsView .os-gci-summary strong{font-size:23px}#listingsView .os-figure-hero h2{font-size:34px}}
+@media(prefers-reduced-motion:no-preference){#listingsView button,#osSchedule .os-check{transition:color .12s ease,background-color .12s ease}}
+#listingsView .os-form-grid>label:has(>input[name="address"]){grid-column:1/-1}
+#listingsView .os-progress-track{margin-top:15px}
+
+.os-call-brief .os-facts{margin-bottom:0}
+.os-call-brief .os-facts dt{max-width:65%}
+.os-brief-chase{width:100%;text-align:left;min-height:44px;background:transparent;color:inherit;border:0;border-top:1px solid currentColor;font:inherit;font-weight:600}
+.os-brief-chase span{float:right}
+
+#listingsView .os-import-review{border-bottom:1px solid var(--ds-rule)}
+#listingsView .os-import-review>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:54px;padding:8px 0;list-style:none;cursor:pointer}
+#listingsView .os-import-review>summary::-webkit-details-marker{display:none}
+#listingsView .os-import-review .buyer-match-alert{margin:0}
+#listingsView .os-import-chevron{color:var(--ds-muted);font-size:22px}
+#listingsView .os-import-review[open] .os-import-chevron{transform:rotate(90deg)}
+#listingsView .os-create-row{display:flex;justify-content:flex-end;padding-top:14px}
+#listingsView .os-browse-filters{margin-top:12px}
+#listingsView .os-archive-controls{border-top:1px solid var(--ds-rule);margin-top:24px;padding:12px 0}
+html body #app #listingsView .os-archive-controls button{color:var(--ds-muted);padding-left:0}
+#listingsView .os-import-review>summary:focus-visible{outline:2px solid var(--ds-focus);outline-offset:2px}
+
+#listingsView .os-campaign-tools{position:relative;min-height:64px;border-bottom:1px solid var(--ds-rule)}
+#listingsView .os-campaign-tools>.primary{position:absolute;right:0;top:10px;min-height:44px}
+#listingsView .os-campaign-tools .os-import-review{border:0}
+#listingsView .os-campaign-tools .os-import-review>summary{min-height:64px;padding:8px 130px 8px 0}
+#listingsView .os-campaign-tools .buyer-match-alert{font-size:9px;white-space:nowrap}
+#listingsView .os-browse-filters{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px;gap:8px;margin:12px 0}
+#listingsView .os-browse-filters label{min-width:0}
+#listingsView .os-browse-filters .os-search-label{grid-column:1/-1}
+html body #app #listingsView .os-search-toggle{display:grid;place-items:center;width:44px;height:44px;padding:10px;border:1px solid var(--ds-rule);border-radius:50%;color:var(--ds-ink)}
+#listingsView .os-search-toggle svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.7}
+#listingsView .os-search-toggle[data-has-query]{border-color:var(--ds-accent)}
+#listingsView .gci-selectors{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid var(--ds-rule);margin-bottom:16px}
+#listingsView .gci-segments{display:flex;gap:0}
+html body #app #listingsView .gci-segments button{padding:10px 6px;min-height:46px;font-size:12px;border-radius:0;color:var(--ds-muted);border-bottom:2px solid transparent}
+html body #app #listingsView .gci-segments button.active{border-bottom-color:var(--ds-ink);color:var(--ds-ink)}
+#listingsView .gci-agent-select{margin-bottom:14px}
+#listingsView .gci-overview{display:grid;grid-template-columns:90px minmax(0,1fr);gap:16px;align-items:center;margin:20px 0}
+#listingsView .gci-ring{position:relative;width:90px;height:90px}
+#listingsView .gci-ring svg{width:100%;height:100%;transform:rotate(-90deg);overflow:visible}
+#listingsView .gci-ring circle{fill:none;stroke-width:5}
+#listingsView .gci-ring .gci-track{stroke:var(--ds-rule)}
+#listingsView .gci-ring .gci-ring-projection{stroke:var(--ds-muted);opacity:.5}
+#listingsView .gci-ring .gci-ring-actual{stroke:var(--ds-ink)}
+#listingsView .gci-ring>div{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+#listingsView .gci-ring strong{font-size:21px;font-weight:650}
+#listingsView .gci-ring small{color:var(--ds-muted);font-size:11px}
+#listingsView .gci-hero-copy>span{font-size:10px;color:var(--ds-muted)}
+#listingsView .gci-hero-copy h3{font-size:25px;line-height:1.25;margin:6px 0;overflow-wrap:anywhere}
+#listingsView .gci-hero-copy p{font-size:13px;margin:4px 0}
+#listingsView .gci-hero-copy small{font-size:10px;color:var(--ds-muted)}
+#listingsView .gci-totals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;padding:12px 0 20px;border-bottom:1px solid var(--ds-rule)}
+#listingsView .gci-totals strong{display:block;font-size:15px;font-weight:600;overflow-wrap:anywhere}
+#listingsView .gci-totals span{display:block;font-size:10px;line-height:1.4;color:var(--ds-muted);margin-top:5px}
+#listingsView .gci-legend{display:flex;align-items:center;gap:5px;font-size:9px;color:var(--ds-muted);margin:10px 0 20px}
+#listingsView .gci-key{display:inline-block;width:12px;height:3px;background:var(--ds-muted);opacity:.6}
+#listingsView .gci-key.actual{background:var(--ds-ink);opacity:1}
+#listingsView .gci-rank{padding:20px 0;border-bottom:1px solid var(--ds-rule)}
+#listingsView .gci-rank-heading{display:flex;gap:12px;align-items:center}
+#listingsView .gci-rank-heading>span{font-size:13px;color:var(--ds-muted);width:18px}
+html body #app #listingsView .gci-rank-heading>button{padding:0;flex:1;min-width:0;font-size:17px;font-weight:600;color:var(--ds-ink);text-align:left}
+#listingsView .gci-rank-heading>div{text-align:right}
+#listingsView .gci-rank-heading>div strong{display:block;font-size:22px;line-height:1.1;font-weight:600}
+#listingsView .gci-rank-heading small{display:block;color:var(--ds-muted);font-size:10px;margin-top:4px}
+#listingsView .gci-rank-stats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-top:15px;padding-left:30px}
+#listingsView .gci-rank-stats>div>span{display:block;font-size:10px;color:var(--ds-muted)}
+#listingsView .gci-rank-stats strong{display:block;font-size:11px;line-height:1.5;letter-spacing:-.3px;font-weight:500;overflow-wrap:anywhere;margin:6px 0}
+#listingsView .gci-bar{position:relative;height:3px;background:var(--ds-rule)}
+#listingsView .gci-bar i{display:block;position:absolute;inset:0 auto 0 0;background:var(--ds-ink);height:3px}
+#listingsView .gci-bar i.gci-projection{background:var(--ds-muted);opacity:.5}
+#listingsView .gci-method{margin-top:20px}
+@media(max-width:350px){
+ #listingsView .gci-segments button{font-size:11px!important;padding-inline:4px!important}
+ #listingsView .gci-rank-stats{gap:6px;padding-left:0}
+ #listingsView .gci-rank-stats strong{font-size:10px}
+ #listingsView .gci-totals strong{font-size:13px}
+}
+
+/* Property lookup and linked owners share the existing full-width form language. */
+#listingsView .os-import-alert{display:flex;flex-direction:column;gap:14px;min-width:0;white-space:normal}
+#listingsView .os-import-alert>strong{color:var(--ds-accent);font-size:13px;font-weight:500}
+#listingsView .os-import-alert>span{display:flex;flex-direction:column;gap:5px;border-left:2px solid var(--ds-accent);padding:2px 0 2px 10px}
+#listingsView .os-import-alert b{font-size:13px;font-weight:500;color:var(--ds-ink)}
+#listingsView .os-import-alert small{font-size:12px;color:var(--ds-muted);line-height:1.5}
+#listingsView .os-campaign-tools .os-import-review>summary{padding-top:14px;padding-bottom:14px}
+#listingsView .os-lookup-results{grid-column:1/-1;min-width:0}
+#listingsView .os-lookup-results:empty{display:none}
+#listingsView .os-lookup-results button{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:4px;min-height:48px;width:100%;padding:12px 0;border:0;border-bottom:1px solid var(--ds-rule);border-radius:0;background:transparent;white-space:normal;overflow-wrap:anywhere}
+#listingsView .os-lookup-results small,#listingsView .os-owner-row small{display:block;color:var(--ds-muted);font-size:12px}
+#listingsView .os-owner-editor{padding:12px 0;border-bottom:1px solid var(--ds-rule)}
+#listingsView .os-owner-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;min-width:0}
+#listingsView .os-owner-row>span{min-width:0;overflow-wrap:anywhere}
+#listingsView .os-owner-detail{padding:12px 0;border-bottom:1px solid var(--ds-rule)}
+#listingsView .os-contact-campaigns{display:flex;flex-direction:column;align-items:flex-start;gap:8px;margin-bottom:12px}
+
+/* Tasks stay grouped under their property, using a flat disclosure row. */
+#listingsView .os-property-tasks{border-bottom:1px solid var(--ds-rule)}
+#listingsView .os-property-tasks>summary{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:20px 0;min-height:76px;cursor:pointer;list-style:none;touch-action:manipulation}
+#listingsView .os-property-tasks>summary::-webkit-details-marker{display:none}
+#listingsView .os-property-task-heading{display:flex;flex-direction:column;gap:6px;min-width:0;overflow-wrap:anywhere}
+#listingsView .os-property-task-heading strong{font-size:17px;line-height:1.4;font-weight:600;color:var(--ds-ink)}
+#listingsView .os-property-task-heading small{font-size:11px;line-height:1.5;color:var(--ds-muted)}
+#listingsView .os-property-task-heading .os-overdue{color:var(--ds-accent)}
+#listingsView .os-property-tasks>summary svg{width:20px;height:20px;flex-shrink:0;fill:none;stroke:var(--ds-muted);stroke-width:1.8;transition:transform .15s}
+#listingsView .os-property-tasks[open]>summary svg{transform:rotate(180deg)}
+#listingsView .os-property-tasks>summary:focus-visible{outline:2px solid var(--ds-focus);outline-offset:2px}
+#listingsView .os-property-task-items{padding-bottom:8px}
+#listingsView .os-property-task-items .os-task-row:last-child{border-bottom:0}
+
+#listingsView .os-history p{white-space:pre-wrap;overflow-wrap:anywhere}
+.os-vendor-log-options{border:0;border-top:1px solid var(--ds-rule);border-bottom:1px solid var(--ds-rule);padding:12px 0;margin:12px 0;min-width:0}
+.os-vendor-log-options label{display:flex!important;align-items:center;gap:10px;min-height:44px;overflow-wrap:anywhere}
+.os-vendor-log-options input{width:20px!important;min-height:20px!important;flex-shrink:0}
+.os-vendor-log-options p{font-size:12px;color:var(--ds-muted)}
+
+/* Compact campaign overview and stage navigation. */
+#listingsView .os-command-summary{gap:14px;padding:18px 0 14px;align-items:center}
+#listingsView .os-command-summary>div,#listingsView .os-command-summary>button:not(.os-new-campaign){flex:1;gap:5px}
+html body #app #listingsView .os-command-summary>.os-new-campaign{flex:0 0 auto;display:flex;align-items:center;justify-content:center;min-height:44px;padding:10px 12px!important;font-size:12px;white-space:nowrap;border-radius:8px}
+#listingsView .os-command-summary strong{font-size:28px}
+#listingsView .os-command-summary span{font-size:10px;line-height:1.4}
+#listingsView .os-campaign-tools{min-height:0}
+#listingsView .os-campaign-tools:has(>div:empty){display:none}
+#listingsView .os-campaign-tools .os-import-review>summary{min-height:0;padding:10px 0}
+#listingsView .os-import-alert{gap:6px}
+#listingsView .os-import-alert>strong{font-size:12px}
+#listingsView .os-import-alert>span{gap:2px;padding:0 0 0 8px}
+#listingsView .os-import-alert b{font-size:12px}
+#listingsView .os-import-alert small{font-size:11px;line-height:1.4}
+#listingsView .os-stage-buttons{display:flex;gap:0;overflow-x:auto;border-bottom:1px solid var(--ds-rule);margin-top:6px}
+html body #app #listingsView .os-stage-buttons>button{flex:1;min-height:44px;min-width:max-content;padding:10px 6px;border-radius:0;font-size:11px;white-space:nowrap;color:var(--ds-muted);border-bottom:2px solid transparent}
+html body #app #listingsView .os-stage-buttons>button[aria-pressed="true"]{color:var(--ds-accent);border-bottom-color:var(--ds-accent)}
+#listingsView .os-browse-filters{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0}
+#listingsView .os-browse-filters label:not(.os-search-label){flex:0 1 112px;min-width:88px}
+html body #app #listingsView .os-browse-filters select{min-height:40px;padding:8px 12px;font-size:12px}
+html body #app #listingsView .os-browse-filters .os-search-toggle{height:40px;width:40px;min-height:40px;padding:9px}
+#listingsView .os-browse-filters .os-search-label{flex-basis:100%}
+#listingsView .os-sale-toggle{display:flex;gap:2px;align-items:center}
+html body #app #listingsView .os-sale-toggle>button{min-height:40px;padding:8px;font-size:11px;border-radius:0;color:var(--ds-muted);border-bottom:2px solid transparent}
+html body #app #listingsView .os-sale-toggle>button[aria-pressed="true"]{color:var(--ds-accent);border-bottom-color:var(--ds-accent)}
+#listingsView .os-archive-browse{margin:18px 0}
+#listingsView .os-archive-browse button{font-size:11px;color:var(--ds-muted)}
+
+#listingsView .os-segment-gci{margin-left:auto;display:flex;flex-direction:column;align-items:flex-end;justify-content:center;gap:2px;min-height:40px;color:var(--ds-muted);white-space:nowrap;text-align:right}
+#listingsView .os-segment-gci small{font-size:9px;line-height:1.2;font-weight:400}
+#listingsView .os-segment-gci strong{font-size:16px;line-height:1.25;font-weight:550;font-variant-numeric:tabular-nums;letter-spacing:-.3px;color:var(--ds-muted)}
+#listingsView .os-browse-filters .os-sale-toggle{flex-basis:100%;order:-1}
+@media(max-width:350px){#listingsView .os-browse-filters label:not(.os-search-label){flex-basis:96px}#listingsView .os-segment-gci strong{font-size:14px}}
+
+#listingsView .os-vendor-history .os-history-dot{background:var(--ds-accent)}
+#listingsView .os-history-label{display:block;font-size:12px;font-weight:550;color:var(--ds-accent);margin-top:6px}
+
+#listingsView .os-review-controls{display:flex;align-items:center;flex-wrap:wrap;gap:12px;margin:14px 0}
+#listingsView .os-review-controls small{color:var(--ds-muted);font-size:11px}
+html body #app #listingsView .os-review-complete{min-height:44px;padding:8px 0;font-size:12px;color:var(--ds-secondary)}
+
+#osSchedule .os-today-property{border-bottom:1px solid var(--ds-rule);padding:8px 0}
+#osSchedule .os-today-property>summary{cursor:pointer;min-height:44px;padding:8px 0;color:var(--ds-ink)}
+#osSchedule .os-today-property>summary strong{font-size:13px;font-weight:550}
+#osSchedule .os-today-property>summary small{display:block;font-size:10px;color:var(--ds-muted);margin-top:4px}
+#osSchedule .os-today-property>button{display:block;min-height:44px;text-align:left;font-size:12px}
+
+#campaignPlanDetails>summary{cursor:pointer;list-style:none;position:relative;padding-right:22px;min-height:44px}
+#campaignPlanDetails>summary::-webkit-details-marker{display:none}
+#campaignPlanDetails>summary::after{content:'⌄';position:absolute;right:0;top:12px;color:var(--ds-muted)}
+#campaignPlanDetails[open]>summary::after{content:'⌃'}
+#campaignPlanDetails>summary strong,#campaignPlanDetails>summary small{display:block}
+#campaignPlanDetails #osSchedule{margin:12px 0 0;padding:0;border:0;background:transparent}
+#osSchedule .os-plan-controls{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+#osSchedule .os-plan-controls label{flex:1;min-width:90px;font-size:10px;color:var(--ds-muted)}
+#osSchedule .os-plan-controls input,#osSchedule .os-plan-controls select{min-height:44px;width:100%;font-size:12px}
+#osSchedule .os-plan-controls>small{flex-basis:100%;font-size:10px;color:var(--ds-muted)}
+
+/* Keep Safari's intrinsic date control inside its grid cell, not next door. */
+#listingsView #osEditor .os-form-grid>label,
+#listingsView #osEditor .os-form-grid .os-settlement-fields,
+#listingsView #osEditor .os-form-grid .os-settlement-fields>label{
+  min-inline-size:0;max-inline-size:100%;width:100%;
+}
+html body #app #listingsView #osEditor input[type="date"]{
+  -webkit-appearance:none!important;appearance:none!important;display:block!important;
+  inline-size:100%!important;min-inline-size:0!important;max-inline-size:100%!important;
+  width:100%!important;min-width:0!important;max-width:100%!important;
+  box-sizing:border-box!important;min-height:46px!important;overflow:hidden;
+}
+#listingsView #osEditor input[type="date"]::-webkit-date-and-time-value{
+  min-width:0;max-width:100%;margin:0;text-align:start;
+}
+#listingsView #osEditor .os-settlement-fields{display:grid;align-content:start;gap:8px}
+#listingsView #osEditor .os-settlement-preview{font-size:11px;margin:0;color:var(--ds-secondary)}
+#listingsView:has(#osEditor){scroll-padding-bottom:76px}
+#listingsView .os-editor-actions{flex-wrap:wrap;bottom:0;z-index:2}
+
+/* A coach mark over the real Campaigns view, not a separate tour screen. */
+html[data-theme] body #app #campaignWalkthrough {
+  position:fixed;z-index:1100;top:var(--ct-top,auto);left:50%;transform:translateX(-50%);
+  box-sizing:border-box;width:min(calc(100% - 28px),350px);
+  padding:9px 13px 10px;border:1px solid var(--ds-rule);border-radius:12px;
+  background:var(--ds-canvas);color:var(--ds-ink);box-shadow:0 7px 26px #0003;
+  overflow:auto;overscroll-behavior:contain;font:400 13px/1.45 var(--ds-font);
+}
+#campaignWalkthrough *{min-width:0;box-sizing:border-box}
+html body #app #campaignWalkthrough :is(h2,p,small,span,button){text-transform:none}
+#campaignWalkthrough :is(.ct-top,.ct-actions){display:flex;align-items:center;justify-content:space-between;gap:6px}
+#campaignWalkthrough .ct-top{min-height:23px}
+#campaignWalkthrough .ct-top small{font-size:10px;letter-spacing:.025em;font-weight:650;color:var(--ds-accent)}
+#campaignWalkthrough .ct-top button{flex:none;width:44px;min-height:44px;margin:-8px -9px -6px 0;font-size:20px;padding:0}
+#campaignWalkthrough h2{font:650 17px/1.25 var(--ds-font);letter-spacing:-.02em;margin:3px 0 4px}
+#campaignWalkthrough h2:focus{outline:none}
+#campaignWalkthrough p{margin:0 0 5px;color:var(--ds-secondary);overflow-wrap:anywhere}
+#campaignWalkthrough .ct-result{color:var(--ds-ink);font-weight:550}
+#campaignWalkthrough .ct-result:empty{display:none}
+#campaignWalkthrough .ct-actions{justify-content:flex-end}
+#campaignWalkthrough button{display:inline-grid;place-items:center;width:auto;min-width:44px;min-height:44px;border:1px solid transparent;border-radius:8px;background:transparent;color:var(--ds-ink);font:550 12px/1 var(--ds-font);padding:0 12px;margin:0;box-shadow:none;cursor:pointer}
+#campaignWalkthrough button[hidden]{display:none}
+#campaignWalkthrough .ct-primary{background:var(--ds-ink);color:var(--ds-canvas)}
+#campaignWalkthrough button:focus-visible{outline:2px solid var(--ds-focus);outline-offset:2px}
+#listingsView[data-campaign-practice] [data-tour-focus]{outline:2px solid var(--ds-accent);outline-offset:2px;border-radius:4px}
+
+/* Next Move is one flat row, not a new card or surface. */
+html body #app #listingsView button.os-next-move {
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  width:100%;min-height:52px;padding:9px 2px;text-align:left;border-radius:0;white-space:normal!important;
+  border-block:1px solid var(--ds-rule);color:var(--ds-ink);
+}
+#listingsView .os-next-move > span:first-child {display:grid;gap:2px;overflow-wrap:anywhere}
+#listingsView .os-next-move strong {font-size:13px;font-weight:650}
+#listingsView .os-next-move small {color:var(--ds-secondary);font-size:11px;font-weight:500}
+#listingsView .os-next-move > span:last-child {flex:none;color:var(--ds-accent);font-size:21px;line-height:1}
+#listingsView #osEditor[data-kind="buyer-call"] .os-checkbox-label {min-height:44px}
+
+/* Owner Update shares the flat Campaigns facts and disclosure styles. */
+#listingsView .os-owner-window {color:var(--ds-secondary);font-size:11px;margin:2px 0 5px}
+#listingsView .os-owner-update-details {margin:0;padding:0}
+#listingsView .os-owner-update-details[open] {padding-bottom:8px}
+#listingsView .os-owner-update-details > p {font-size:11px;margin:4px 0 8px}
+#listingsView .os-owner-feedback {padding:7px 0;border-top:1px solid var(--ds-rule);overflow-wrap:anywhere}
+#listingsView .os-owner-feedback strong {font-size:12px}
+#listingsView .os-owner-feedback small {display:block;color:var(--ds-secondary);font-size:10px}
+#listingsView .os-owner-feedback p {white-space:pre-wrap;margin:4px 0}
+#listingsView .os-owner-evidence {font-size:11px}
+#listingsView #osOwnerShare {display:grid;gap:12px;padding:0 0 10px}
+#listingsView #osOwnerShare > p {font-size:11px;margin:0}
+#listingsView #osOwnerShare textarea {resize:vertical}
+#listingsView #osOwnerShare [hidden] {display:none!important}
+#listingsView .os-owner-share-actions {margin:0;gap:0 8px}
+
+/* Plan stays task-first. The vendor tools use one flat, collapsed row. */
+#listingsView #campaignActions {padding:10px 0 10px}
+#listingsView #campaignActions > .os-section-head {margin-bottom:0}
+#listingsView #campaignActions > .os-task-row {padding:6px 0}
+#listingsView .os-call-brief {--vendor-tools:0px;position:relative;border-bottom:1px solid var(--ds-rule)}
+#listingsView .os-call-brief.has-vendor-phone {--vendor-tools:88px}
+#listingsView .os-call-brief.has-vendor-log {--vendor-tools:44px}
+#listingsView .os-call-brief.has-vendor-log.has-vendor-phone {--vendor-tools:132px}
+#listingsView .os-vendor-dropdown > summary {
+  display:flex;align-items:center;gap:8px;min-height:44px;list-style:none;cursor:pointer;
+  padding:3px calc(var(--vendor-tools) + 5px) 3px 0;font-size:13px;font-weight:600;
+  color:var(--ds-ink);touch-action:manipulation
+}
+#listingsView .os-vendor-dropdown > summary::-webkit-details-marker {display:none}
+#listingsView .os-vendor-dropdown > summary::after {
+  content:'';border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;
+  width:6px;height:6px;flex:none;transform:translateY(-2px) rotate(45deg);color:var(--ds-muted)
+}
+#listingsView .os-vendor-dropdown[open] > summary::after {transform:translateY(2px) rotate(225deg)}
+#listingsView .os-vendor-dropdown > summary:focus-visible {outline:2px solid var(--ds-focus);outline-offset:-2px}
+#listingsView .os-vendor-quick {position:absolute;inset-inline-end:0;top:0;display:flex;align-items:center}
+html body #app #listingsView .os-icon-actions :is(a,button) {
+  display:grid;place-items:center;flex:0 0 44px;width:44px;height:44px;min-height:44px;
+  padding:0;border:0;border-radius:6px;background:none;color:var(--ds-info)
+}
+#listingsView .os-icon-actions svg {width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#listingsView .os-vendor-detail {padding:0 0 8px}
+/* Recover vertical room on short screens without shrinking the tap targets. */
+@media (max-height:690px) {
+  #listingsView:has(> .os-detail-tabs) .os-property-head {padding-block:6px 8px}
+  #listingsView:has(> .os-detail-tabs) .os-property-head h2 {margin-top:8px}
+  #listingsView:has(> .os-detail-tabs) .os-progress-track {margin-top:8px}
+  #listingsView:has(> .os-detail-tabs) .os-detail-tabs {margin-top:2px}
+  html body #app #listingsView:has(> .os-detail-tabs) button.os-next-move {padding-block:5px}
+  #listingsView:has(> .os-detail-tabs) > .os-sync:not(.needs-attention) {display:none}
+  #listingsView:has(> .os-detail-tabs) > .os-detail-nav {padding-block:0}
+  #listingsView #campaignActions {padding-top:6px}
+  #listingsView #campaignActions > .os-task-row {padding-block:4px}
+}
+
+#listingsView .os-icon-actions {display:flex;align-items:center;flex:none}
+#listingsView .os-people-compact,#listingsView .os-figures-compact,#listingsView .os-history-compact {padding:8px 0 12px}
+#listingsView :is(.os-people-compact,.os-history-compact) > .os-section-head {margin-bottom:0}
+#listingsView .os-compact-disclosure {margin:0;padding:0}
+#listingsView .os-compact-disclosure[open] {padding-bottom:7px}
+#listingsView .os-compact-disclosure > summary {gap:8px;overflow-wrap:anywhere}
+#listingsView .os-compact-disclosure > summary::after {content:'';width:6px;height:6px;flex:none;border:solid var(--ds-muted);border-width:0 1.5px 1.5px 0;transform:translateY(-2px) rotate(45deg);margin-inline-end:3px}
+#listingsView .os-compact-disclosure[open] > summary::after {transform:translateY(2px) rotate(225deg)}
+#listingsView .os-compact-disclosure > summary:focus-visible {outline:2px solid var(--ds-focus);outline-offset:-2px}
+#listingsView .os-owner-detail small,#listingsView .os-buyer-main small {display:block;color:var(--ds-muted);font-size:11px}
+#listingsView .os-people-compact .os-buyer-count {font-size:11px;margin:0 0 2px}
+/* Keep all buyer chevrons in one column, including rows without a number. */
+#listingsView .os-people-compact {--buyer-phone-tools:0px;--buyer-log-tool:0px}
+#listingsView .os-people-compact:has(.has-buyer-phone) {--buyer-phone-tools:88px}
+#listingsView .os-people-compact:has(.has-buyer-log) {--buyer-log-tool:44px}
+#listingsView .os-buyer-compact {position:relative;padding:9px 0}
+#listingsView .os-buyer-record > summary {
+  display:grid;grid-template-columns:minmax(0,1fr) 6px;align-items:center;gap:8px;min-height:54px;
+  list-style:none;cursor:pointer;touch-action:manipulation;
+  padding:4px calc(var(--buyer-phone-tools) + var(--buyer-log-tool) + 7px) 4px 0;
+}
+#listingsView .os-buyer-record > summary::-webkit-details-marker {display:none}
+#listingsView .os-buyer-record > summary::after {
+  content:'';width:6px;height:6px;flex:none;
+  border:solid var(--ds-muted);border-width:0 1.5px 1.5px 0;
+  transform:translateY(-2px) rotate(45deg);
+}
+#listingsView .os-buyer-record[open] > summary::after {transform:translateY(2px) rotate(225deg)}
+#listingsView .os-buyer-record > summary:focus-visible {outline:2px solid var(--ds-focus);outline-offset:-2px}
+#listingsView .os-buyer-main {overflow-wrap:anywhere}
+#listingsView .os-buyer-main strong {font-size:14px;line-height:1.3}
+#listingsView .os-buyer-main small {margin-top:3px}
+#listingsView .os-buyer-quick {position:absolute;top:14px;inset-inline-end:0}
+#listingsView .os-buyer-expanded {padding:2px 0 4px}
+#listingsView .os-buyer-expanded .os-buyer-evidence {font-size:11px;margin:3px 0 5px}
+#listingsView .os-buyer-expanded > details {padding:0;margin:0}
+#listingsView .os-buyer-expanded > details[open] {padding-bottom:7px}
+#listingsView .os-buyer-activity p {white-space:pre-wrap}
+html body #app #listingsView button.os-buyer-followup-line {
+  display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;
+  width:100%;padding:5px 0;border-block-start:1px solid var(--ds-rule);border-radius:0;
+  text-align:left;font-size:12px;white-space:normal!important;overflow-wrap:anywhere;
+}
+#listingsView .os-buyer-followup-line small {color:var(--ds-muted);font-size:10px;text-align:right;flex:none}
+#listingsView .os-figures-compact .os-figure-hero {padding:7px 0 8px}
+#listingsView .os-compact-control {position:relative}
+#listingsView .os-compact-control > details > summary {padding-inline-end:54px}
+#listingsView .os-compact-control > .os-edit-action {position:absolute;top:0;inset-inline-end:0}
+#listingsView .os-history-compact .os-history {padding:8px 0;align-items:flex-start}
+#listingsView .os-history-compact .os-history > div {flex:1;overflow-wrap:anywhere}
+#listingsView .os-history-compact .os-history p {margin:2px 0;white-space:pre-wrap}
+#listingsView .os-history-compact .os-history details {border:0}
+#listingsView .os-history-compact .os-history summary strong {color:var(--ds-ink);line-height:1.4}
+#listingsView .os-people-review > summary {color:var(--ds-ink)}
+#listingsView .os-people-review > summary::after {color:var(--ds-accent)}
+
+/* Keep the name tied to the Plan note, without adding another action row. */
+#listingsView .os-task-meta {display:flex;align-items:center;gap:0 8px;flex-wrap:wrap}
+html body #app #listingsView button.os-task-buyer {
+  max-width:100%;min-height:44px;padding:4px 0;white-space:normal!important;
+  text-align:left;font-size:11px;overflow-wrap:anywhere;color:var(--ds-info)
+}
+#listingsView .os-vendor-owner-list {padding:0 0 9px;border-bottom:1px solid var(--ds-rule)}
+#listingsView .os-vendor-owner-list .os-owner-detail {flex-wrap:wrap;gap:0 8px}
+#listingsView .os-vendor-heading {margin:10px 0 2px}
+#listingsView .os-offer-slider label > span {display:flex;align-items:center;justify-content:space-between;gap:6px}
+#listingsView .os-offer-slider output {color:var(--ds-ink);font-weight:650}
+html body #app #listingsView #osEditor .os-offer-slider input[type="range"] {
+  appearance:auto;-webkit-appearance:auto;accent-color:var(--ds-accent);width:100%;min-height:44px;
+  margin:0;padding:0;border:0;box-shadow:none;background:transparent
+}
+#listingsView .os-offer-endpoints {display:flex;justify-content:space-between;gap:6px;color:var(--ds-muted)}
+#listingsView .os-offer-slider .os-compact-disclosure > summary {font-weight:500;font-size:11px}
+html body #app #listingsView #osEditor .os-offer-slider input[type="range"]:focus {
+  outline:none;box-shadow:none!important
+}
+html body #app #listingsView #osEditor .os-offer-slider input[type="range"]:focus-visible {
+  outline:2px solid var(--ds-accent);outline-offset:-2px
+}
+@media (forced-colors:active) {
+  html body #app #listingsView #osEditor .os-offer-slider input[type="range"]:focus-visible {outline-color:Highlight}
+}
+
+/* The callback run sits inside the existing campaign editor, not a new tab. */
+#listingsView .os-run-entry {display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+html body #app #listingsView .os-run-entry button {padding-inline:0;font-size:12px}
+#listingsView .os-run-entry small,#listingsView .os-run-header>small {font-size:11px;color:var(--ds-muted)}
+#listingsView .os-run-header {padding-bottom:4px;border-bottom:1px solid var(--ds-rule);overflow-wrap:anywhere}
+#listingsView .os-run-header h3 {font-size:20px;margin:4px 0 0}
+#listingsView .os-run-header .os-inline-actions {margin-top:2px}
+#listingsView .os-run-offer[open] > label {margin:8px 0}

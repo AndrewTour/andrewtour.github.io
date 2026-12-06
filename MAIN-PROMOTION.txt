@@ -1,0 +1,250 @@
+AGNT v2.30.24 | Restore the Home metrics screen | Main release candidate
+Source: AGNT-v2.30.23-Daily-Workflow-Main-RC.zip
+Source SHA-256: 182fb75e14d21e95a41711ff5d75756f93cb5b23035afbd1cd9845d7844930fa
+
+TODAY → FOCUS
+Reverted the Home screen to the v2.30.22 presentation and Home-specific ranking
+preview. Calls, Connects and Data show their original progress rings, count,
+remaining and pace lines, and the old − / ring / + control layout. Knocking,
+metric save and fast-tap handling, target math, date locking, and score/timer logic
+use the existing implementation; none of their calculations were rewritten.
+
+Kept the rest of v2.30.23: the Schedule waiting disclosure, People search and
+Buyer empty states, MarketPulse freshness colours, the separate Performance
+empty ranking behavior, and the original Campaigns People design with aligned
+arrows. No backend, Firebase rules, Apps Script, icon, Android or GitHub Pages
+setting changes. No production deployment. The live team isolation and installed
+device checks still apply.
+
+VERIFICATION
+Compared the restored Home markup, leaderboard preview and core metric paths
+against v2.30.22. In mock Chromium at 320 / 390 / 430 px in light and dark,
+verified visible rings, metric increments/decrements and percentages, control
+bounds, and the retained Schedule, People, MarketPulse and Performance changes.
+Existing archive, Campaign/GCI, Schedule, ZIP/import and service-worker checks
+passed. No physical phone or live Firebase testing.
+
+CHANGED FILES VS v2.30.23
+index.html, design-cohesion.css, app.js (Home restoration and applicable version)
+MAIN-PROMOTION.txt (this note, with earlier release notes retained)
+campaign-storage.js, campaign-walkthrough.js, gci-view.js, operating-system.js,
+operating-system-data.js, operating-system-checks.mjs, prospecting-storage.js,
+runtime.js, service-worker.js (version/cache markers and assertions only)
+
+---- PRIOR v2.30.23 MAIN PROMOTION NOTES (HISTORICAL, UNCHANGED) ----
+
+AGNT v2.30.23 | Daily workflow refinements | Main release candidate
+Source: AGNT-v2.30.22-People-Visual-Main-RC.zip
+Source SHA-256: 0f4a55c3acf690277187e62a75d290dad3a131ca3eb88e7227a79d3741a19be1
+Campaigns People styling restored from v2.30.21 Main RC (with shared chevron alignment only).
+Target: AndrewTour/andrewtour.github.io, website root. No production deployment.
+
+CHANGES AND WHERE TO FIND THEM
+- Campaigns → People: restores the previous buyer status/offer copy, row spacing,
+  blue action icons and plain callback link. Only the disclosure chevrons stay
+  aligned, including buyers without a phone number. No new chevron motion.
+  Retains the v2.30.21 callback pause/resume/return focus fixes.
+- Today → Focus: Calls, Connects and Data lead with count/target and the next
+  pace cue. The repeated remaining line and small ring are visually hidden but
+  retained for assistive technology. +/− keep 44 px hit areas and now have
+  descriptive labels. Existing rapid-tap save/feedback, date locking, knocking
+  timer, and one-page geometry are unchanged.
+- Today → Schedule: the non-actionable “waiting for data” priority isn't repeated
+  above the day plan. It stays in its time slot; expand the row for the complete
+  MarketPulse eligibility explanation. Actionable summaries and the existing
+  Campaign work → Open Tasks action are unchanged.
+- People → All people / Buyers: the shared search/add row uses shorter search
+  prompts and accessible names. The Buyers pipeline summary only appears
+  when the active selection has buyers. The filters and archive remain available.
+- Market → MarketPulse: waiting is neutral, fresh is green and needs attention
+  uses the theme's warning colour. The source date and explanatory text remain.
+- Performance (and Today ranking preview): with no recorded activity in the
+  relevant period, show “Not ranked yet” instead of #1 and don't render ranked
+  agent rows. Once there is activity the existing ranking order applies.
+
+VALIDATION
+- Synthetic mobile Chromium at 320 / 390 / 430 px, light/dark. Checked repeated
+  metric taps and 44 px hit boxes, layout, expanded Schedule explanation and
+  Campaign task routing, Buyers filters and empty/nonempty states, all three
+  MarketPulse states, empty-to-ranked Performance, restored Campaigns People
+  controls, callback draft retention and focus.
+- Archive, Campaign/GCI and Schedule unit checks, JavaScript syntax, asset/import
+  completeness, manifest/icon integrity, protected Firebase/Android file bytes,
+  30 core worker assets, archive CRC and source byte checks. Root worker upgrade,
+  offline shell, sibling route isolation and rollback checked in Chromium.
+- No physical-phone or live Firebase checks. Check installed-device behaviour and
+  cross-team denial before promoting. Offline shell is not a guarantee of offline
+  data writes. No backend, Firebase rules, Apps Script or GitHub settings changes.
+  No production push, deployment, live record edits, calls or messages.
+
+FULL CHANGED FILE LIST VS v2.30.22 MAIN RC
+app.js                          Schedule, People, ranking presentation and version
+design-cohesion.css             Focus, Schedule and MarketPulse styling
+index.html                      Focus layout/labels, Schedule/ranking hooks, version
+operating-system.js              Restore previous People markup, plus version
+operating-system.css             Restore prior People styling except aligned chevrons
+MAIN-PROMOTION.txt               This debrief with prior notes preserved
+campaign-storage.js              Version marker only
+campaign-walkthrough.js          Version marker only
+gci-view.js                      Version marker only
+operating-system-checks.mjs      Updated cache/version assertions
+operating-system-data.js         Version marker only
+prospecting-storage.js           Version marker only
+runtime.js                       Diagnostic version marker only
+service-worker.js                Cache/version markers only
+
+---- PRIOR v2.30.22 MAIN PROMOTION NOTES (HISTORICAL, UNCHANGED) ----
+
+AGNT v2.30.22 | Campaigns People visual pass | Main release candidate
+Source: AGNT-v2.30.21-Callback-Polish-Main-RC.zip
+Source SHA-256: 27e3059759b076ed5da94af3d8c519d5383c482650ce7fc4abe672be8d2f2796
+Target: AndrewTour/andrewtour.github.io, website root. Not deployed.
+The live team-isolation and installed-device gates still apply.
+
+WHAT AND WHERE
+Campaigns → open a campaign → People.
+- The enabled Work callbacks / Resume callbacks action has a single flat orange
+  accent. Add buyer reads as secondary; disabled/empty states remain explicit.
+- Each buyer row has a stronger name, slightly more room, and one glanceable
+  fact. Due-today/overdue follow-ups take precedence over active offers. Otherwise
+  the line shows an active offer, scheduled follow-up, recorded call outcome or
+  status as appropriate. Inactive buyers retain their status. If a detail replaces
+  an offer/status, the underlying information stays in the expanded row.
+- Shared disclosure and action columns align across rows, even without a phone
+  number. Icons use the existing Call, SMS and Log shapes, now quieter in the buyer
+  list, with the same 44 px minimum targets and accessible names.
+- The existing disclosure chevron turns in 130 ms when allowed. No row slide
+  or fade; the expanded content is immediate, and reduced motion disables the turn.
+- The vendor section, campaign sort/filter and callback eligibility, save/return,
+  Plan/Tasks, Figures, History and existing guided walkthrough are unchanged.
+
+METHOD
+Compared screenshots of the same synthetic campaign before and after. Used
+Impeccable's visual hierarchy audit, Taste Skill/Uizze's render-and-compare method,
+and Emil's motion restraint. No external design assets, libraries or services
+added to the app. No Firebase, rules, Apps Script, Android, GitHub Pages settings,
+or data changes. No live actions.
+
+VERIFICATION
+Mocked mobile Chromium at 320 / 390 / 430 px in light and dark with normal and
+reduced motion represented. Long names, missing phones, 14 rows, single open
+disclosure, action alignment/tap dimensions, due and offer priority, retained
+offer detail, keyboard activation, link destinations (not opened), log/editor
+routing, no writes during visual checks. Callback pause/reload, save & next,
+Add to Buyers save/cancel, draft retention and finish focus passed. Team
+eligibility and in-place walkthrough regression fixtures passed. Archive,
+campaign/GCI, schedule and JS checks passed. Checked manifest/ZIP assets,
+unchanged icon/Android bytes, 30 required cache assets, root update, offline
+app shell, sibling route isolation and rollback. No physical phone, VoiceOver,
+real outbound call/SMS or live Firebase tested.
+
+FULL CHANGED FILE LIST VS v2.30.21 MAIN RC
+operating-system.js              Single fact and retained status in People, plus marker
+operating-system.css             People rows, action columns, callback action and chevron
+MAIN-PROMOTION.txt               This debrief with prior notes preserved
+app.js                           Backup/diagnostics version markers only
+campaign-storage.js              Version marker only
+campaign-walkthrough.js          Version marker only
+gci-view.js                      Version marker only
+index.html                       Visible version and cache-busted references
+operating-system-checks.mjs      Updated cache/version assertions
+operating-system-data.js         Version marker only
+prospecting-storage.js           Version marker only
+runtime.js                       Diagnostic version marker only
+service-worker.js                Cache/version markers only
+
+---- PRIOR v2.30.21 MAIN PROMOTION NOTES (HISTORICAL, UNCHANGED) ----
+
+AGNT v2.30.21 | Callback handoff polish | Main release candidate
+Source: AGNT-v2.30.20-Main-Release-Candidate.zip
+Source SHA-256: b711f74580058872440b78c7c6fefa4215f62a9a3e6bdd8b320da8ecf2bb7ea7
+Target: AndrewTour/andrewtour.github.io, website root. Not deployed.
+Do not treat this as cleared for main until the live team-isolation and installed-device checks below are complete.
+
+HOW TO SEE THE CHANGES
+Open an active campaign -> People -> Work callbacks.
+- Save & Next still opens the next buyer without waiting for cloud sync. No new
+  animation, confirmation, deferment, change to the queue or change to the save.
+- Pause puts focus on Resume callbacks and brings it into view only if needed.
+  Returning from the existing Buyers editor still keeps the same buyer and draft.
+- At the end (last Save & Next or Skip), People now returns to the campaign
+  buyers heading instead of dropping keyboard/assistive-tech focus to the app
+  body and leaving the view at the old editor's scroll offset. The heading still
+  works when every callback is complete and the Work callbacks button is disabled.
+- Refreshing Campaigns after a sync preserves that return focus when it still
+  belongs to the same campaign. It doesn't scroll you around on a cloud repaint.
+- Removed two unused GCI animation rules (bar width and ring stroke) and their
+  reduced-motion override. Period changes replace the chart markup; browser
+  fixtures showed no animation and identical chart output before and after.
+  This is small cleanup, not a measured speed gain.
+
+Kept the orange loading cue, the approved flat layout, and immediate tabs,
+typing and metrics. No broad CSS purge: unvisited rules are not proven obsolete.
+No new runtime dependencies, assets or backend changes. Preserve Firebase
+configuration, current rules and paths, Apps Script, deployment settings, Android
+files, main icons and legacy/non-app repo files. No configuration change required.
+
+VERIFICATION
+- Reproduced final callback focus landing on BODY on the exact v2.30.20 candidate.
+- Mobile-sized Chromium with mock Firebase: 320/390/430 px in light/dark,
+  normal and reduced-motion settings represented. Verified pause/reload, next
+  buyer, Add to Buyers save/cancel and retained draft, and final Skip return.
+- Shortened-viewport stress fixture, not a physical keyboard: 11 consecutive
+  successful outcomes, 11 distinct receipts, blank outcome wrote nothing,
+  finished queue disabled, focus stayed visible through repaint.
+- GCI month/calendar/FY output matched baseline on the fixture. Existing
+  archive, campaign/GCI and schedule checks passed.
+- JS syntax; archive CRC and exact paths/bytes; manifest, original artwork and
+  Android aliases; 30 required worker assets; Chromium root upgrade, offline
+  app shell, sibling route isolation and rollback. Offline app shell is not
+  a guarantee of offline writes or real Firebase sync.
+- No live Firebase permission test, physical iPhone/Android check, or
+  benchmark. Confirm authorised access and cross-team denial separately before
+  promotion, and try the callback flow on an installed device.
+
+FULL CHANGED FILE LIST VS v2.30.20 MAIN RC
+operating-system.js             Callback return focus, plus version marker
+operating-system.css            Remove unused GCI motion declarations
+MAIN-PROMOTION.txt              This debrief, preserving prior notes below
+app.js                          Backup/diagnostic version markers only
+campaign-storage.js             Version marker only
+campaign-walkthrough.js         Version marker only
+gci-view.js                     Version marker only
+index.html                      Visible version and cache-busted references
+operating-system-checks.mjs     Updated cache/version assertions
+operating-system-data.js        Version marker only
+prospecting-storage.js          Version marker only
+runtime.js                      Diagnostic version marker only
+service-worker.js               Cache and version markers only
+
+---- PRIOR v2.30.20 MAIN PROMOTION NOTES (HISTORICAL, UNCHANGED) ----
+
+AGNT 2.30.20 | Main GitHub Pages release candidate (RC1)
+PREPARED FOR REVIEW. DO NOT PROMOTE UNTIL THE LIVE CHECKS BELOW PASS.
+
+Target: AndrewTour/andrewtour.github.io, main branch, website root.
+Current public main: 1.46.65-siri. Known baseline commit at audit time:
+a0b3ac6af04457d1d85d229f83f2a64c6f842b8e
+Source: AGNT-v2.30.20-Visible-Campaign-Callbacks-Beta.zip
+Source SHA-256: c9f92a5f4a59b22e2fc77ed91f955b581d67ed5430662594e838c1d7b8f32e91
+
+Production preflight findings
+1. Production and Beta serve byte-identical Firebase config, so they point at the same project. Do not treat Beta as a separate database.
+2. The Firestore rules source file checked into main is older and does not include the Beta team Listings/GCI and import paths. A checked-in/public rules file is not the active Firebase security rules. Verify the published rules against a test team member and an unrelated test account before promotion. Check campaign read, authorised write, GCI and import access, plus private records/team isolation. Do not overwrite or deploy the rules from this package: there is no rules file in it.
+3. Main serves the correct root icon files. Its worker and manifest refer to nested paths. The candidate includes both nested files using the exact existing main artwork. Beta's nested icon files are different from those main icons; no change was made to Beta.
+4. Android setup and Tasker files remain byte-identical at the nested paths and legacy root aliases. They are optional assets: a missing Android file no longer blocks the core app update.
+
+Candidate scope
+- Same tested beta app functionality and Firebase config, with production name and a separate production cache ID (2.30.20-main-rc1).
+- Main's worker caches the main app shell and does not supply it for other root projects such as AGNT-beta, AGNT-staging and MNGR. The existing legacy main cache, Beta/Staging caches and the shared Firebase SDK cache are not cleared.
+- Preserve repo files not included here, including Code.gs, appsscript.json, firebase.json, firestore.rules, existing root icons, repo release notes and GitHub Pages settings. Use a review PR or an app-only overlay commit on main, not a repo wipe. This is a static bundle; no build step.
+
+Go/no-go and rollback
+- Before promotion, confirm the live rules on the shared project. Run one controlled beta iPhone trial with an existing test/team workspace: sign-in, save and sync one buyer outcome, verify it on a second authorised account/device, pause/resume, Add to Buyers return, and vendor brief totals. Check legacy Today metrics, Contacts, Schedule, and Siri/notifications where used. Do not send actual notifications or vendor messages for the test without approval.
+- Record the current main commit and make a fresh export from Settings → Backup and diagnostics; verify campaign sync shows no pending changes. Regular backup is not a substitute for the cloud campaign records or a blocked-draft export.
+- After an approved commit, check GitHub Pages CI, all 30 required asset paths, production branding, sign-in, and install/reopen on both an already-installed iPhone and a fresh browser. Do not clear site data.
+- If needed, roll back the app commit to the verified prior main code without touching Firebase. Keep the nested icons and Android files as compatibility files: the old main worker requires them to install even though they were missing from the previously published site. Sync or export pending campaign drafts before rollback if possible; old main cannot show the new workspace/drafts. A website rollback is not a data rollback.
+
+Validation
+- Ran synthetic domain/compatibility checks, complete asset and ZIP checks, isolated worker install/rejection, optional Android, exact icon bytes, and root navigation/cache isolation. The root Chromium upgrade uses downloaded main assets with legacy aliases reconstructed in a local fixture; it does not test your iPhone, your installed service worker or active Firebase.
+- Nothing pushed, deployed, sent, or changed live.
