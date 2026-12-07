@@ -1,4 +1,4 @@
-// AGNT Campaign workspace 2.30.30
+// AGNT Campaign workspace 2.30.31
 import {openCampaignStorage} from './campaign-storage.js';
 import {splitCampaignAddress,campaignPropertyMatches} from './campaign-contacts.js';
 import {gciPerformance} from './gci-data.js';
@@ -907,14 +907,14 @@ export function createOperatingSystem(env,practice=null){
     return `<div class="os-settlement-fields" data-os-settlement><label data-period-label>Settlement period<select name="settlementPeriod" aria-describedby="osSettlementPreview">${options.map(([key,label])=>`<option value="${key}"${String(mode)===key?' selected':''}>${label}</option>`).join('')}</select></label>${field('Settlement date','settlementDate',source.settlementDate,'date')}<p id="osSettlementPreview" class="os-settlement-preview" aria-live="polite" hidden></p></div>`;
   }
   const offerMoney=new Intl.NumberFormat('en-AU',{style:'currency',currency:'AUD',maximumFractionDigits:2,minimumFractionDigits:0});
-  const offerStep=5000;
+  const offerStep=5000,callbackOfferLimit=3000000;
   function offerSliderMax(l,amount){
     const guide=Number(l.estimate)||0;
     return Math.ceil(Math.max(1000000,guide*1.5,amount*1.15)/250000)*250000;
   }
-  function offerSlider(l,amount){
-    const max=offerSliderMax(l,Number(amount)||0);
-    return `<div class="os-offer-slider" data-offer-slider data-offer-limit="${max}"><label><span>Offer amount <output data-offer-label>${amount?offerMoney.format(amount):'No amount'}</output></span><input type="range" aria-label="Offer amount" min="0" max="${max}" step="${offerStep}" value="${Number(amount)||0}" data-offer-range></label><div class="os-offer-endpoints"><small>No amount</small><small data-offer-max>${dollars(max)}</small></div><details class="os-disclosure os-compact-disclosure"><summary>Exact amount, if needed</summary>${field('Exact offer amount','offer',amount||'','number','min="0" step="any" inputmode="decimal"')}</details></div>`;
+  function offerSlider(l,amount,{callback=false}={}){
+    const max=callback?callbackOfferLimit:offerSliderMax(l,Number(amount)||0);
+    return `<div class="os-offer-slider" data-offer-slider data-offer-limit="${max}"${callback?' data-offer-fixed':''}><label><span>Offer amount <output data-offer-label>${amount?offerMoney.format(amount):'No amount'}</output></span><input type="range" aria-label="${callback?'Offer amount, $0 to $3 million':'Offer amount'}" min="0" max="${max}" step="${offerStep}" value="${Number(amount)||0}" data-offer-range></label><div class="os-offer-endpoints"><small>No amount</small><small data-offer-max>${dollars(max)}</small></div><details class="os-disclosure os-compact-disclosure"><summary>Exact amount, if needed</summary>${field('Exact offer amount','offer',amount||'','number','min="0" step="any" inputmode="decimal"')}</details></div>`;
   }
   function syncOfferSlider(form,fromRange=false){
     const box=form?.querySelector('[data-offer-slider]');if(!box)return;
@@ -923,12 +923,13 @@ export function createOperatingSystem(env,practice=null){
     const value=Math.max(0,Number(amount.value)||0);
     // Exact amounts never round during display or save. Only moving the slider snaps to its step.
     if(!fromRange){
-      const max=Math.max(Number(box.dataset.offerLimit),Math.ceil(value/250000)*250000);
-      range.max=String(max);range.value=String(Math.round(value/offerStep)*offerStep);
+      const floor=Number(box.dataset.offerLimit);
+      const max=box.hasAttribute('data-offer-fixed')?floor:Math.max(floor,Math.ceil(value/250000)*250000);
+      range.max=String(max);range.value=String(Math.min(max,Math.round(value/offerStep)*offerStep));
       box.querySelector('[data-offer-max]').textContent=dollars(max);
     }
     const label=value?offerMoney.format(value):'No amount';
-    box.querySelector('[data-offer-label]').textContent=label;range.setAttribute('aria-valuetext',label);
+    box.querySelector('[data-offer-label]').textContent=label;range.setAttribute('aria-valuetext',value>Number(range.max)?`${dollars(Number(range.max))}, slider limit. Exact offer ${label}`:label);
   }
   function taskBuyerOptions(l,linkedId){
     const buyers=l.buyers.filter(b=>b.id&&b.name),names=new Map();
@@ -968,7 +969,7 @@ export function createOperatingSystem(env,practice=null){
       const contract=`<label class="os-checkbox-label os-run-contract"><input type="checkbox" name="contractTaken"${d.contractTaken?' checked':''}> Contract taken</label>`;
       const followup=linked?`<label>${inRun?'':'Existing follow-up · '}${esc(linked.title)}<select name="nextMoveAction" aria-label="Existing follow-up"><option value="keep">Keep ${esc(dateLabel(linked.dueDate))}</option><option value="complete">Mark complete</option><option value="move">Change date</option></select></label><div data-next-move-date hidden>${field('New follow-up date','nextMoveDate',linked.dueDate,'date','min="'+env.today()+'" disabled')}</div>`:hasFollowup?'':callTaskFields(inRun);
       const guidance=linked?'Blank interest leaves it unchanged.':hasFollowup?'A dated follow-up is already linked. Open the buyer’s row to review it.':'No answer and voicemail need a dated callback task. Blank interest leaves it unchanged.';
-      fields=inRun?`${runHeader}<div class="os-run-fields">${outcome}${note}${interest}${contract}${offerSlider(l,d.offer)}${linked?`<details class="os-disclosure os-run-followup"><summary>Follow-up · ${esc(dateLabel(linked.dueDate))}</summary>${followup}</details>`:hasFollowup?'<small class="os-muted">Follow-up already scheduled</small>':followup}</div>`:`${runHeader}${outcome}${note}${interest}${contract}${offerSlider(l,d.offer)}<p class="os-muted">${guidance}</p>${followup}`;
+      fields=inRun?`${runHeader}<div class="os-run-fields">${outcome}${note}${interest}${contract}${offerSlider(l,d.offer,{callback:true})}${linked?`<details class="os-disclosure os-run-followup"><summary>Follow-up · ${esc(dateLabel(linked.dueDate))}</summary>${followup}</details>`:hasFollowup?'<small class="os-muted">Follow-up already scheduled</small>':followup}</div>`:`${runHeader}${outcome}${note}${interest}${contract}${offerSlider(l,d.offer,{callback:true})}<p class="os-muted">${guidance}</p>${followup}`;
     }else if(kind==='vendor-call'){title='Log vendor call';fields=`<p>${esc(d.name)} · ${esc(l.address)}</p><p class="os-muted">Outcome and note are shared in campaign History.</p><label>Outcome<select name="outcome">${['Connected','No answer','Left voicemail','Cancelled'].map(x=>`<option>${x}</option>`).join('')}</select></label><label>Conversation note<textarea name="note" maxlength="2000" rows="5"></textarea></label>${callTaskFields()}`;editor.vendor=d;editor.callId=d.callId||newId();}else if(kind==='link'){title='Add campaign link';fields=field('Link label','label',d.label,'text','required maxlength="120"')+field('Web address','url',d.url,'url','required maxlength="1500" placeholder="https://"');}
     else {title='Add team update';fields=`<label>Update<textarea name="message" rows="6" maxlength="2000" required>${esc(d.message)}</textarea></label>`;}
     root().innerHTML=`<div class="os-detail-nav">${editor.followupRunId?button('‹ Pause','run-pause',l.id):button('‹ Cancel','cancel-editor')}<strong>${title}</strong></div><form id="osEditor" class="os-editor${editor.followupRunId?' agnt-session os-run-form':''}" data-kind="${kind}">${fields}<p id="osFormError" class="os-overdue" role="alert"></p><div class="os-editor-actions${editor.followupRunId?' agnt-session-primary':''}"><button type="submit" class="primary">${editor.followupRunId?'Save & next':'Save '+(kind==='listing'?'campaign':kind==='stage'?'stage':kind==='task'?'action':kind==='buyer'?'buyer':kind==='link'?'link':kind==='vendor-call'?'call':kind==='buyer-call'&&editor.nextMove?'outcome':'update')}</button>${editor.followupRunId?button('Skip buyer','run-skip',l.id):button('Cancel','cancel-editor')}</div></form>`;

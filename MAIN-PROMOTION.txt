@@ -1,3 +1,56 @@
+AGNT 2.30.31 | Balanced Call Screens | Main release candidate (RC1)
+
+BASE
+Exact delivered AGNT-v2.30.30-Unified-Calling-Sessions.zip
+SHA-256 a1406c2e4e658aa0422d8a84330e4a7bea486c63b507be63ea5980d9b99b572f
+
+WHAT CHANGED
+- Market → Hotspotting → Pipeline and Market Updates: keep the header
+  anchored, group contact, evidence and actions together, and distribute
+  spare vertical space around the whole block rather than in a large hole
+  above Log Outcome. No change to the queue, reports, outcomes, or SMS.
+- Campaigns → People → Work callbacks: more spacing between groups where
+  height permits; short screens retain the compact layout. Normal guided
+  and manual callback sliders now have a $3m ceiling. Exact Amount still
+  accepts amounts above $3m without changing stored or drafted offers.
+  Other offer editors retain their existing ranges.
+- Buyer Call List markup, actions, and CSS are unchanged. The previous
+  PDF review fix is carried forward.
+
+VALIDATION
+- Mobile Chromium, mocked data, 320×568, 390×844, 430×932 in light/dark.
+  All default active screens stayed within their viewports. Expanded
+  content and accessibility overflow remain scrollable. At 390px the
+  notes-to-Log Outcome gap went from 244px to 16px in Market Updates,
+  and from 310px to 16px in Pipeline. Tested links, cancellation, queue
+  navigation, callback draft retention and precise over-range offer save.
+- Buyer Call List fixture screenshots were pixel-identical against
+  v2.30.30 in all six width/theme combinations.
+- Syntax, assets, manifest, icon, ZIP, domain checks and Chromium main
+  worker upgrade/offline/rollback checked. Live data and physical
+  devices were not used. The v2.30.29 controlled Homepass-forward
+  preflight below still applies if that release hasn't been promoted.
+- No Firebase, rules, Apps Script or deployment-settings changes.
+  Nothing deployed, written live, dialled or sent.
+
+FULL CHANGED FILE LIST VS v2.30.30
+app.js                       Active Hotspotting work-block wrapper; version markers
+styles.css                   Scoped Pipeline and Market Updates vertical balance
+operating-system.js          $3m callback slider and precise amount preservation
+operating-system.css         Responsive callback spacing
+MAIN-PROMOTION.txt           New debrief; earlier notes retained
+index.html                   Visible release and cache-busted asset references
+operating-system-checks.mjs   Cache and version assertions only
+operating-system-data.js     Release marker only
+campaign-storage.js          Release marker only
+campaign-walkthrough.js      Release marker only
+gci-view.js                   Release marker only
+prospecting-storage.js       Release marker only
+runtime.js                   Release marker only
+service-worker.js            Cache and release markers only
+
+---- PRIOR v2.30.30 NOTES (UNCHANGED) ----
+
 AGNT 2.30.30 | Unified Calling Sessions | Main release candidate (RC1)
 
 WHERE TO CHECK

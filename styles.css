@@ -14361,3 +14361,14 @@ html[data-theme] body .hotspot-session-review .primary{min-height:44px;border-ra
 html[data-theme="light"] body .hotspot-session-review .primary{
   background:#c3431b!important;color:#fff!important;-webkit-text-fill-color:#fff!important;
 }
+
+/* Balance the active Pipeline/Market work as a single cluster. The available
+   space belongs above and below the group, not between notes and Log Outcome.
+   Auto margins collapse when long content or a short viewport needs scrolling. */
+#prospectingSession .hotspot-session-work{
+  flex:0 0 auto;display:grid;gap:inherit;min-inline-size:0;inline-size:100%;
+  margin-block:auto;
+}
+@media(min-height:651px){
+  #prospectingSession .hotspot-session-work>.agnt-session-primary{padding-block-start:4px}
+}
