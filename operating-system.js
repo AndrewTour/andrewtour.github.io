@@ -1,4 +1,4 @@
-// AGNT Campaign workspace 2.30.31
+// AGNT Campaign workspace 2.30.32
 import {openCampaignStorage} from './campaign-storage.js';
 import {splitCampaignAddress,campaignPropertyMatches} from './campaign-contacts.js';
 import {gciPerformance} from './gci-data.js';
@@ -112,6 +112,7 @@ export function createOperatingSystem(env,practice=null){
     },500);
   }
   function stop(){
+    releaseCallbackViewport();callbackViewportWidth=callbackViewportHeight=0;
     importChoice='';importConfirmation=null;
     nextMoveTarget=null;ownerShare=null;followupRuns.clear();runHandoff=null;
     closeWalkthrough();
@@ -318,7 +319,7 @@ export function createOperatingSystem(env,practice=null){
     beforeRender?.();if(storageOpening)loadingRoute={page,selected,detailTab,resume,returnToday,todayScroll,todayDate,mine,chaseDue};env.navigate({prepared:true});render();if(root())root().scrollTop=0;savePlace();
   }
   function visit(){syncContext();if(storageOpening)loadingVisit=true;resume=true;savePlace();render();}
-  function leaving(){closeWalkthrough();if(!context)return;loadingVisit=false;resume=false;returnToday=false;todayDate='';savePlace()}
+  function leaving(){closeWalkthrough();releaseCallbackViewport();if(!context)return;loadingVisit=false;resume=false;returnToday=false;todayDate='';savePlace()}
   async function restore(canResume=()=>true){const loading=syncContext(),token=generation;if(loading)await loading;if(!same(token)||!canResume()||!restorePending)return false;restorePending=false;if(resume){env.navigate({prepared:true});render();if(root())root().scrollTop=resumeScroll;return true}return false}
   function memberOptions(value='',blank=false){return`${blank?'<option value="">No associate</option>':''}${!blank&&!value?'<option value="">Choose an agent</option>':''}${value&&!members().some(m=>m.uid===value)?`<option value="${esc(value)}">${esc(name(value))}</option>`:''}${members().map(m=>`<option value="${esc(m.uid)}"${m.uid===value?' selected':''}>${esc(m.name)}</option>`).join('')}`}
   function field(label,key,value='',type='text',extra=''){return`<label>${esc(label)}<input name="${key}" type="${type}" value="${esc(value)}" ${extra}></label>`}
@@ -333,6 +334,7 @@ export function createOperatingSystem(env,practice=null){
     refreshPropertyHistory();
     if(!root()||!root().classList.contains('active')||root().hasAttribute('data-campaign-practice'))return;
     if(editor||document.activeElement?.matches('[data-import-destination]')&&document.activeElement?.closest('#listingsView')||ownerShare?.listingId===selected&&detailTab==='buyers'&&document.activeElement?.closest('#osOwnerShare')||document.activeElement?.id==='osSearch'||document.activeElement?.matches('[data-link-campaign-contact]'))return; // Live snapshots must never replace a form or steal focus.
+    releaseCallbackViewport();
     if(contactEntryId&&context){root().innerHTML=contactEntryMarkup(contactEntryId);return;}
     if(!context){root().innerHTML='<div class="os-empty"><h2>Your campaigns, connected</h2><p>Choose Solo or a team in Profile to start your listing workspace.</p></div>';return}
     // A cloud refresh can repaint People just after a callback ends. Keep the
@@ -994,7 +996,56 @@ export function createOperatingSystem(env,practice=null){
         }
       }
     }
-    if(kind==='stage')updateProgressFields();else if(kind==='listing')updateSettlementFields(root().querySelector('#osEditor'));else if(kind==='buyer-call')updateNextMoveDate(root().querySelector('#osEditor'));saveEditorDraft();root().scrollTop=0;
+    if(kind==='stage')updateProgressFields();else if(kind==='listing')updateSettlementFields(root().querySelector('#osEditor'));else if(kind==='buyer-call')updateNextMoveDate(root().querySelector('#osEditor'));saveEditorDraft();root().scrollTop=0;if(editor.followupRunId)sizeCallbackViewport();
+  }
+  // The keyboard can resize the visual viewport, the WebView, or both.
+  // Keep this run's keyboard-free geometry for density; only size its scroll pane.
+  let callbackViewportWidth=0,callbackViewportHeight=0,callbackViewportFrame=0,callbackViewportObserver=null;
+  function releaseCallbackViewport(){
+    if(!callbackViewportObserver&&!callbackViewportFrame)return;
+    callbackViewportObserver?.disconnect();callbackViewportObserver=null;
+    if(callbackViewportFrame)cancelAnimationFrame(callbackViewportFrame);
+    callbackViewportFrame=0;root()?.style.removeProperty('--run-keyboard-height');
+  }
+  function sizeCallbackViewport(){
+    const view=root(),form=view?.querySelector('.os-run-form');
+    if(!form||!view.classList.contains('active'))return;
+    if(!callbackViewportObserver&&typeof ResizeObserver!=='undefined'){
+      callbackViewportObserver=new ResizeObserver(queueCallbackViewport);callbackViewportObserver.observe(view);
+    }
+    const vv=window.visualViewport,width=Math.round(window.innerWidth),top=vv?.offsetTop||0;
+    const visibleHeight=Math.round(vv?.height||window.innerHeight);
+    const measured=Math.max(window.innerHeight,document.documentElement.clientHeight,visibleHeight+top);
+    const focus=document.activeElement;
+    const typing=form.contains(focus)&&focus.matches('textarea,input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=hidden])');
+    if(Math.abs(width-callbackViewportWidth)>24||!callbackViewportHeight){
+      callbackViewportWidth=width;callbackViewportHeight=measured;
+    }else if((!typing||visibleHeight>callbackViewportHeight+96)&&measured-visibleHeight<96&&measured>=callbackViewportHeight-48){
+      callbackViewportHeight=measured;
+    }
+    const keyboard=Math.max(callbackViewportHeight,measured)-visibleHeight>=96;
+    const density=callbackViewportHeight<=780?'compact':'roomy',cap=callbackViewportHeight>=820?'true':'false';
+    if(form.dataset.runDensity!==density)form.dataset.runDensity=density;
+    if(form.dataset.runEndpoints!==cap)form.dataset.runEndpoints=cap;
+    const air=Math.max(0,Math.min(16,(callbackViewportHeight-800)*.09))+'px';
+    if(form.style.getPropertyValue('--run-air')!==air)form.style.setProperty('--run-air',air);
+    if(!keyboard){
+      delete form.dataset.runKeyboard;view.style.removeProperty('--run-keyboard-height');return;
+    }
+    if(!form.dataset.runKeyboard)form.dataset.runKeyboard='true';
+    const rect=view.getBoundingClientRect();
+    const height=Math.max(72,Math.floor(top+visibleHeight-rect.top))+'px';
+    if(view.style.getPropertyValue('--run-keyboard-height')!==height)view.style.setProperty('--run-keyboard-height',height);
+    if(typing){
+      const input=focus.getBoundingClientRect(),pane=view.getBoundingClientRect();
+      const bottom=Math.min(pane.bottom,top+visibleHeight)-12,upper=Math.max(pane.top,top)+8;
+      if(input.bottom>bottom)view.scrollTop+=input.bottom-bottom;
+      else if(input.top<upper)view.scrollTop-=upper-input.top;
+    }
+  }
+  function queueCallbackViewport(){
+    if(callbackViewportFrame||!root()?.querySelector('.os-run-form'))return;
+    callbackViewportFrame=requestAnimationFrame(()=>{callbackViewportFrame=0;sizeCallbackViewport();});
   }
   function updateNextMoveDate(form){
     const group=form.querySelector('[data-next-move-date]');if(!group)return;
@@ -1366,6 +1417,10 @@ export function createOperatingSystem(env,practice=null){
       }
     };
   }
+  window.addEventListener('resize',queueCallbackViewport,{passive:true});
+  window.visualViewport?.addEventListener('resize',queueCallbackViewport,{passive:true});
+  window.visualViewport?.addEventListener('scroll',queueCallbackViewport,{passive:true});
+  for(const eventName of ['focusin','focusout'])document.addEventListener(eventName,event=>{if(event.target.closest?.('.os-run-form'))queueCallbackViewport();});
   document.addEventListener('click',event=>{if(!demoEvent(event)&&event.target.closest('#listingsView,#osSchedule'))handle(event)});
   document.addEventListener('change',event=>{if(!event.target.matches('[data-os-plan]')||env.viewDate()<env.today())return;const date=env.viewDate();planPreferences[date]={...(planPreferences[date]||{}),[event.target.dataset.osPlan]:event.target.value};savePlace();env.scheduleChanged?.();});
   document.addEventListener('toggle',event=>{const el=event.target;if(el.matches?.('#osSchedule details[data-priority-id]')){const key='today:'+el.dataset.priorityId;if(el.open)expanded.add(key);else expanded.delete(key);savePlace();}},true);

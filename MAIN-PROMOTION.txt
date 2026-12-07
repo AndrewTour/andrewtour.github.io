@@ -1,3 +1,57 @@
+AGNT 2.30.32 | Callback Keyboard and Market Price Context | Main RC1
+
+Based on exact delivered 2.30.31 Balanced Call Screens ZIP
+SHA-256 5a2477d06fcf3e39812d30c93681f3bc3a4b10d0d3810ca1b63f950bd7c63045
+
+- Restored Hotspotting Session Review to its pre-2.30.30 appearance and
+  interaction. Its original renderer is unchanged from v2.30.29; other
+  review flows such as Knocking are not modified.
+- Campaigns → People → Work callbacks: typing no longer triggers the
+  short-screen layout. The form keeps its existing spacing/columns and
+  scrolls in the available area; Save & next stays in the form while the
+  keyboard is up so it does not cover other fields. Existing $3m slider,
+  exact amounts, drafts and validation remain.
+- Market → Hotspotting → Market Updates → active session: when both
+  amounts are known, previous and current prices are shown together.
+  The UI distinguishes guides, asking and sold prices, keeps existing
+  source wording and does not guess missing values. Stored guide ranges
+  are displayed without a calculated difference. Supporting property
+  evidence remains in Report Details. Pipeline and Buyer Call List
+  layouts are untouched.
+
+VERIFICATION
+- 320/390/430px mobile Chromium light/dark with fixtures; restored
+  Session Review screenshots match v2.30.29 pixel for pixel. Buyer Call
+  List screenshots also match v2.30.31 across the same six runs.
+- Callback open/close/scroll and drafts tested with simulated visual
+  viewport-only and resized-window keyboards, including mid-height and
+  rotation. No physical iPhone, keyboard or live data test.
+- Price comparison with known, missing and stored ranges; retained
+  disclosure, pipeline entry, outcome, and return navigation.
+- Syntax, asset/manifest integrity, ZIP checks, domain tests, and
+  Chromium Main worker upgrade/offline/rollback.
+- No Firebase configuration, rules, Apps Script, GitHub Pages settings
+  changes or live deployment. Preserve the existing app-only overlay.
+  Earlier Homepass forwarding preflight remains in the notes below.
+
+FULL CHANGED FILE LIST VS v2.30.31
+app.js                        Original review, active Market price context, versions
+styles.css                    Price comparison and removal of new review styling
+operating-system.js           Scoped callback viewport handling, version marker
+operating-system.css          Stable callback density and keyboard scroll
+MAIN-PROMOTION.txt            New debrief and preserved release notes
+index.html                    Displayed version and cache-busted asset references
+operating-system-checks.mjs    Updated release/cache expectations
+operating-system-data.js      Release marker only
+campaign-storage.js           Release marker only
+campaign-walkthrough.js       Release marker only
+gci-view.js                    Release marker only
+prospecting-storage.js        Release marker only
+runtime.js                    Release marker only
+service-worker.js             Cache and release markers only
+
+---- PRIOR v2.30.31 NOTES (UNCHANGED) ----
+
 AGNT 2.30.31 | Balanced Call Screens | Main release candidate (RC1)
 
 BASE

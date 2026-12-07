@@ -14372,3 +14372,31 @@ html[data-theme="light"] body .hotspot-session-review .primary{
 @media(min-height:651px){
   #prospectingSession .hotspot-session-work>.agnt-session-primary{padding-block-start:4px}
 }
+
+/* Comparable reported values stay visible without opening the supporting evidence. */
+#prospectingSession .hotspot-market-prices{
+  grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:2px 12px;margin:0;padding:0;overflow-wrap:anywhere;
+}
+#prospectingSession .hotspot-market-prices dt{
+  color:var(--ds-muted);font-size:12px;line-height:1.25
+}
+#prospectingSession .hotspot-market-prices dd{
+  margin:0;font-size:15px;line-height:1.2;font-weight:600;font-variant-numeric:tabular-nums
+}
+#prospectingSession .hotspot-market-movement{
+  grid-column:1/-1;margin:0;font-size:12px;line-height:1.25;font-weight:500;overflow-wrap:anywhere;
+}
+@media(max-height:650px){
+  #prospectingSession .hotspot-session:has(.hotspot-session-work .has-price-comparison){gap:0}
+  #prospectingSession .hotspot-session-work:has(.has-price-comparison){gap:2px}
+  #prospectingSession .hotspot-session-work:has(.has-price-comparison) .hotspot-session-dates{padding-block:3px}
+}
+@media(max-height:650px){
+  #prospectingSession .hotspot-market-context.has-price-comparison{row-gap:1px}
+  #prospectingSession .hotspot-market-prices>div{
+    display:flex;flex-wrap:wrap;align-items:baseline;gap:1px 4px;
+  }
+  #prospectingSession .hotspot-market-prices dd{font-size:14px}
+  #prospectingSession .hotspot-session-work:has(.has-price-comparison) .hotspot-session-dates{padding-block:2px}
+}
