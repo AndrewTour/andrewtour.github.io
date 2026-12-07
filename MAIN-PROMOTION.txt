@@ -1,3 +1,75 @@
+AGNT v2.30.27 | Campaigns-style quick actions and morning briefing
+Baseline: AGNT-v2.30.26-Hotspotting-No-Match-Fix.zip (SHA-256
+e88c2ad1bf09eef1a8b2462cbcc1526562e7c619035dcb2cdf4a2dc15a51b6d2).
+
+WHAT CHANGED
+- People → Buyers: replaced the boxed Call and SMS row buttons with the
+  same compact, accessible icons used in Campaigns. Follow up stays
+  labelled. The keypad is a quiet icon and Add stays prominent in orange.
+- Today → Bookings, including Past and Upcoming: Call and Message use
+  the same icons. Calendar, outcome and follow-up retain their labels.
+  Back and Delete use simple line icons; confirmation for Delete remains.
+  New booking stays a full-size orange action.
+- Morning briefing: more compact headline and Today score, one market
+  summary, flat property previews with MarketPulse's status, text hierarchy
+  and prices, and a clear Review MarketPulse link. Kept the four Today
+  metrics and existing launch cadence, timer and destination. Waiting and
+  reconnecting states don't report missing counts as zero.
+- Kept the previous Hotspotting no-match fix and Home rings intact.
+
+VALIDATION
+- Fixture Chromium checks at 320, 390 and 430px in light and dark:
+  control geometry/labels, keypad, buyer follow-up editor, booking editor
+  entry and back, calendar and dial targets, delete confirmation, booking
+  history, morning feed states, review navigation and automatic dismissal.
+- MarketPulse and Hotspotting flow regression, service-worker upgrade,
+  offline shell and rollback, JavaScript syntax, ZIP CRC, assets and
+  manifest/icon checks. No live accounts, calls, messages or physical-phone checks.
+
+CHANGED FILES
+app.js, design-cohesion.css, index.html, MAIN-PROMOTION.txt.
+Version markers only: runtime.js, service-worker.js, campaign-storage.js,
+campaign-walkthrough.js, gci-view.js, operating-system-checks.mjs,
+operating-system-data.js, operating-system.js and prospecting-storage.js.
+
+No changes required to Firebase, rules, scripts, permissions, icons, Android
+or deployment settings. Use the existing app-only GitHub Pages overlay and
+preserve repo-only files. Nothing deployed.
+
+---- PRIOR MAIN PROMOTION NOTES (HISTORICAL, UNCHANGED) ----
+
+AGNT v2.30.26 | Hotspotting no-match controls
+Baseline: AGNT-v2.30.25-Hotspotting-Report-Layout.zip, SHA-256
+33e21ddccdf655606ec69c6139f5fddd3646b4282fb768561b7fc23d802deb2c.
+
+WHAT CHANGED
+Market → Hotspotting → Market Updates: rows with zero matching contacts say
+“No matching contacts” and no longer render the blank, disabled Start/Resume
+button or the grey Bulk SMS icon. Skip and Report details (including Remove
+from queue) stay available. Session priority is not shown for these rows.
+Matching, queue behaviour, matched-row controls and MarketPulse are unchanged.
+
+VALIDATION
+Fixture Chromium: 320, 390 and 430px in light and dark, with no-match and
+matched rows, report details, skip, matched start/resume and SMS draft.
+Root service-worker upgrade, offline reload and rollback; JS syntax,
+asset paths, protected file identity, manifest/icon checks and ZIP integrity.
+Not verified on a physical iPhone or against a live account.
+
+CHANGED FILES
+app.js: Hotspotting action and status rendering, release markers.
+MAIN-PROMOTION.txt: this release note; previous notes preserved.
+Version markers only: index.html, runtime.js, service-worker.js,
+campaign-storage.js, campaign-walkthrough.js, gci-view.js,
+operating-system-checks.mjs, operating-system-data.js, operating-system.js,
+prospecting-storage.js.
+
+No Firebase, rules, scripts, permissions, icons, Android or deployment
+settings changes. Use the existing app-only GitHub Pages overlay workflow
+and preserve repository-only files. Nothing deployed.
+
+---- PRIOR MAIN PROMOTION NOTES (HISTORICAL, UNCHANGED) ----
+
 AGNT v2.30.25 | Shared MarketPulse and Hotspotting report layout
 Baseline: AGNT-v2.30.24-Home-Rings-Main-RC.zip, SHA-256
 6af3394568ed201f0781b1abdb7e787e7e0d7068c4a169915299670092a49601.

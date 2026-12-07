@@ -237,14 +237,14 @@ html[data-theme] body #app #prospectorMarketPanel#prospectorMarketPanel .market-
 html[data-theme] body #app #prospectorMarketPanel#prospectorMarketPanel .market-list-heading h3{display:none!important}
 html[data-theme] body #app #prospectorMarketPanel#prospectorMarketPanel .market-list-heading span{font-size:11px!important;color:var(--ds-muted)!important;font-weight:400!important}
 /* Matching property hierarchy, with one quiet boundary between records. */
-html[data-theme] body #app #prospectorMarketPanel#prospectorMarketPanel .market-collection-row{display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;gap:8px!important;width:100%!important;min-width:0!important;padding:16px 0!important;margin:0!important;border:0!important;border-bottom:1px solid var(--ds-rule)!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;text-align:left!important;white-space:normal!important}
-html[data-theme] body #app #prospectorMarketPanel#prospectorMarketPanel .market-collection-row-copy{display:grid;gap:6px;min-width:0;grid-column:1}
-html[data-theme] body #app #prospectorMarketPanel#prospectorMarketPanel .market-collection-row-status{display:flex;flex-wrap:wrap;gap:8px;font-size:10px!important;font-weight:500!important;line-height:1.4!important;letter-spacing:0!important;text-transform:none;color:var(--ds-accent)!important}
+html[data-theme] body :is(#app #prospectorMarketPanel#prospectorMarketPanel,#returningSnapshotScreen .morning-market-events) .market-collection-row{display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;gap:8px!important;width:100%!important;min-width:0!important;padding:16px 0!important;margin:0!important;border:0!important;border-bottom:1px solid var(--ds-rule)!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;text-align:left!important;white-space:normal!important}
+html[data-theme] body :is(#app #prospectorMarketPanel#prospectorMarketPanel,#returningSnapshotScreen .morning-market-events) .market-collection-row-copy{display:grid;gap:6px;min-width:0;grid-column:1}
+html[data-theme] body :is(#app #prospectorMarketPanel#prospectorMarketPanel,#returningSnapshotScreen .morning-market-events) .market-collection-row-status{display:flex;flex-wrap:wrap;gap:8px;font-size:10px!important;font-weight:500!important;line-height:1.4!important;letter-spacing:0!important;text-transform:none;color:var(--ds-accent)!important}
 html[data-theme] body #app #prospectorMarketPanel#prospectorMarketPanel .market-collection-row-signals{color:var(--ds-muted)!important}
 html[data-theme] body #app #prospectorMarketPanel#prospectorMarketPanel .market-collection-row-signals :is(span,b){background:transparent!important;padding:0!important;border:0!important;font-size:10px!important;font-weight:400!important;color:var(--ds-muted)!important}
-html[data-theme] body #app #prospectorMarketPanel#prospectorMarketPanel .market-collection-row-address{font-size:18px!important;font-weight:550!important;line-height:1.35!important;letter-spacing:-.02em!important;color:var(--ds-ink)!important;overflow-wrap:anywhere}
-html[data-theme] body #app #prospectorMarketPanel#prospectorMarketPanel .market-collection-row-config{font-size:12px!important;font-weight:400!important;line-height:1.5!important;color:var(--ds-muted)!important}
-html[data-theme] body #app #prospectorMarketPanel#prospectorMarketPanel .market-collection-row-price{font-size:15px!important;font-weight:500!important;line-height:1.4!important;letter-spacing:0!important;color:var(--ds-ink)!important}
+html[data-theme] body :is(#app #prospectorMarketPanel#prospectorMarketPanel,#returningSnapshotScreen .morning-market-events) .market-collection-row-address{font-size:18px!important;font-weight:550!important;line-height:1.35!important;letter-spacing:-.02em!important;color:var(--ds-ink)!important;overflow-wrap:anywhere}
+html[data-theme] body :is(#app #prospectorMarketPanel#prospectorMarketPanel,#returningSnapshotScreen .morning-market-events) .market-collection-row-config{font-size:12px!important;font-weight:400!important;line-height:1.5!important;color:var(--ds-muted)!important}
+html[data-theme] body :is(#app #prospectorMarketPanel#prospectorMarketPanel,#returningSnapshotScreen .morning-market-events) .market-collection-row-price{font-size:15px!important;font-weight:500!important;line-height:1.4!important;letter-spacing:0!important;color:var(--ds-ink)!important}
 html[data-theme] body #app #prospectorMarketPanel#prospectorMarketPanel .market-collection-row-footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;font-size:11px!important;font-weight:400!important;line-height:1.5!important;color:var(--ds-muted)!important}
 html[data-theme] body #app #prospectorMarketPanel#prospectorMarketPanel .market-collection-row-footer small{font-size:11px!important;font-weight:400!important;color:var(--ds-muted)!important}
 html[data-theme] body #app #prospectorMarketPanel#prospectorMarketPanel .market-collection-row-arrow{align-self:center;grid-column:2;font-size:20px!important;font-weight:400!important;color:var(--ds-muted)!important}
@@ -415,3 +415,94 @@ html[data-theme] body #app #prospectorMarketPanel #hotSpottingPanel #backFromMar
 html[data-theme] body #app #prospectorMarketPanel #hotSpottingPanel .market-hotspot-row .market-collection-row-details summary::after{content:'⌄';margin-left:auto}
 html[data-theme] body #app #prospectorMarketPanel #hotSpottingPanel .market-hotspot-row .market-collection-row-details[open] summary::after{content:'⌃'}
 html[data-theme] body #app #prospectorMarketPanel #hotSpottingPanel .market-hotspot-start:disabled{background:transparent!important;border:1px solid var(--ds-rule)!important;color:var(--ds-muted)!important;opacity:1!important}
+
+/* Campaigns-style quick actions for Buyers and Bookings. */
+html[data-theme] body #app #prospectorBuyersPanel .buyer-card-actions:not(.buyer-card-restore),
+html[data-theme] body #app #appointmentsView .appointment-followup-actions {
+  display:flex!important;align-items:center;flex-wrap:wrap;gap:0 4px!important
+}
+html[data-theme] body #app #prospectorBuyersPanel .buyer-card-actions:not(.buyer-card-restore) :is(a,button),
+html[data-theme] body #app #appointmentsView .appointment-followup-actions :is(a,button),
+html[data-theme] body #app #appointmentsView :is(#closeAppointmentHistory,.appointment-delete),
+html[data-theme] body #app #prospectingView #openManualDialler {
+  display:inline-flex!important;align-items:center;justify-content:center;flex:0 0 auto;
+  width:auto!important;min-width:44px!important;max-width:100%;min-height:44px!important;
+  padding:4px 8px!important;margin:0!important;border:0!important;border-radius:6px!important;
+  background:transparent!important;color:var(--ds-info)!important;box-shadow:none!important;
+  -webkit-text-fill-color:currentColor!important;white-space:normal!important
+}
+html[data-theme] body #app #appointmentsView :is(#closeAppointmentHistory,.appointment-delete){
+  width:44px!important;height:44px!important;color:var(--ds-secondary)!important
+}
+html[data-theme] body #app #appointmentsView .appointment-delete{color:var(--ds-muted)!important}
+html[data-theme] body #app #prospectorBuyersPanel .buyer-card-actions button:disabled,
+html[data-theme] body #app #appointmentsView .appointment-followup-actions button:disabled{
+  color:var(--ds-muted)!important;opacity:.58!important
+}
+html[data-theme] body #app :is(.agnt-row-icon,#appointmentsView #closeAppointmentHistory,#appointmentsView .appointment-delete,#prospectingView #openManualDialler) svg {
+  display:block;width:21px;height:21px;flex:none;fill:none!important;stroke:currentColor!important;
+  stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round
+}
+html[data-theme] body #app #prospectingView #addProspectButton {
+  background:var(--ds-accent)!important;border-color:var(--ds-accent)!important;color:white!important;
+  -webkit-text-fill-color:white!important;box-shadow:none!important;min-height:44px!important
+}
+html[data-theme] body #app #appointmentsView .workspace-bookings-heading button.primary{
+  min-height:44px!important;white-space:normal!important;flex:none;max-width:52%;
+  color:white!important;-webkit-text-fill-color:white!important
+}
+
+/* Morning briefing: compact, flat MarketPulse preview on the same AGNT type scale. */
+html[data-theme] body #returningSnapshotScreen .morning-live-hero {
+  grid-template-columns:minmax(0,1fr)!important;gap:5px!important;padding:14px 0 12px!important
+}
+html[data-theme] body #returningSnapshotScreen .morning-live-score{
+  grid-column:1!important;grid-row:1!important;justify-self:end;
+  display:flex!important;align-items:baseline;gap:5px
+}
+html[data-theme] body #returningSnapshotScreen .morning-live-score strong{font-size:17px!important;font-weight:600!important}
+html[data-theme] body #returningSnapshotScreen .returning-snapshot-kicker{grid-row:1;align-self:center!important;font-size:10px!important;color:var(--ds-muted)!important}
+html[data-theme] body #returningSnapshotScreen #returningSnapshotTitle{
+  font-size:23px!important;line-height:1.2!important;letter-spacing:-.035em!important;margin:0!important
+}
+html[data-theme] body #returningSnapshotScreen #returningSnapshotPriority{margin:0!important;line-height:1.45!important}
+html[data-theme] body #returningSnapshotScreen .morning-live-market{padding:10px 0 6px!important;gap:0!important}
+html[data-theme] body #returningSnapshotScreen .daily-briefing-section-head{align-items:baseline;margin:0 0 5px!important}
+html[data-theme] body #returningSnapshotScreen #dailyBriefingMarketTitle{
+  margin:0!important;font-size:16px!important;font-weight:600!important;line-height:1.35!important;
+  letter-spacing:-.02em!important;color:var(--ds-ink)!important
+}
+html[data-theme] body #returningSnapshotScreen .daily-briefing-status[data-state="fresh"]{color:var(--ds-success)!important}
+html[data-theme] body #returningSnapshotScreen .daily-briefing-status[data-state="error"]{color:var(--ds-danger)!important}
+html[data-theme] body #returningSnapshotScreen .morning-live-market-impact{
+  flex-wrap:wrap;align-items:baseline!important;column-gap:9px!important;row-gap:0!important
+}
+html[data-theme] body #returningSnapshotScreen .morning-live-market-impact>div{display:inline-flex;align-items:baseline;gap:4px;flex:0 0 auto!important}
+html[data-theme] body #returningSnapshotScreen .morning-live-market-impact strong{font-size:14px!important;font-weight:600!important}
+html[data-theme] body #returningSnapshotScreen .morning-live-market-impact :is(span,p){font-size:11px!important;margin:0!important}
+html[data-theme] body #returningSnapshotScreen .daily-briefing-market-counts{border:0!important;padding:9px 0 8px!important;gap:4px}
+html[data-theme] body #returningSnapshotScreen .daily-briefing-market-counts strong{font-size:15px!important}
+html[data-theme] body #returningSnapshotScreen :is(#returningSnapshotMarketCounts,#returningSnapshotMarketEvents,#returningSnapshotReviewMarket,.morning-live-market-impact>[hidden])[hidden]{display:none!important}
+html[data-theme] body #returningSnapshotScreen .morning-market-events{gap:0;border-top:1px solid var(--ds-rule)}
+html[data-theme] body #returningSnapshotScreen .morning-market-events .market-collection-row{padding-block:7px!important}
+html[data-theme] body #returningSnapshotScreen .morning-market-events .market-collection-row-copy{gap:2px;grid-column:1/-1}
+html[data-theme] body #returningSnapshotScreen .morning-market-events .market-collection-row-address{font-size:14px!important}
+html[data-theme] body #returningSnapshotScreen .morning-market-events .market-collection-row-config{font-size:11px!important}
+html[data-theme] body #returningSnapshotScreen .morning-market-events .market-collection-row-price{font-size:12px!important}
+html[data-theme] body #returningSnapshotScreen .morning-market-review-button{
+  padding-inline:0!important;margin:0!important;color:var(--ds-info)!important;box-shadow:none!important
+}
+html[data-theme] body #returningSnapshotScreen .morning-market-review-button::after{color:var(--ds-info)!important}
+html[data-theme] body #returningSnapshotScreen .morning-live-metrics article{min-height:57px!important;padding-block:8px!important}
+html[data-theme] body #returningSnapshotScreen .morning-live-metrics article strong{font-size:16px!important}
+html[data-theme] body #returningSnapshotScreen .morning-live-footer{padding-top:8px!important}
+@media(max-height:700px){
+  html[data-theme] body #returningSnapshotScreen .morning-market-events .market-collection-row:nth-child(n+2){display:none!important}
+}
+html[data-theme="light"] body #app :is(#prospectingView #addProspectButton,#appointmentsView .workspace-bookings-heading button.primary){
+  background:#c3431b!important;border-color:#c3431b!important
+}
+html[data-theme="dark"] body #app :is(#prospectingView #addProspectButton,#appointmentsView .workspace-bookings-heading button.primary){
+  color:#22150f!important;-webkit-text-fill-color:#22150f!important
+}
+html[data-theme] body #app #prospectingView #addProspectButton{border-radius:8px!important}
