@@ -14194,3 +14194,170 @@ html[data-theme="dark"] .seller-session-followup.is-set strong{color:#78cf9d!imp
   text-align: left;
   overflow-wrap: anywhere;
 }
+
+/* Hotspotting work surfaces. Normal portrait sessions fit without clipping;
+   the existing view can still scroll for expanded evidence, text or keyboard. */
+#prospectingSession:not(.hidden):has(.hotspot-session){padding-block:0}
+#prospectingSession .hotspot-session{
+  display:grid;align-content:start;gap:clamp(4px,1.4vh,12px);
+  padding-block:0 6px;min-width:0;max-width:100%;color:var(--ds-ink);
+}
+#prospectingSession .hotspot-session :is(h2,p,small){margin:0;overflow-wrap:anywhere}
+#prospectingSession .hotspot-session button{touch-action:manipulation}
+#prospectingSession .hotspot-session-head{
+  display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:4px;
+  border-bottom:1px solid var(--ds-rule);min-width:0;
+}
+#prospectingSession .hotspot-session-head>span{grid-column:2;text-align:center}
+#prospectingSession .hotspot-session-head>:is(span,div){min-width:0}
+html[data-theme] body #app #prospectingSession#prospectingSession .hotspot-session :is(.hotspot-session-head,.hotspot-session-footer) button,
+html[data-theme] body #app #prospectingSession#prospectingSession .hotspot-session .hotspot-session-profile{
+  display:inline-flex;justify-content:center;align-items:center;min-width:44px;min-height:44px!important;width:auto;
+  padding:0 4px;margin:0;color:var(--ds-info)!important;background:transparent!important;border:0;
+  box-shadow:none!important;border-radius:6px!important;line-height:1.25;
+}
+html[data-theme] body #app #prospectingSession#prospectingSession .hotspot-session-head [data-end-session]{
+  color:var(--ds-danger)!important;text-align:end;
+}
+#prospectingSession .hotspot-session-head .prospect-session-head-status{gap:2px 6px;flex-wrap:wrap}
+html[data-theme] #prospectingSession .hotspot-session-head .prospect-session-head-status span{
+  padding:0;background:transparent!important;color:var(--ds-muted)!important;font-size:12px;font-weight:500;
+}
+#prospectingSession .hotspot-market-context{display:grid;gap:2px;line-height:1.25;min-width:0}
+#prospectingSession .hotspot-market-context strong{font-size:15px;font-weight:600;overflow-wrap:anywhere}
+#prospectingSession .hotspot-market-context small{color:var(--ds-muted);font-size:12px}
+#prospectingSession .hotspot-session-contact{min-width:0}
+#prospectingSession .hotspot-session-identity{display:flex;align-items:center;column-gap:2px}
+#prospectingSession .hotspot-session-identity h2{flex:1 1 auto;min-width:0}
+#prospectingSession .hotspot-session-identity>.agnt-session-actions{flex:none;margin-inline-start:4px;flex-wrap:nowrap!important}
+html[data-theme] body #app #prospectingSession#prospectingSession .hotspot-session .hotspot-session-profile{flex:0 0 44px}
+#prospectingSession .hotspot-session-address{font-size:13px;line-height:1.3;color:var(--ds-muted)}
+#prospectingSession .hotspot-session-dates{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding-block:7px;border-block:1px solid var(--ds-rule);
+}
+#prospectingSession .hotspot-session-dates>div{min-width:0;display:grid;align-content:start;gap:2px}
+#prospectingSession .hotspot-session-dates span,#prospectingSession .hotspot-session-dates small{font-size:12px;color:var(--ds-muted);line-height:1.25;overflow-wrap:anywhere}
+#prospectingSession .hotspot-session-dates strong{font-size:15px;line-height:1.2;font-weight:550;overflow-wrap:anywhere}
+#prospectingSession .hotspot-session-dates .hotspot-followup-set strong{color:var(--ds-success)}
+#prospectingSession .hotspot-session details>summary{
+  display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:44px;
+  margin:0;list-style:none;cursor:pointer;font-size:13px;color:var(--ds-secondary);
+}
+#prospectingSession .hotspot-session details>summary::-webkit-details-marker{display:none}
+#prospectingSession .hotspot-session details>summary::after{
+  content:'';inline-size:6px;block-size:6px;margin:0 6px 3px 0;flex:none;
+  border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg);
+}
+#prospectingSession .hotspot-session details[open]>summary::after{transform:rotate(225deg)}
+#prospectingSession .hotspot-session details[open] :is(p,.market-followup-prompt,.seller-close-match){margin:0 0 6px}
+#prospectingSession .hotspot-session details :is(p,.market-followup-prompt,.seller-close-match){font-size:13px;color:var(--ds-secondary);overflow-wrap:anywhere}
+#prospectingSession .hotspot-session details :is(.market-followup-prompt,.seller-close-match){
+  padding:4px 0;background:transparent;border:0;border-radius:0;box-shadow:none
+}
+#prospectingSession .hotspot-session .agnt-session-primary .primary{
+  display:block;width:100%;min-height:48px!important;font-size:15px!important;margin:0;
+}
+#prospectingSession .hotspot-session-footer{display:flex;justify-content:space-between;align-items:center;gap:4px}
+#prospectingSession .hotspot-session-completion{padding-block:4px 8px}
+#prospectingSession .hotspot-session-completion p{color:var(--ds-muted);font-size:14px;margin-block-start:6px}
+#prospectingSession .hotspot-sms-preview textarea{
+  font-size:16px!important;min-height:88px;max-height:33dvh;margin:0;padding:8px;
+  background:var(--ds-soft)!important;border-color:var(--ds-rule)!important;color:var(--ds-ink)!important;
+}
+html[data-theme] #prospectorMarketPanel #hotSpottingPanel .agnt-hotspot-queue-actions .market-hotspot-sms{
+  color:var(--ds-ink)!important;background:var(--ds-soft)!important;border:1px solid var(--ds-rule)!important;border-radius:8px!important;
+}
+html[data-theme] #prospectorMarketPanel #hotSpottingPanel .agnt-hotspot-queue-actions .market-hotspot-start{
+  border-radius:8px!important;
+}
+html[data-theme="light"] #prospectorMarketPanel #hotSpottingPanel .agnt-hotspot-queue-actions .market-hotspot-start{
+  background:#c3431b!important;color:#fff!important;-webkit-text-fill-color:#fff!important;
+}
+html[data-theme] #prospectorMarketPanel #hotSpottingPanel .agnt-hotspot-queue-actions .market-hotspot-sms:disabled{opacity:.55}
+.prospect-session-review-overlay .hotspot-session-review{
+  max-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow:auto;
+}
+#prospectLogForm.hotspot-outcome-form .prospect-log-person{
+  display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:3px 0 6px;min-width:0;
+}
+#prospectLogForm.hotspot-outcome-form .prospect-log-person :is(h2,small){overflow-wrap:anywhere}
+#prospectLogForm.hotspot-outcome-form textarea{
+  min-height:72px;padding-block:8px;font-size:16px;
+}
+#prospectLogForm.hotspot-outcome-form .agnt-session-primary button{width:100%;min-height:48px!important}
+#prospectingSession .hotspot-market-context{
+  grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:2px 8px;
+}
+#prospectingSession .hotspot-market-copy{display:grid;min-width:0;gap:2px}
+#prospectingSession .hotspot-market-context details:not([open]) summary{justify-content:flex-end}
+#prospectingSession .hotspot-market-context:has(details[open]){grid-template-columns:minmax(0,1fr)}
+#prospectingSession .hotspot-market-context details[open]{grid-column:1/-1}
+html[data-theme] body #app #prospectingSession#prospectingSession .hotspot-session .agnt-session-primary button.primary{
+  min-height:48px!important;min-block-size:48px!important;font-size:15px!important;
+}
+#prospectingSession .hotspot-session .agnt-session-actions button:disabled{opacity:.55}
+@media(max-height:650px){
+  #prospectingSession .hotspot-session{gap:3px;padding-bottom:3px}
+  #prospectingSession .hotspot-session-dates{padding-block:5px}
+}
+@media(max-width:300px){
+  #prospectingSession .hotspot-market-context{grid-template-columns:minmax(0,1fr)}
+  #prospectingSession .hotspot-market-context details:not([open]) summary{justify-content:space-between}
+  #prospectingSession .hotspot-session-identity{flex-wrap:wrap}
+}
+html body #app #prospectingView:has(>#prospectingSession:not(.hidden) .hotspot-session){
+  padding-block-end:4px!important;
+}
+html[data-theme] body #app #hotSpottingPanel :is(.market-pulse-import,.marketpulse-page-entry){
+  background:transparent!important;border:0!important;border-top:1px solid var(--ds-rule)!important;
+  border-radius:0!important;box-shadow:none!important;margin:0!important;padding:10px 0!important;
+}
+html[data-theme] body #app #hotSpottingPanel .market-pulse-import .section-label{
+  display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 8px;
+}
+html[data-theme] body #app #hotSpottingPanel .market-pulse-import .section-label small{color:var(--ds-muted)!important}
+html[data-theme] body #app #hotSpottingPanel #marketPulseInput{
+  display:block;box-sizing:border-box;width:100%;font-size:16px!important;min-height:88px;max-height:36dvh;
+  background:var(--ds-soft)!important;border:1px solid var(--ds-rule)!important;color:var(--ds-ink)!important;
+}
+html[data-theme] body #app #hotSpottingPanel .market-pulse-import-actions{
+  display:flex;justify-content:flex-end;flex-wrap:wrap;gap:4px 8px;
+}
+html[data-theme] body #app #hotSpottingPanel .market-pulse-import-actions button{
+  width:auto!important;max-width:100%;min-width:44px!important;min-height:44px!important;
+  margin:0!important;border-radius:8px!important;box-shadow:none!important;
+}
+html[data-theme="light"] body #app #hotSpottingPanel #importMarketPulse{
+  background:#c3431b!important;color:#fff!important;-webkit-text-fill-color:#fff!important;
+}
+html[data-theme] body #app #prospectingSession#prospectingSession:not(.hidden):has(>.hotspot-session){
+  display:flex!important;flex-direction:column;min-height:100%!important;
+}
+#prospectingSession .hotspot-session{
+  display:flex;flex-direction:column;flex:1 0 auto;box-sizing:border-box;
+}
+#prospectingSession .hotspot-session>.agnt-session-primary{margin-block-start:auto}
+@media(min-height:651px){
+  #prospectingSession .hotspot-session>.agnt-session-primary{padding-block-start:12px}
+}
+html[data-theme] body #app #prospectingSession#prospectingSession .hotspot-session-head button{
+  border:0!important;-webkit-text-fill-color:currentColor!important;
+}
+html[data-theme] body #app #prospectingSession#prospectingSession .hotspot-session-head [data-end-session]{
+  color:var(--ds-danger)!important;-webkit-text-fill-color:var(--ds-danger)!important;
+}
+html[data-theme] body .prospect-session-review-overlay .hotspot-session-review{
+  background:var(--ds-surface)!important;border:1px solid var(--ds-rule)!important;
+  border-radius:12px!important;padding:16px;text-align:left;
+}
+html[data-theme] body .hotspot-session-review .prospect-session-review-grid{gap:8px;margin:12px 0}
+html[data-theme] body .hotspot-session-review .prospect-session-review-grid>div{
+  min-width:0;gap:4px;padding:8px 0;background:transparent!important;border:0!important;border-radius:0;
+  border-top:1px solid var(--ds-rule)!important;overflow-wrap:anywhere;
+}
+html[data-theme] body .hotspot-session-review .prospect-session-review-grid strong{font-size:20px;color:var(--ds-ink)!important}
+html[data-theme] body .hotspot-session-review .prospect-session-review-grid span{font-size:12px;color:var(--ds-muted)!important}
+html[data-theme] body .hotspot-session-review .primary{min-height:44px;border-radius:8px;box-shadow:none!important}
+html[data-theme="light"] body .hotspot-session-review .primary{
+  background:#c3431b!important;color:#fff!important;-webkit-text-fill-color:#fff!important;
+}

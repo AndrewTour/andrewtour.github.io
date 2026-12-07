@@ -1,3 +1,124 @@
+AGNT 2.30.30 | Unified Calling Sessions | Main release candidate (RC1)
+
+WHERE TO CHECK
+- Campaigns → People → Work callbacks: compact buyer identity and progress,
+  Contacts Call and SMS icons, visible Cold / Warm / Hot, contract check,
+  offer slider plus optional exact amount, and a prominent Save & next.
+- Market → Hotspotting → Pipeline: same identity/action hierarchy, with
+  contact history, next follow-up, and the existing Refresh action.
+- Market → Hotspotting → Market Updates: same row/action style in the list;
+  active calling keeps the property, event, price and report details at
+  hand. The outcome, SMS preview/confirmation and completion screens use
+  the same hierarchy. No-match rows still cannot start calls or bulk SMS.
+- Market → Hotspotting → Buyer Call List: active calls and completion use a
+  single compact view and large Call action, with progress, saved-contact
+  details and the Agentbox Do Not SMS flag. This is a call-only list; no SMS
+  action was added. PDF import/review still exists and can scroll if long.
+
+WHY AND WHAT WAS FIXED
+- Standard views fit on one screen; keyboard, expanded notes and disclosure
+  content can still scroll so fields and buttons stay reachable.
+- Callback buttons are native Call / SMS handoffs with the pending draft
+  retained. Changing a temperature uses existing Low / Medium / High saved
+  values. No selection leaves interest unchanged. Moving the slider snaps
+  in $5k steps; exact amounts remain available without rounding. Outcome
+  and dated follow-up requirements remain in place.
+- A PDF review bug could lose edits on other rows when one buyer was
+  removed; a background refresh could also hide the review. Row removal
+  and refresh now preserve the other inputs and SMS flags.
+- Pipeline and market action logic, queue state, existing contact
+  eligibility and underlying data formats are unchanged.
+
+VALIDATION
+- Mobile Chromium with fixture data at 320×568, 390×844 and 430×932 in
+  light/dark. Checked default layout and touch targets, optional overflow,
+  callback pause/resume, save/skip, offer/interest, follow-up validation,
+  Add to Buyers return, Market report context, no-match, single outcome,
+  SMS cancellation, and Buyer List review/skip/return/finish.
+- Existing campaign, scheduling, archive and Homepass fixture checks;
+  Chromium main worker upgrade, offline shell and rollback; asset, manifest,
+  version, protected-file and ZIP checks.
+- Installed iPhone/Android, real calls/SMS, real PDF parsing and cloud data
+  were not used for verification. The v2.30.29 preflight note below on
+  future Homepass forward routing still applies.
+- No change to Firebase configuration, rules, Apps Script or deployment
+  settings. Nothing deployed or sent. Use the existing app-only overlay.
+
+FULL CHANGED FILE LIST VS v2.30.29
+app.js                       Pipeline/Market Updates and Buyer Call List UI,
+                             PDF review row-removal fix and release markers
+styles.css                   Market session and outcome layouts
+design-cohesion.css          Shared compact session styles and Buyer List surfaces
+operating-system.js          Callback session UI, inputs, guarded Call/SMS and marker
+operating-system.css         Compact callback field layout
+MAIN-PROMOTION.txt           This debrief, with previous notes preserved
+index.html                   Displayed version and cache-busted asset references
+operating-system-checks.mjs   Updated release/cache expectations
+operating-system-data.js     Release marker only
+campaign-storage.js          Release marker only
+campaign-walkthrough.js      Release marker only
+gci-view.js                  Release marker only
+prospecting-storage.js       Release marker only
+runtime.js                   Release marker only
+service-worker.js            Cache and release markers only
+
+---- PRIOR v2.30.29 NOTES (UNCHANGED) ----
+
+AGNT 2.30.29 | Homepass Import Review | Main release candidate (RC1)
+
+WHERE TO CHECK
+Campaigns → Imports to review. Each row shows the address and the first
+issue. Open a row for the imported address retained by AGNT, a possible
+existing campaign if there is one unambiguous address hint, and missing
+campaign details. It does not display or reconstruct the original email.
+
+BEHAVIOUR
+- No automatic links. Compare addresses, choose the suggested or another
+  existing campaign, and explicitly confirm. Complete the draft as a
+  separate campaign if it is not a match.
+- A confirmed link copies buyers and their inspection history in one
+  revision-checked online transaction. It archives (does not delete) the
+  original import and records the link in both campaign histories. It
+  does not change ownership, complete the destination review, alter the
+  sales stage, or mark anyone as contacted.
+- A source with existing campaign details, overlapping buyer identities,
+  insufficient capacity, pending edits or changed records is blocked
+  rather than merged speculatively. Keep the original draft for review.
+- Existing Homepass parsing and ingestion are unchanged. This only links
+  records already in AGNT; it does not redirect future emails. Before
+  promoting, use controlled test data to confirm how the existing parser
+  routes a new forward after a link, and verify the result on an installed
+  iPhone. Do not use a live customer campaign for that check.
+
+VALIDATION
+- Campaign unit checks: address/unit/suburb and ambiguous hints, overlap,
+  capacity, original retained, owner review retained and audit entries.
+- Mobile Chromium with fixture Firebase: 320/390/430 px light/dark;
+  cancellation, suggested/manual routes, permissions, stale import and
+  offline checks. No real client records, live sync, or physical device
+  was tested. Root service-worker/cache, ZIP and asset validations were
+  performed on the candidate.
+- Firebase configuration, Firestore rules, Apps Script, and deployment
+  settings do not need changes. No live writes or deployment performed.
+  Use the existing Main app-only overlay workflow, not a repo replacement.
+
+FULL CHANGED FILE LIST VS v2.30.28
+operating-system.js          Review disclosure, explicit link and safeguards
+operating-system-data.js     Address hints, safe linking and audit helpers
+operating-system.css         Campaign-aligned review rows, evidence and controls
+operating-system-checks.mjs   Import tests and updated version expectations
+MAIN-PROMOTION.txt           This debrief and preserved prior release history
+app.js                       Release marker only
+campaign-storage.js          Release marker only
+campaign-walkthrough.js      Release marker only
+gci-view.js                  Release marker only
+index.html                   Visible release and cache-busted asset references
+prospecting-storage.js       Release marker only
+runtime.js                   Release marker only
+service-worker.js            App-shell version/cache markers only
+
+---- PRIOR v2.30.28 NOTES (UNCHANGED) ----
+
 AGNT v2.30.28 | Repeat OFI visitors and sale figures
 Baseline: AGNT-v2.30.27-Campaigns-Style-Daily-Polish.zip, SHA-256
 83f297fd872eb476f625f1fcdbdc24ea2fb2b38e46c3757e6492e34a45e37eab.

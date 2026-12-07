@@ -512,3 +512,131 @@ html[data-theme] body #app #prospectingView #addProspectButton{border-radius:8px
   display:inline-block;inline-size:7px;block-size:7px;margin-inline-start:6px;
   border-radius:50%;background:var(--ds-accent);vertical-align:.12em
 }
+
+/* Shared field-session hierarchy. The parent view still owns viewport and
+   accessibility overflow, including the keyboard and expanded extras. */
+html body #app .agnt-session{
+  --session-unit:8px;
+  --session-control:44px;
+  --session-title-size:clamp(21px,5.5vw,26px);
+  --session-primary-ink:#fff;
+  --session-primary-fill:#c3431b;
+  min-inline-size:0;
+}
+html[data-theme="dark"] body #app .agnt-session{
+  --session-primary-ink:#22150f;
+  --session-primary-fill:var(--ds-accent);
+}
+html body #app .agnt-session :is(.agnt-session-meta,.agnt-session-meta small){
+  color:var(--ds-muted)!important;font-size:12px;line-height:1.35;overflow-wrap:anywhere;
+}
+html body #app .agnt-session .agnt-session-identity{
+  min-width:0;overflow-wrap:anywhere;
+}
+html body #app .agnt-session :is(.agnt-session-identity h2,.agnt-session-identity h3,h2.agnt-session-identity,h3.agnt-session-identity){
+  color:var(--ds-ink)!important;font-size:var(--session-title-size)!important;font-weight:650!important;
+  letter-spacing:-.035em!important;line-height:1.1!important;margin-block:0!important;
+}
+html body #app .agnt-session .agnt-session-actions{
+  display:flex;align-items:center;gap:var(--session-unit);flex-wrap:wrap;min-inline-size:0;
+}
+html body #app .agnt-session .agnt-session-actions :is(a,button):has(svg){
+  box-sizing:border-box;display:inline-grid!important;place-items:center!important;
+  inline-size:var(--session-control)!important;min-inline-size:var(--session-control)!important;
+  block-size:var(--session-control)!important;min-block-size:var(--session-control)!important;
+  flex:0 0 var(--session-control)!important;margin:0!important;padding:0!important;
+  border:1px solid var(--ds-rule)!important;border-radius:8px!important;
+  background:var(--ds-soft)!important;color:var(--ds-ink)!important;box-shadow:none!important;
+  -webkit-tap-highlight-color:transparent;text-decoration:none!important;
+}
+html body #app .agnt-session .agnt-session-actions :is(a,button)[hidden]{display:none!important}
+html body #app .agnt-session .agnt-session-actions svg{
+  inline-size:19px;block-size:19px;display:block;fill:none;stroke:currentColor;
+  stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;pointer-events:none;
+}
+html body #app .agnt-session .agnt-session-actions :is(button,a):active{background:var(--ds-accent-soft)!important}
+html body #app .agnt-session :is(.agnt-session-primary.primary,.agnt-session-primary .primary){
+  min-block-size:var(--session-control);background:var(--session-primary-fill)!important;
+  border-color:var(--session-primary-fill)!important;color:var(--session-primary-ink)!important;
+  -webkit-text-fill-color:var(--session-primary-ink)!important;
+  box-shadow:none!important;font-weight:600!important;
+}
+html body #app .agnt-session :is(.agnt-session-actions a,.agnt-session-actions button,.agnt-session-primary button):focus-visible{
+  outline:2px solid var(--ds-focus)!important;outline-offset:2px!important;
+}
+
+
+/* Buyer Call List session only; import/review and other sessions keep their own styles. */
+html body #app #prospectingSession[data-session-kind="buyer"] .buyer-list-stage{
+  display:flex;flex-direction:column;min-block-size:100%;inline-size:100%;max-inline-size:480px;margin-inline:auto;
+}
+html body #app #prospectingSession[data-session-kind="buyer"] .buyer-list-head{
+  position:relative!important;inset:auto!important;flex:0 0 auto!important;align-items:center!important;min-block-size:48px;margin:0!important;
+}
+html body #app #prospectingSession[data-session-kind="buyer"] .buyer-list-head>span{
+  display:grid;align-content:center;gap:1px;font-weight:600;white-space:normal;
+}
+html body #app #prospectingSession[data-session-kind="buyer"] .buyer-list-head button{
+  min-inline-size:44px!important;min-block-size:44px!important;
+}
+html body #app #prospectingSession[data-session-kind="buyer"] .buyer-list-body{
+  inline-size:100%;max-inline-size:400px;margin:auto;box-sizing:border-box;
+  display:grid;gap:clamp(8px,1.55dvh,14px);padding:clamp(10px,2dvh,24px) 2px;text-align:center;
+}
+html body #app #prospectingSession[data-session-kind="buyer"] .buyer-list-identity{
+  display:grid;gap:5px;justify-items:center;
+}
+html body #app #prospectingSession[data-session-kind="buyer"] .buyer-list-body p{margin:0}
+html body #app #prospectingSession[data-session-kind="buyer"] .buyer-list-number{
+  font-size:16px;line-height:1.35;font-weight:550;font-variant-numeric:tabular-nums;color:var(--ds-ink);
+}
+html body #app #prospectingSession[data-session-kind="buyer"] .buyer-list-sms-note{
+  color:var(--ds-accent);font-size:12px;font-weight:600;line-height:1.35;
+}
+html body #app #prospectingSession[data-session-kind="buyer"] .buyer-list-saved{
+  box-sizing:border-box;text-align:left;border-block:1px solid var(--ds-rule);padding-inline:6px;
+}
+html body #app #prospectingSession[data-session-kind="buyer"] .buyer-list-saved summary{
+  min-block-size:44px;align-content:center;font-size:12px;color:var(--ds-secondary);cursor:pointer;
+}
+html body #app #prospectingSession[data-session-kind="buyer"] .buyer-list-commands{
+  display:grid;gap:2px;min-inline-size:0;
+}
+html body #app #prospectingSession[data-session-kind="buyer"] .buyer-list-body button{
+  min-block-size:44px!important;max-inline-size:100%;margin:0!important;overflow-wrap:anywhere;white-space:normal;
+}
+html[data-theme] body #app #prospectingView #prospectingSession[data-session-kind="buyer"] .buyer-list-body .agnt-session-primary{
+  display:flex;align-items:center;justify-content:center;gap:10px;inline-size:100%;
+  min-height:52px!important;min-block-size:52px!important;padding:10px 12px!important;border-radius:8px!important;
+  background:var(--session-primary-fill)!important;border-color:var(--session-primary-fill)!important;
+  color:var(--session-primary-ink)!important;-webkit-text-fill-color:var(--session-primary-ink)!important;font-weight:600!important;
+}
+html body #app #prospectingSession[data-session-kind="buyer"] .buyer-list-body .agnt-session-primary svg{
+  inline-size:19px;block-size:19px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;pointer-events:none;
+}
+html body #app #prospectingSession[data-session-kind="buyer"] .buyer-list-body [data-skip-buyer-session]{
+  color:var(--ds-secondary)!important;font-size:12px!important;font-weight:500!important;
+}
+
+
+/* Buyer Call List entry and editable PDF review: same flat style, without
+   forcing an arbitrarily long list of imported records into one screen. */
+html[data-theme] body #app #prospectingView .buyer-list-hero,
+html[data-theme] body #app #prospectingSession .buyer-import-review{
+  margin-inline:0!important;padding-inline:0!important;background:transparent!important;
+  color:var(--ds-ink)!important;border:0!important;border-radius:0!important;box-shadow:none!important;
+}
+html[data-theme] body #app #prospectingView .buyer-list-hero{border-bottom:1px solid var(--ds-rule)!important}
+html[data-theme] body #app #prospectingSession .buyer-import-review-head h2{
+  font-size:22px!important;letter-spacing:-.035em!important;margin-block:3px!important;
+}
+html[data-theme] body #app #prospectingSession .buyer-import-review-head p{margin-block:4px 8px!important;overflow-wrap:anywhere}
+html[data-theme] body #app #prospectingSession .buyer-import-rows{
+  max-height:none;overflow:visible!important;padding-inline:0!important;
+}
+html[data-theme] body #app #prospectingSession .buyer-import-rows>article{
+  padding-inline:0!important;border:0!important;border-bottom:1px solid var(--ds-rule)!important;
+  border-radius:0!important;background:transparent!important;box-shadow:none!important;
+}
+html[data-theme] body #app #prospectingSession .buyer-import-rows input{font-size:16px!important;min-width:0}
+html[data-theme] body #app #prospectingSession .buyer-import-review>button.primary{width:100%;border-radius:8px!important}

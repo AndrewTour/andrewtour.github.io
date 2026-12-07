@@ -1,10 +1,10 @@
-// AGNT Campaign workspace 2.30.28
+// AGNT Campaign workspace 2.30.30
 import {openCampaignStorage} from './campaign-storage.js';
 import {splitCampaignAddress,campaignPropertyMatches} from './campaign-contacts.js';
 import {gciPerformance} from './gci-data.js';
 import {gciDashboard} from './gci-view.js';
 import {collection,doc,onSnapshot,runTransaction} from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js';
-import {STAGES,CLOSED,text,validDate,SETTLEMENT_PERIODS,settlementDateFor,settlementPeriodFor,newId,normaliseListing,validateListing,applyChecklist,transition,appendHistory,actionQueue,listingGci,listingCommission,listingReferralFee,updateListingReferralFee,gciSummary,prepareOperation,mergeVisible,assertRevision,suggestedCampaignBuyers,nextCampaignStage,campaignNextDate,buyerCallBrief,campaignNextMove,ownerUpdate,ownerWhatsAppDraft,ownerWhatsAppNumber,inspectionFollowupQueue} from './operating-system-data.js';
+import {STAGES,CLOSED,text,validDate,SETTLEMENT_PERIODS,settlementDateFor,settlementPeriodFor,newId,normaliseListing,validateListing,applyChecklist,transition,appendHistory,actionQueue,listingGci,listingCommission,listingReferralFee,updateListingReferralFee,gciSummary,prepareOperation,mergeVisible,assertRevision,suggestedCampaignBuyers,nextCampaignStage,campaignNextDate,buyerCallBrief,campaignNextMove,ownerUpdate,ownerWhatsAppDraft,ownerWhatsAppNumber,inspectionFollowupQueue,suggestImportCampaign,importDestination,importLinkBlock,prepareImportLink} from './operating-system-data.js';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const dollars=v=>new Intl.NumberFormat('en-AU',{style:'currency',currency:'AUD',maximumFractionDigits:0}).format(v||0);
 const dateLabel=d=>validDate(d)?new Date(d+'T12:00:00Z').toLocaleDateString('en-AU',{day:'numeric',month:'short',year:'numeric'}):'Not set';
@@ -13,6 +13,7 @@ export function createOperatingSystem(env,practice=null){
   const reviewCloudWrites=new Set(),editLocks=new Set();
   let storage=null,storageOpening=null,storageIssue='',savedView='',savedDraft,placeWrite=0,loadingRoute=null,loadingVisit=false;
   let expanded=new Set(),listScroll=0,resumeScroll=0,searchOpen=false,gciView='team',gciAgent='';
+  let importChoice='',importConfirmation=null;
   let nextMoveTarget=null,ownerShare=null,followupRuns=new Map(),runHandoff=null;
   let contactEntryId='',todayTeam=false,returnToday=false,todayScroll=0,todayDate='',planPreferences={};
   let page='listings',selected='',detailTab='overview',editor=null,viewDraft=null,search='',stage='All',chaseDue=false,mine=false,period='fy',resume=false,restorePending=false;
@@ -111,6 +112,7 @@ export function createOperatingSystem(env,practice=null){
     },500);
   }
   function stop(){
+    importChoice='';importConfirmation=null;
     nextMoveTarget=null;ownerShare=null;followupRuns.clear();runHandoff=null;
     closeWalkthrough();
     stopCampaignLoading();
@@ -330,15 +332,16 @@ export function createOperatingSystem(env,practice=null){
   function render(){
     refreshPropertyHistory();
     if(!root()||!root().classList.contains('active')||root().hasAttribute('data-campaign-practice'))return;
-    if(editor||ownerShare?.listingId===selected&&detailTab==='buyers'&&document.activeElement?.closest('#osOwnerShare')||document.activeElement?.id==='osSearch'||document.activeElement?.matches('[data-link-campaign-contact]'))return; // Live snapshots must never replace a form or steal focus.
+    if(editor||document.activeElement?.matches('[data-import-destination]')&&document.activeElement?.closest('#listingsView')||ownerShare?.listingId===selected&&detailTab==='buyers'&&document.activeElement?.closest('#osOwnerShare')||document.activeElement?.id==='osSearch'||document.activeElement?.matches('[data-link-campaign-contact]'))return; // Live snapshots must never replace a form or steal focus.
     if(contactEntryId&&context){root().innerHTML=contactEntryMarkup(contactEntryId);return;}
     if(!context){root().innerHTML='<div class="os-empty"><h2>Your campaigns, connected</h2><p>Choose Solo or a team in Profile to start your listing workspace.</p></div>';return}
     // A cloud refresh can repaint People just after a callback ends. Keep the
     // existing callback anchor if it still belongs to this campaign.
-    const focus=document.activeElement,callbackFocus=detailTab==='buyers'&&focus?.closest('.os-people-compact')?.dataset.callbackCampaign===selected
+    const focus=document.activeElement,importFocus=focus?.matches('summary[data-import-summary]')?focus.dataset.importSummary:'',callbackFocus=detailTab==='buyers'&&focus?.closest('.os-people-compact')?.dataset.callbackCampaign===selected
       ?focus.matches('[data-run-return]')?'finish':focus.matches('[data-os="run-start"]')?'pause':'':'';
     root().innerHTML=(selected?'':workspaceTabs())+header()+(!storage&&storageIssue?button('Retry device storage','retry'):'')+(denied?button('Retry access','retry')+(outbox.length?button('Download unsynced drafts','export-outbox'):''):selected?detailMarkup(byId(selected)):page==='chase'?chaseMarkup():page==='gci'?gciMarkup():listMarkup());
     if(viewDraft&&!(viewDraft.listingId===selected&&detailTab==='buyers'&&activeRunDraft(viewDraft)))root().insertAdjacentHTML('afterbegin',`<div class="os-notice">You have an unfinished ${esc(viewDraft.kind)} draft. ${button('Resume draft','resume-draft')}${button('Discard draft','discard-draft')}</div>`);
+    if(importFocus)root().querySelectorAll('[data-import-summary]').forEach(el=>{if(el.dataset.importSummary===importFocus)el.focus({preventScroll:true});});
     if(callbackFocus)focusCallbackReturn(callbackFocus==='pause',false);
   }
   function needsVendor(l){return !l.contactId&&l.buyers.some(b=>b.openHomeVisits?.length)}
@@ -352,16 +355,92 @@ export function createOperatingSystem(env,practice=null){
     if(['Live','Under Offer'].includes(l.stage)&&!l.launchDate)gaps.push('Launch date');
     return gaps;
   }
-  function callTaskFields(){return `<details class="os-disclosure"><summary>Add a follow-up task (optional)</summary>${field('Next task','callTaskTitle','','text','maxlength="180"')}<div class="os-form-grid"><label>Responsible agent<select name="callTaskUid">${memberOptions(context.uid)}</select></label>${field('Due date','callTaskDate',env.today(),'date')}</div><p class="os-muted">Leave the task blank to save only the conversation.</p></details>`;}
+  function callTaskFields(inRun=false){return `<details class="os-disclosure${inRun?' os-run-followup':''}"><summary>${inRun?'Add follow-up':'Add a follow-up task (optional)'}</summary>${field('Next task','callTaskTitle','','text','maxlength="180"')}<div class="os-form-grid"><label>Responsible agent<select name="callTaskUid">${memberOptions(context.uid)}</select></label>${field('Due date','callTaskDate',env.today(),'date')}</div><p class="os-muted">Leave the task blank to save only the conversation.</p></details>`;}
   function importQueue(list,compact=false){
     const rows=list.filter(l=>!l.archived&&campaignGaps(l).length);
     if(!rows.length)return compact?'<div></div>':'';
-    const content=rows.map(l=>
-      `<button type="button" class="os-listing-row" data-os="review-import" data-id="${esc(l.id)}"><span><strong>${esc(l.address)}</strong><small>${esc(l.suburb)} · ${esc(campaignGaps(l).join(' · '))}</small></span><span>›</span></button>${l.importDraft?'':button('Mark review complete','mark-review',l.id,'os-review-complete')}`).join('');
+    const all=visible();
+    const content=rows.map(l=>{
+      const gaps=campaignGaps(l),hint=suggestImportCampaign(l,all),isImport=l.importDraft;
+      const title=hint?'Check campaign match':!l.contactId?'Owner not linked':gaps[0];
+      const cue=hint?'<i class="os-import-dot" aria-hidden="true"></i>':'';
+      const alternatives=isImport&&importChoice===l.id?all.filter(t=>importDestination(l,t)).sort((a,b)=>a.address.localeCompare(b.address)):null;
+      const review=importConfirmation?.sourceId===l.id?importConfirmation:null;
+      const chooser=alternatives?`<div class="os-import-picker"><label>Existing campaign<select data-import-destination><option value="">Select a campaign</option>${alternatives.map(t=>`<option value="${esc(t.id)}">${esc(t.address)} · ${esc(t.suburb)}</option>`).join('')}</select></label>${button('Review selected campaign','review-picked-import',l.id)}</div>`:'';
+      const actions=isImport?(hint?`<button type="button" class="primary" data-os="review-import-match" data-id="${esc(l.id)}" data-target="${esc(hint.id)}">Link to this campaign</button>`:'')+button(hint?'Choose another campaign':'Choose existing campaign','choose-import-match',l.id):'';
+      const count=l.buyers.length;
+      const saving=review&&reviewCloudWrites.has(l.id);
+      const confirmMarkup=review?`<div class="os-import-confirm"><strong>Confirm the campaign link</strong><p>Copy ${count} ${count===1?'buyer':'buyers'} and their inspection history to ${esc(review.label)}. The original draft will be archived, not deleted.</p>${!review.hasOwner?'<p>The destination still needs an owner link.</p>':''}<div>${saving?'<span role="status">Linking…</span>':button('Confirm link','confirm-import-match',l.id,'primary')+button('Cancel','cancel-import-match',l.id)}</div></div>`:'';
+      const open=expanded.has('import-row:'+l.id);
+      return `<details class="os-import-record" data-import-row="${esc(l.id)}"${open?' open':''}><summary data-import-summary="${esc(l.id)}"><span><strong>${esc(l.address)}</strong><small${hint?' class="os-import-flag"':''}>${cue}${esc(title)}</small></span><span class="os-import-caret" aria-hidden="true"></span></summary><div class="os-import-record-body">
+      <div class="os-import-evidence"><strong>${hint?'Why this needs a check':'What needs attention'}</strong>${hint?'<p>The imported address resembles an existing campaign. Check the address before linking.</p>':''}
+      <dl>${isImport?`<dt>Imported address</dt><dd>${esc(l.address)}${l.suburb?' · '+esc(l.suburb):''}</dd>`:''}${hint?`<dt>Possible AGNT match</dt><dd>${esc(hint.address)} · ${esc(hint.suburb)}</dd>`:''}<dt>Missing details</dt><dd>${esc(gaps.join(' · '))}</dd></dl></div>
+      <div class="os-import-actions">${actions}${chooser}${confirmMarkup}${button(isImport?'Complete as a separate campaign':'Open campaign review','review-import',l.id)}${isImport?'':button('Mark review complete','mark-review',l.id,'os-review-complete')}</div></div></details>`;
+    }).join('');
     if(!compact)return `<section class="os-section"><h3>Imports to review</h3>${content}</section>`;
-    return `<details class="os-import-review" data-os-expand="imports"${expanded.has('imports')?' open':''}><summary><span class="os-import-alert"><strong>${rows.length} ${rows.length===1?'campaign':'campaigns'} to review</strong><span><b>Campaign details</b><small>Complete missing details and owner links.</small></span></span></summary>${content}</details>`;
+    return `<details class="os-import-review" data-os-expand="imports"${expanded.has('imports')?' open':''}><summary><span class="os-import-alert"><b>Imports to review</b><strong>${rows.length} ${rows.length===1?'campaign needs':'campaigns need'} a check</strong></span><span class="os-import-caret" aria-hidden="true"></span></summary>${content}</details>`;
+  }
+  function showImportReview(source,target){
+    if(!source?.importDraft||!target)throw Error('Choose an existing campaign first.');
+    const issue=importLinkBlock(source,target);if(issue)throw Error(issue);
+    importConfirmation={sourceId:source.id,targetId:target.id,label:[target.address,target.suburb].filter(Boolean).join(', '),hasOwner:!!target.contactId,
+      sourceStamp:importRecordStamp(source),targetStamp:importRecordStamp(target)};
+    render();root()?.querySelector('[data-os="confirm-import-match"]')?.focus({preventScroll:true});
+  }
+  const importRecordStamp=l=>JSON.stringify([l.revision,l.address,l.suburb,l.contactId,l.buyers]);
+  async function confirmImportMatch(source,button){
+    const choice=importConfirmation;
+    if(!source||choice?.sourceId!==source.id)return;
+    const target=byId(choice.targetId),ids=[source.id,choice.targetId];
+    if(ids.some(id=>reviewCloudWrites.has(id)||editLocks.has(id)))return;
+    if(!storage||!navigator.onLine||!ready||denied)throw Error('Connect to the internet before linking an import.');
+    if(outbox.some(op=>ids.includes(op.listingId))||viewDraft&&ids.includes(viewDraft.listingId))throw Error('Sync pending edits or finish the existing draft before linking.');
+    if(!target||importRecordStamp(source)!==choice.sourceStamp||importRecordStamp(target)!==choice.targetStamp){
+      importConfirmation=null;render();throw Error('A campaign changed. Open the match again before linking.');
+    }
+    const token=generation,{uid,scope}=context,database=env.db(),from=ref(source.id),to=ref(target.id),today=env.today();
+    const operationIds=Array.from({length:4},()=>newId());
+    ids.forEach(id=>reviewCloudWrites.add(id));button.blur();render();
+    try{
+      const saved=await runTransaction(database,async tx=>{
+        const [a,b]=await Promise.all([tx.get(from),tx.get(to)]);
+        if(!same(token))throw Error('Campaign workspace changed.');
+        if(!a.exists()||!b.exists())throw Error('A campaign is no longer available. Nothing was linked.');
+        const rawA=a.data(),rawB=b.data(),currentA=normaliseListing({...rawA,id:source.id}),currentB=normaliseListing({...rawB,id:target.id});
+        if(currentA.lastOperationId===operationIds[1]&&currentB.lastOperationId===operationIds[3])return {previous:currentA,next:currentB};
+        if(importRecordStamp(currentA)!==choice.sourceStamp||importRecordStamp(currentB)!==choice.targetStamp)throw Error('A campaign changed. Open the match again before linking.');
+        let index=0;
+        const result=prepareImportLink(currentA,currentB,{uid,scope,today,makeId:()=>operationIds[index++]});
+        const bytes=o=>new TextEncoder().encode(JSON.stringify(o)).length;
+        const fields=({revision,lastOperationId,updatedAt,updatedBy,history})=>({revision,lastOperationId,updatedAt,updatedBy,history});
+        const fromPatch={...fields(result.previous),archived:true,archivedAt:result.previous.archivedAt,archivedBy:uid};
+        const toPatch={...fields(result.next),buyers:result.next.buyers};
+        if(bytes({...rawA,...fromPatch})>650000||bytes({...rawB,...toPatch})>650000)throw Error('This workspace is too large to link safely. Nothing was moved.');
+        tx.set(to,toPatch,{merge:true});tx.set(from,fromPatch,{merge:true});
+        return result;
+      });
+      if(!same(token))return;
+      const receipts=[saved.previous,saved.next].filter(record=>!records.some(l=>l.id===record.id&&l.revision>record.revision));
+      records=[...records.filter(l=>!receipts.some(r=>l.id===r.id)),...receipts];
+      importConfirmation=null;importChoice='';expanded.delete('import-row:'+source.id);
+      try{await storage.modify({records:receipts});}catch{if(same(token))storageIssue='Import linked in the cloud. The device cache could not update.';}
+      if(!same(token))return;
+      render();root()?.querySelector('.os-import-review>summary')?.focus({preventScroll:true});env.scheduleChanged?.();
+      env.toast('Import linked to '+saved.next.address+'.');
+    }catch(error){
+      if(!same(token))return;
+      importConfirmation=null;render();
+      if(error.code==='permission-denied')throw Error('You don’t have permission to link these campaigns.');
+      if(error.code)throw Error('Link could not be confirmed. Refresh the campaigns before trying again.');
+      throw error;
+    }finally{
+      if(same(token)){
+        ids.forEach(id=>reviewCloudWrites.delete(id));
+      }
+    }
   }
   function archiveControl(l){
+    if(l.archived&&l.history.some(h=>h?.kind==='import-linked'))return '<p class="os-muted">This import was linked to another campaign. Its original record is retained in Archived.</p>';
     return `<div class="os-review-controls">${l.reviewCompleted?'<small>Review completed · '+esc(name(l.reviewCompletedBy))+'</small>'+button('Reopen review','reopen-review',l.id):!l.importDraft&&campaignGaps(l).length?button('Mark review complete','mark-review',l.id):''}</div><div class="os-archive-controls">${button(l.archived?'Restore campaign':'Archive campaign',l.archived?'restore-campaign':'archive-campaign',l.id)}</div>`;
   }
   function propertyFacts(b){
@@ -470,6 +549,10 @@ export function createOperatingSystem(env,practice=null){
   function contactIcons(dial,callAttrs,logAttrs,label){
     if(practice)return '';
     return `${dial?`<a href="tel:${esc(dial)}" ${callAttrs} aria-label="Call ${esc(label)}" title="Call ${esc(label)}">${env.contactActionIcon('call')}</a><a href="sms:${esc(dial)}" aria-label="SMS ${esc(label)}" title="SMS ${esc(label)}">${env.contactActionIcon('sms')}</a>`:''}${logAttrs?`<button type="button" ${logAttrs} aria-label="Log ${esc(label)} call" title="Log ${esc(label)} call">${logCallIcon}</button>`:''}`;
+  }
+  function callbackContactIcons(listingId,buyer){
+    if(!dialNumber(buyer.phone))return '<small>No mobile recorded</small>';
+    return [['call','Call buyer'],...(buyer.doNotSms===true?[]:[['sms','SMS buyer']])].map(([action,label])=>`<button type="button" data-os="run-${action}" data-id="${esc(listingId)}" aria-label="${label}" title="${label}">${env.contactActionIcon(action)}</button>`).join('');
   }
   function vendorSection(l){
     const owners=ownersFor(l),primary=owners[0],dial=dialNumber(primary?.phone),hasPhone=!practice&&dial,canLog=iconsCanLog()&&primary;
@@ -874,16 +957,29 @@ export function createOperatingSystem(env,practice=null){
       const run=d.followupRunId&&followupRuns.get(l.id);
       editor.followupRunId=run&&run.id===d.followupRunId?run.id:'';
       title=editor.followupRunId?'Open Home Follow-up':'Log buyer follow-up';editor.callId=d.callId||newId();editor.buyer=d;
-      const runHeader=editor.followupRunId?`<div class="os-run-header"><small>Buyer ${run.index+1} of ${run.buyers.length} · ${esc(l.address)}</small><h3 tabindex="-1" data-run-title>${esc(d.name)}${repeatInspectionMarker(l.buyers.find(b=>b.id===itemId)||d,env.today())}</h3><div class="os-inline-actions">${button('Call buyer','run-call',l.id)}${!runBuyerAlreadySaved(d)&&(!d.contactId||d.contactOwnerUid===context.uid)?button('Add to Buyers','run-add-buyer',l.id):''}</div></div>`:`<p>${esc(d.name)} · ${esc(l.address)}</p>`;
+      const inRun=Boolean(editor.followupRunId);
+      const runHeader=inRun?`<div class="os-run-header"><div class="os-run-context"><div class="agnt-session-meta os-run-meta">Buyer ${run.index+1} of ${run.buyers.length} <span>· ${esc(l.address)}</span></div>${!runBuyerAlreadySaved(d)&&(!d.contactId||d.contactOwnerUid===context.uid)?button('Add to Buyers','run-add-buyer',l.id):''}</div><div class="agnt-session-identity os-run-person"><h3 tabindex="-1" data-run-title>${esc(d.name)}${repeatInspectionMarker(l.buyers.find(b=>b.id===itemId)||d,env.today())}</h3><div class="agnt-session-actions os-run-contact">${callbackContactIcons(l.id,d)}</div></div></div>`:`<p>${esc(d.name)} · ${esc(l.address)}</p>`;
       editor.nextMove=d.nextMove===true;editor.nextMoveTaskId=editor.nextMove?d.nextMoveTaskId||'':'';
       const linked=editor.nextMoveTaskId&&l.tasks.find(t=>t.id===editor.nextMoveTaskId&&t.relatedBuyerId===itemId&&t.status!=='done'&&t.assignedToUid===context.uid);
       const hasFollowup=editor.nextMove&&l.tasks.some(t=>t.relatedBuyerId===itemId&&t.status!=='done'&&validDate(t.dueDate));
-      fields=`${runHeader}<label>Call outcome<select name="outcome"${editor.followupRunId?' required':''}>${editor.followupRunId?'<option value="">Choose an outcome</option>':''}${(editor.followupRunId?['Connected','No answer','Left voicemail']:['Connected','No answer','Left voicemail','Cancelled']).map(v=>`<option>${v}</option>`).join('')}</select></label><label>Conversation note<textarea name="note" rows="4" maxlength="2000"></textarea></label>${editor.followupRunId?'<details class="os-disclosure os-compact-disclosure os-run-offer"><summary>Interest, contract & offer</summary>':''}<label>Interest<select name="interestLevel">${['','Low','Medium','High'].map(v=>`<option${v===d.interestLevel?' selected':''}>${v}</option>`).join('')}</select></label><label class="os-checkbox-label"><input type="checkbox" name="contractTaken"${d.contractTaken?' checked':''}> Contract taken</label>${offerSlider(l,d.offer)}${editor.followupRunId?'</details>':''}<p class="os-muted">${linked?'Blank interest leaves it unchanged.':hasFollowup?'A dated follow-up is already linked. Open the buyer’s row to review it.':'No answer and voicemail need a dated callback task. Blank interest leaves it unchanged.'}</p>${linked?`<label>Existing follow-up · ${esc(linked.title)}<select name="nextMoveAction"><option value="keep">Keep ${esc(dateLabel(linked.dueDate))}</option><option value="complete">Mark complete</option><option value="move">Change date</option></select></label><div data-next-move-date hidden>${field('New follow-up date','nextMoveDate',linked.dueDate,'date','min="'+env.today()+'" disabled')}</div>`:hasFollowup?'':callTaskFields()}`;
+      const outcome=`<label>${inRun?'Outcome':'Call outcome'}<select name="outcome"${inRun?' required':''}>${inRun?'<option value="">Choose an outcome</option>':''}${(inRun?['Connected','No answer','Left voicemail']:['Connected','No answer','Left voicemail','Cancelled']).map(v=>`<option>${v}</option>`).join('')}</select></label>`;
+      const note=`<label>${inRun?'Note':'Conversation note'}<textarea name="note" rows="${inRun?2:4}" maxlength="2000"${inRun?' placeholder="What did they say?"':''}></textarea></label>`;
+      const interest=inRun?`<fieldset class="os-run-interest"><legend>Property interest</legend><div>${[['Low','Cold'],['Medium','Warm'],['High','Hot']].map(([value,label])=>`<label><input type="radio" name="interestLevel" value="${value}"${value===d.interestLevel?' checked':''}><span>${label}</span></label>`).join('')}</div></fieldset>`:`<label>Interest<select name="interestLevel">${['','Low','Medium','High'].map(v=>`<option${v===d.interestLevel?' selected':''}>${v}</option>`).join('')}</select></label>`;
+      const contract=`<label class="os-checkbox-label os-run-contract"><input type="checkbox" name="contractTaken"${d.contractTaken?' checked':''}> Contract taken</label>`;
+      const followup=linked?`<label>${inRun?'':'Existing follow-up · '}${esc(linked.title)}<select name="nextMoveAction" aria-label="Existing follow-up"><option value="keep">Keep ${esc(dateLabel(linked.dueDate))}</option><option value="complete">Mark complete</option><option value="move">Change date</option></select></label><div data-next-move-date hidden>${field('New follow-up date','nextMoveDate',linked.dueDate,'date','min="'+env.today()+'" disabled')}</div>`:hasFollowup?'':callTaskFields(inRun);
+      const guidance=linked?'Blank interest leaves it unchanged.':hasFollowup?'A dated follow-up is already linked. Open the buyer’s row to review it.':'No answer and voicemail need a dated callback task. Blank interest leaves it unchanged.';
+      fields=inRun?`${runHeader}<div class="os-run-fields">${outcome}${note}${interest}${contract}${offerSlider(l,d.offer)}${linked?`<details class="os-disclosure os-run-followup"><summary>Follow-up · ${esc(dateLabel(linked.dueDate))}</summary>${followup}</details>`:hasFollowup?'<small class="os-muted">Follow-up already scheduled</small>':followup}</div>`:`${runHeader}${outcome}${note}${interest}${contract}${offerSlider(l,d.offer)}<p class="os-muted">${guidance}</p>${followup}`;
     }else if(kind==='vendor-call'){title='Log vendor call';fields=`<p>${esc(d.name)} · ${esc(l.address)}</p><p class="os-muted">Outcome and note are shared in campaign History.</p><label>Outcome<select name="outcome">${['Connected','No answer','Left voicemail','Cancelled'].map(x=>`<option>${x}</option>`).join('')}</select></label><label>Conversation note<textarea name="note" maxlength="2000" rows="5"></textarea></label>${callTaskFields()}`;editor.vendor=d;editor.callId=d.callId||newId();}else if(kind==='link'){title='Add campaign link';fields=field('Link label','label',d.label,'text','required maxlength="120"')+field('Web address','url',d.url,'url','required maxlength="1500" placeholder="https://"');}
     else {title='Add team update';fields=`<label>Update<textarea name="message" rows="6" maxlength="2000" required>${esc(d.message)}</textarea></label>`;}
-    root().innerHTML=`<div class="os-detail-nav">${editor.followupRunId?button('‹ Pause','run-pause',l.id):button('‹ Cancel','cancel-editor')}<strong>${title}</strong></div><form id="osEditor" class="os-editor" data-kind="${kind}">${fields}<p id="osFormError" class="os-overdue" role="alert"></p><div class="os-editor-actions"><button type="submit" class="primary">${editor.followupRunId?'Save & next':'Save '+(kind==='listing'?'campaign':kind==='stage'?'stage':kind==='task'?'action':kind==='buyer'?'buyer':kind==='link'?'link':kind==='vendor-call'?'call':kind==='buyer-call'&&editor.nextMove?'outcome':'update')}</button>${editor.followupRunId?button('Skip buyer','run-skip',l.id):button('Cancel','cancel-editor')}</div></form>`;
+    root().innerHTML=`<div class="os-detail-nav">${editor.followupRunId?button('‹ Pause','run-pause',l.id):button('‹ Cancel','cancel-editor')}<strong>${title}</strong></div><form id="osEditor" class="os-editor${editor.followupRunId?' agnt-session os-run-form':''}" data-kind="${kind}">${fields}<p id="osFormError" class="os-overdue" role="alert"></p><div class="os-editor-actions${editor.followupRunId?' agnt-session-primary':''}"><button type="submit" class="primary">${editor.followupRunId?'Save & next':'Save '+(kind==='listing'?'campaign':kind==='stage'?'stage':kind==='task'?'action':kind==='buyer'?'buyer':kind==='link'?'link':kind==='vendor-call'?'call':kind==='buyer-call'&&editor.nextMove?'outcome':'update')}</button>${editor.followupRunId?button('Skip buyer','run-skip',l.id):button('Cancel','cancel-editor')}</div></form>`;
     if(l&&kind==='listing')root().insertAdjacentHTML('beforeend',blockedListingMarkup(l)+archiveControl(l));
     if(draft&&kind!=='listing')fillDraft(draft);
+    if(editor.followupRunId){
+      const form=root().querySelector('#osEditor');
+      if(['No answer','Left voicemail'].includes(form.elements.outcome.value)||draft?.callTaskTitle||['move','complete'].includes(draft?.nextMoveAction)){
+        const follow=form.querySelector('.os-run-followup');if(follow)follow.open=true;
+      }
+    }
     if(kind==='buyer'||kind==='buyer-call')syncOfferSlider(root().querySelector('#osEditor'));
     if(kind==='listing'){
       const form=root().querySelector('#osEditor');applyAddressSplit(form);updateReferralFields(form);
@@ -1043,7 +1139,8 @@ export function createOperatingSystem(env,practice=null){
         enterFollowupRun(l);return;
       }
       if(action==='run-pause'){pauseFollowupRun();return;}
-      if(action==='run-skip'||action==='run-call'||action==='run-add-buyer'){
+      if(['run-skip','run-call','run-sms','run-add-buyer'].includes(action)){
+        if(action==='run-call'||action==='run-sms')event.preventDefault();
         const form=root()?.querySelector('#osEditor'),run=l&&followupRuns.get(l.id);
         if(!run||editor?.followupRunId!==run.id||form?.dataset.saving)return;
         if(action==='run-skip'){
@@ -1054,8 +1151,9 @@ export function createOperatingSystem(env,practice=null){
         }
         const buyer=l.buyers.find(buyer=>buyer.id===editor.itemId);
         if(!buyer||!runQueue(l).some(row=>row.buyerId===buyer.id))return env.toast('This buyer is no longer eligible. Pause or skip to continue.');
+        if(action==='run-sms'&&buyer.doNotSms===true)return env.toast('SMS is not enabled for this buyer.');
         saveEditorDraft();
-        if(action==='run-call'){const dial=dialNumber(buyer.phone);if(dial)window.location.href='tel:'+dial;return;}
+        if(action==='run-call'||action==='run-sms'){const dial=dialNumber(buyer.phone);if(dial)window.location.href=(action==='run-call'?'tel:':'sms:')+dial;return;}
         if(runBuyerAlreadySaved(buyer)||buyer.contactId&&buyer.contactOwnerUid!==context.uid)return;
         runHandoff={listingId:l.id,buyerId:buyer.id,scope:context.scope,uid:context.uid,runId:run.id};
         env.saveVisitor(buyer,runHandoff);return;
@@ -1138,6 +1236,7 @@ export function createOperatingSystem(env,practice=null){
       if(action==='archive-campaign'||action==='restore-campaign'){
         if(!l)return;
         const archive=action==='archive-campaign';
+        if(!archive&&l.history.some(h=>h?.kind==='import-linked'))throw Error('This import has already been linked to another campaign.');
         if(archive&&!window.confirm('Archive '+l.address+' for the whole team? Restore it using the Archived filter. Unsaved form edits will be discarded.'))return;
         const changed={...l,archived:archive,archivedAt:archive?Date.now():0,archivedBy:archive?context.uid:''};
         const next=l.history.length<500?appendHistory(changed,context.uid,archive?'Campaign archived':'Campaign restored'):changed;
@@ -1185,8 +1284,18 @@ export function createOperatingSystem(env,practice=null){
         if(!l)return;
         await changeReviewState(l,action==='mark-review',b);return;
       }
+      if(action==='choose-import-match'||action==='review-picked-import'||action==='review-import-match'||action==='cancel-import-match'||action==='confirm-import-match'){
+        if(!l?.importDraft||reviewCloudWrites.has(l.id)||!campaignGaps(l).length||selected&&l.id!==selected)return;
+        if(action==='choose-import-match'){importChoice=importChoice===l.id?'':l.id;importConfirmation=null;b.focus({preventScroll:true});render();root()?.querySelector('[data-import-destination]')?.focus({preventScroll:true});return;}
+        if(action==='cancel-import-match'){importConfirmation=null;render();return;}
+        if(action==='confirm-import-match'){await confirmImportMatch(l,b);return;}
+        const dest=action==='review-picked-import'?b.closest('.os-import-record')?.querySelector('[data-import-destination]')?.value:b.dataset.target;
+        const target=byId(dest);
+        if(action==='review-import-match'&&suggestImportCampaign(l,visible())?.id!==target?.id)throw Error('The suggested match has changed. Open the import again.');
+        b.focus({preventScroll:true});showImportReview(l,target);return;
+      }
       if(action==='review-import'){
-        if(!l)return;
+        if(!l||reviewCloudWrites.has(l.id))return;importConfirmation=null;importChoice='';
         open('listings',l.id);
         showEditor('listing',l);
         const form=root().querySelector('#osEditor'),gaps=campaignGaps(l);
@@ -1277,7 +1386,14 @@ export function createOperatingSystem(env,practice=null){
   }else expanded.delete(key)}},true);
   document.addEventListener('invalid',event=>{if(!demoEvent(event)&&event.target.closest?.('#osEditor')){let el=event.target.parentElement;while(el&&el.id!=='osEditor'){if(el.tagName==='DETAILS')el.open=true;el=el.parentElement}}},true);
   document.addEventListener('toggle',event=>{
-    if(demoEvent(event)||!event.target.matches?.('#listingsView [data-os-expand="imports"]'))return;
+    if(demoEvent(event))return;
+    if(event.target.matches?.('#listingsView [data-import-row]')&&event.target.isConnected){
+      const id=event.target.dataset.importRow,key='import-row:'+id;
+      if(event.target.open)expanded.add(key);
+      else{expanded.delete(key);const pending=importConfirmation?.sourceId===id;if(pending)importConfirmation=null;if(importChoice===id)importChoice='';if(pending)render();}
+      return;
+    }
+    if(!event.target.matches?.('#listingsView [data-os-expand="imports"]')||!event.target.isConnected)return;
     if(event.target.open)expanded.add('imports');else expanded.delete('imports');
   },true);
   document.addEventListener('submit',event=>{if(!demoEvent(event)&&event.target.id==='osEditor'){event.preventDefault();submit(event.target)}});

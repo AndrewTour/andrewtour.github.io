@@ -1,4 +1,4 @@
-// AGNT Campaign data 2.30.28 — pure listing, action and commission rules.
+// AGNT Campaign data 2.30.30 — pure listing, action and commission rules.
 export const STAGES=['Pitched','Pending','Listed','Live','Under Offer','Sold','Settled','Lost','Withdrawn'];
 export const CLOSED=new Set(['Settled','Lost','Withdrawn']);
 export const text=(v,max=240)=>String(v??'').trim().slice(0,max);
@@ -327,4 +327,39 @@ export function inspectionFollowupQueue(listing,{uid,today,excludedIds=new Set()
     if(!date||campaignDay(buyer.callbackAt)>=date||(doneDay.get(buyer.id)||'')>=date)return [];
     return [{buyerId:buyer.id,taskId:'',dueDate:'',date}];
   }).sort((a,b)=>Number(Boolean(b.taskId))-Number(Boolean(a.taskId))||a.dueDate.localeCompare(b.dueDate)||b.date.localeCompare(a.date)||a.buyerId.localeCompare(b.buyerId));
+}
+
+// Candidate hints are deliberately narrow; even an exact normalized address is never auto-linked.
+const importPlaceKey=value=>text(value).toLowerCase().replace(/[.,]/g,' ').replace(/\s+/g,' ').trim();
+const importStreetStem=value=>importPlaceKey(value).replace(/ (street|st|road|rd|avenue|ave|lane|ln|way|drive|dr|crescent|cres|circuit|cct|place|pl|close|cl|court|ct|terrace|tce|boulevard|blvd|parade|pde)$/,'');
+export const importDestination=(source,target)=>!!(source?.id&&target?.id&&source.id!==target.id&&!target.archived&&!target.importDraft&&!CLOSED.has(target.stage)&&target.stage!=='Sold');
+export function suggestImportCampaign(source,rows){
+  const suburb=importPlaceKey(source?.suburb),address=importStreetStem(source?.address);
+  if(!source?.importDraft||!suburb||!address||!/\d/.test(address))return null;
+  const matches=rows.filter(l=>importDestination(source,l)&&importPlaceKey(l.suburb)===suburb&&importStreetStem(l.address)===address);
+  return matches.length===1?matches[0]:null;
+}
+export function importLinkBlock(source,target){
+  if(!source?.importDraft||source.archived||source.reviewCompleted||source.stage!=='Pitched'||source.history.some(h=>h?.kind==='import-linked'))return 'This import is no longer available to link.';
+  if(!importDestination(source,target))return 'Choose an active campaign in this workspace.';
+  if(source.contactId||source.owners.length||source.vendorPhone||source.vendorName!=='Vendor details required'||source.tasks.length||source.links.length||source.notes||source.estimate||source.salePrice||source.feeRate||source.fixedFee||[source.pitchDate,source.listedDate,source.launchDate,source.auctionDate,source.exchangeDate,source.settlementDate].some(Boolean))return 'This draft already has campaign details. Open its review rather than linking it.';
+  if(!source.buyers.length||source.buyers.some(b=>!b?.id))return 'No transferable buyers were found. Complete the draft instead.';
+  const keys=b=>{
+    const phone=text(b.phone,80).replace(/\D/g,'').replace(/^0061/,'61').replace(/^61(?=\d{9}$)/,'0');
+    return ['id:'+b.id,b.contactId&&b.contactOwnerUid?'contact:'+b.contactOwnerUid+':'+b.contactId:'',phone.length>=8?'phone:'+phone:'',text(b.email,240)?'mail:'+text(b.email,240).toLowerCase():''].filter(Boolean);
+  };
+  const known=new Set(target.buyers.flatMap(keys));
+  for(const buyer of source.buyers){const ids=keys(buyer);if(ids.some(k=>known.has(k)))return 'Some buyers already overlap. Nothing was moved; review those buyers separately.';ids.forEach(k=>known.add(k));}
+  if(target.buyers.length+source.buyers.length>100)return 'The destination has reached its buyer capacity.';
+  if(source.history.length>=500||target.history.length>=500)return 'Campaign history is full. Nothing was moved.';
+  return '';
+}
+export function prepareImportLink(source,target,{scope,uid,today,makeId=newId}){
+  const error=importLinkBlock(source,target);if(error)throw Error(error);
+  const at=Date.now();
+  const stamp=(record,message,kind,otherId)=>
+    [...record.history,{id:makeId(),at,actor:uid,message,kind,otherId}];
+  const previous=prepareOperation(source,{...source,archived:true,archivedAt:at,archivedBy:uid,history:stamp(source,'Import linked to '+target.address,'import-linked',target.id)},{scope,uid,today,makeId}).record;
+  const next=prepareOperation(target,{...target,buyers:[...target.buyers,...source.buyers],history:stamp(target,'Inspection buyers linked from '+source.address,'import-received',source.id)},{scope,uid,today,makeId}).record;
+  return {previous,next};
 }
