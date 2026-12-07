@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {normaliseListing,validateListing,applyChecklist,transition,actionQueue,listingGci,gciSummary,prepareOperation,mergeVisible,assertRevision,validDate,SETTLEMENT_PERIODS,settlementDateFor,settlementPeriodFor,campaignNextMove,ownerUpdate,ownerWhatsAppDraft,ownerWhatsAppNumber,inspectionFollowupQueue} from './operating-system-data.js';
+import {normaliseListing,validateListing,applyChecklist,transition,actionQueue,listingGci,listingCommission,listingReferralFee,updateListingReferralFee,gciSummary,prepareOperation,mergeVisible,assertRevision,validDate,SETTLEMENT_PERIODS,settlementDateFor,settlementPeriodFor,campaignNextMove,ownerUpdate,ownerWhatsAppDraft,ownerWhatsAppNumber,inspectionFollowupQueue} from './operating-system-data.js';
 let sequence=0;const id=()=>String(++sequence),today='2026-12-02';
 const base=normaliseListing({id:'house',createdBy:'a',createdDate:today,address:'49 The Crescent',vendorName:'Vendor',leadUid:'a',estimate:1100000,feeRate:2,splits:[{uid:'a',percent:60},{uid:'b',percent:40}]});
 assert.equal(validateListing(base,today),'');assert(validateListing({...base,estimate:Infinity},today).includes('valid'));
@@ -11,6 +11,21 @@ const withAssociate=applyChecklist({...base,stage:'Listed',associateUid:'b'},tod
 assert.equal(actionQueue([withAssociate],{uid:'b',date:today}).length,0);
 assert.equal(actionQueue([withAssociate],{uid:'b',date:'2026-12-03'}).length,2);
 const sold=normaliseListing({...base,id:'sold',stage:'Sold',salePrice:1650000,exchangeDate:today});
+assert.deepEqual(listingCommission(sold),{includingGst:33000,excludingGst:30000});
+assert.deepEqual(listingCommission({...sold,feeType:'fixed',fixedFee:27500.75}),{includingGst:27500.75,excludingGst:25000.68});
+assert.equal(listingCommission({...sold,feeRate:0}),null);
+const referral=updateListingReferralFee(sold,{payable:true,recipient:' Example Referrer ',kind:'percent',amount:'12.5'},'a',id);
+assert.deepEqual(listingReferralFee(referral),{payable:true,recipient:'Example Referrer',kind:'percent',amount:12.5});
+assert.equal(listingGci(referral),listingGci(sold));
+const referralOp=prepareOperation(sold,referral,{uid:'a',scope:'team',today,makeId:id});
+assert.deepEqual(listingReferralFee(JSON.parse(JSON.stringify(referralOp.record))),listingReferralFee(referral));
+assert.equal(updateListingReferralFee(referral,listingReferralFee(referral),'a',id),referral);
+assert.equal(listingReferralFee(updateListingReferralFee(referral,{payable:false},'a',id)).payable,false);
+assert.equal(listingReferralFee(sold).payable,false);
+assert.throws(()=>updateListingReferralFee(sold,{payable:true,kind:'fixed',amount:'25'},'a',id),/payable to/);
+assert.throws(()=>updateListingReferralFee(sold,{payable:true,recipient:'Referrer',kind:'fixed',amount:'-1'},'a',id),/above/);
+assert.throws(()=>updateListingReferralFee(sold,{payable:true,recipient:'Referrer',kind:'percent',amount:101},'a',id),/up to 100/);
+console.log('PASS: commission including and excluding GST, validated referral audit entry, unchanged GCI and persistence.');
 const settled=normaliseListing({...sold,id:'settled',stage:'Settled',settlementDate:today});
 const conditional=normaliseListing({...base,id:'offer',stage:'Under Offer'});
 const lost=normaliseListing({...base,id:'lost',stage:'Lost'});
@@ -43,12 +58,12 @@ async function installWorker({missing='',corrupt=''}={}){
  const environment={URL,Response,Promise,AbortController,setTimeout,clearTimeout,fetch,caches,console,self:{location:{href:'https://agnt.test/agnt/service-worker.js',origin:'https://agnt.test'},addEventListener:(name,callback)=>handlers[name]=callback}};
  vm.runInNewContext(workerSource,environment);let installation;handlers.install({waitUntil:promise=>installation=promise});await installation;return {data,handlers};
 }
-const worker=await installWorker();assert.equal(worker.data.get('agnt-main:/agnt/:v2.30.27-main-rc1').size,30);assert.equal(worker.data.get('agnt-sdk-11.10.0').size,3);
-let navigation;worker.handlers.fetch({request:{method:'GET',url:'https://agnt.test/agnt/',mode:'navigate'},respondWith:promise=>navigation=promise});assert((await(await navigation).text()).includes('app.js?v=2.30.27-main-rc1'));
+const worker=await installWorker();assert.equal(worker.data.get('agnt-main:/agnt/:v2.30.28-main-rc1').size,30);assert.equal(worker.data.get('agnt-sdk-11.10.0').size,3);
+let navigation;worker.handlers.fetch({request:{method:'GET',url:'https://agnt.test/agnt/',mode:'navigate'},respondWith:promise=>navigation=promise});assert((await(await navigation).text()).includes('app.js?v=2.30.28-main-rc1'));
 await assert.rejects(installWorker({missing:'icons/icon-192.png'}),/Asset request failed/);
-assert.equal((await installWorker({missing:'android/setup.html'})).data.get('agnt-main:/agnt/:v2.30.27-main-rc1').size,30);
+assert.equal((await installWorker({missing:'android/setup.html'})).data.get('agnt-main:/agnt/:v2.30.28-main-rc1').size,30);
 await assert.rejects(installWorker({missing:'campaign-walkthrough.js'}),/Asset request failed/);
-assert.equal((await installWorker({missing:'android/AGNT-Bulk-SMS.prf.xml'})).data.get('agnt-main:/agnt/:v2.30.27-main-rc1').size,30);
+assert.equal((await installWorker({missing:'android/AGNT-Bulk-SMS.prf.xml'})).data.get('agnt-main:/agnt/:v2.30.28-main-rc1').size,30);
 worker.handlers.fetch({request:{method:'GET',url:'https://agnt.test/agnt/android/setup.html',mode:'navigate'},respondWith:promise=>navigation=promise,waitUntil:()=>{}});
 assert.match(await(await navigation).text(),/AGNT-Bulk-SMS[.]prf[.]xml/);
 

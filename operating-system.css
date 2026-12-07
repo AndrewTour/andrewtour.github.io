@@ -521,3 +521,22 @@ html body #app #listingsView .os-run-entry button {padding-inline:0;font-size:12
 #listingsView .os-run-header h3 {font-size:20px;margin:4px 0 0}
 #listingsView .os-run-header .os-inline-actions {margin-top:2px}
 #listingsView .os-run-offer[open] > label {margin:8px 0}
+
+/* Sold figures sit on the open surface, not behind a disclosure. */
+#listingsView :is(.os-commission-pair,.os-sale-facts){
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 12px;margin:0;
+}
+#listingsView .os-sale-summary .os-commission-pair{padding:6px 0 10px;border-bottom:1px solid var(--ds-rule)}
+#listingsView .os-sale-summary .os-sale-facts{padding:8px 0}
+#listingsView .os-sale-facts>.os-sale-figure:nth-child(n+3){grid-column:1/-1}
+#listingsView .os-sale-figure{display:grid;gap:2px;align-content:start;min-width:0}
+#listingsView .os-sale-figure small{margin:0;font-size:11px;line-height:1.4;font-weight:400;color:var(--ds-muted);white-space:normal}
+#listingsView .os-sale-figure b{font-size:13px;line-height:1.4;color:var(--ds-ink);font-weight:550;overflow-wrap:anywhere}
+#listingsView .os-sale-summary .os-commission-pair b{font-size:19px;letter-spacing:-.02em}
+#listingsView .os-sold-list-figures{display:grid;gap:8px;padding:9px 0 3px}
+#listingsView .os-sold-list-figures .os-sale-figure small{line-height:1.25}
+#listingsView .os-listing-row:has(.os-sold-list-figures)>span:first-child{min-width:0}
+#listingsView .os-referral-editor{display:grid;gap:8px;margin-top:10px}
+#listingsView .os-referral-editor .os-form-grid>p{grid-column:1/-1;margin:0}
+#listingsView .os-referral-editor .os-checkbox-label{min-height:44px}
+#listingsView .os-referral-editor .os-checkbox-label input{accent-color:var(--ds-accent)}

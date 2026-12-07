@@ -506,3 +506,9 @@ html[data-theme="dark"] body #app :is(#prospectingView #addProspectButton,#appoi
   color:#22150f!important;-webkit-text-fill-color:#22150f!important
 }
 html[data-theme] body #app #prospectingView #addProspectButton{border-radius:8px!important}
+
+/* Repeat OFI attendance, not a callback completion state. */
+#listingsView .os-ofi-repeat-dot{
+  display:inline-block;inline-size:7px;block-size:7px;margin-inline-start:6px;
+  border-radius:50%;background:var(--ds-accent);vertical-align:.12em
+}

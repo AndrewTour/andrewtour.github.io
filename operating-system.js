@@ -1,10 +1,10 @@
-// AGNT Campaign workspace 2.30.27
+// AGNT Campaign workspace 2.30.28
 import {openCampaignStorage} from './campaign-storage.js';
 import {splitCampaignAddress,campaignPropertyMatches} from './campaign-contacts.js';
 import {gciPerformance} from './gci-data.js';
 import {gciDashboard} from './gci-view.js';
 import {collection,doc,onSnapshot,runTransaction} from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js';
-import {STAGES,CLOSED,text,validDate,SETTLEMENT_PERIODS,settlementDateFor,settlementPeriodFor,newId,normaliseListing,validateListing,applyChecklist,transition,appendHistory,actionQueue,listingGci,gciSummary,prepareOperation,mergeVisible,assertRevision,suggestedCampaignBuyers,nextCampaignStage,campaignNextDate,buyerCallBrief,campaignNextMove,ownerUpdate,ownerWhatsAppDraft,ownerWhatsAppNumber,inspectionFollowupQueue} from './operating-system-data.js';
+import {STAGES,CLOSED,text,validDate,SETTLEMENT_PERIODS,settlementDateFor,settlementPeriodFor,newId,normaliseListing,validateListing,applyChecklist,transition,appendHistory,actionQueue,listingGci,listingCommission,listingReferralFee,updateListingReferralFee,gciSummary,prepareOperation,mergeVisible,assertRevision,suggestedCampaignBuyers,nextCampaignStage,campaignNextDate,buyerCallBrief,campaignNextMove,ownerUpdate,ownerWhatsAppDraft,ownerWhatsAppNumber,inspectionFollowupQueue} from './operating-system-data.js';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const dollars=v=>new Intl.NumberFormat('en-AU',{style:'currency',currency:'AUD',maximumFractionDigits:0}).format(v||0);
 const dateLabel=d=>validDate(d)?new Date(d+'T12:00:00Z').toLocaleDateString('en-AU',{day:'numeric',month:'short',year:'numeric'}):'Not set';
@@ -411,9 +411,23 @@ export function createOperatingSystem(env,practice=null){
   function filteredListings(){return visible().filter(l=>(stage==='Archived'?l.archived:!l.archived&&!l.importDraft&&(stage==='All'||stage==='Active'&&!CLOSED.has(l.stage)||stage==='Live'&&l.stage==='Under Offer'||l.stage===stage))&&(!mine||l.leadUid===context.uid||l.associateUid===context.uid)&&(!search||[l.address,l.suburb,l.vendorName].join(' ').toLowerCase().includes(search.toLowerCase()))).sort((a,b)=>{
     const due=l=>actionQueue([l],{mine:false})[0]?.task.dueDate||'9999-12-31';return due(a).localeCompare(due(b))||(b.updatedAt||0)-(a.updatedAt||0);
   })}
+  const isSoldCampaign=l=>['Sold','Settled'].includes(l.stage);
+  const commissionMoney=new Intl.NumberFormat('en-AU',{style:'currency',currency:'AUD',minimumFractionDigits:0,maximumFractionDigits:2});
+  function saleFigure(label,value){
+    return `<span class="os-sale-figure"><small>${label}</small><b>${esc(value)}</b></span>`;
+  }
+  function commissionPair(l){
+    const amounts=listingCommission(l);
+    return `<span class="os-commission-pair">${saleFigure('Commission incl. GST',amounts?commissionMoney.format(amounts.includingGst):'Not set')}${saleFigure('Commission excl. GST',amounts?commissionMoney.format(amounts.excludingGst):'Not set')}</span>`;
+  }
+  function saleSnapshot(l,{compact=false}={}){
+    const fee=listingReferralFee(l),settled=l.stage==='Settled';
+    const terms=fee.payable?(fee.kind==='fixed'?commissionMoney.format(fee.amount):fee.amount+'%'):'';
+    return `${commissionPair(l)}<span class="os-sale-facts">${saleFigure(settled?'Settlement date':'Expected settlement',dateLabel(l.settlementDate))}${saleFigure('Referral fee payable',fee.payable?'Yes':'No')}${!compact&&fee.payable?saleFigure('Referral fee',terms+' · '+fee.recipient):''}</span>`;
+  }
   function listingRows(list){const today=env.today();return list.length?list.map(l=>{
     const queue=actionQueue([l],{mine:false}),overdue=queue.filter(r=>r.task.dueDate<today).length,next=queue[0]?.task,date=campaignNextDate(l,today),blocked=outbox.some(op=>op.listingId===l.id&&op.state==='blocked');
-    return `<button class="os-listing-row" type="button" data-os="open" data-id="${esc(l.id)}"><span><span class="os-record-stage${overdue?' is-urgent':''}">${esc(l.archived?'Archived':l.stage)}${blocked?'<em>Review unsynced changes</em>':overdue?`<em>${overdue} overdue</em>`:''}</span><strong>${esc(l.address)}</strong><small>${esc([l.suburb,l.vendorName].filter(Boolean).join(' · '))}</small>${next?`<span class="os-next-line"><i aria-hidden="true">↳</i> ${esc(next.title)}<small>${dueLabel(next.dueDate)} · ${esc(name(next.assignedToUid))}</small></span>`:date?`<span class="os-next-line">${esc(date[0])} · ${dateLabel(date[1])}</span>`:'<span class="os-next-line">No open actions</span>'}</span><span class="os-row-end"><span class="os-agent-mark" aria-label="Lead ${esc(name(l.leadUid))}">${esc(initials(name(l.leadUid)))}</span><i aria-hidden="true">›</i></span></button>`;
+    return `<button class="os-listing-row" type="button" data-os="open" data-id="${esc(l.id)}"><span><span class="os-record-stage${overdue?' is-urgent':''}">${esc(l.archived?'Archived':l.stage)}${blocked?'<em>Review unsynced changes</em>':overdue?`<em>${overdue} overdue</em>`:''}</span><strong>${esc(l.address)}</strong><small>${esc([l.suburb,l.vendorName].filter(Boolean).join(' · '))}</small>${isSoldCampaign(l)&&['Sold','Settled'].includes(stage)?`<span class="os-sold-list-figures">${saleSnapshot(l,{compact:true})}</span>`:''}${next?`<span class="os-next-line"><i aria-hidden="true">↳</i> ${esc(next.title)}<small>${dueLabel(next.dueDate)} · ${esc(name(next.assignedToUid))}</small></span>`:date?`<span class="os-next-line">${esc(date[0])} · ${dateLabel(date[1])}</span>`:'<span class="os-next-line">No open actions</span>'}</span><span class="os-row-end"><span class="os-agent-mark" aria-label="Lead ${esc(name(l.leadUid))}">${esc(initials(name(l.leadUid)))}</span><i aria-hidden="true">›</i></span></button>`;
   }).join(''):`<div class="os-empty"><span class="os-empty-mark" aria-hidden="true">↗</span><h3>${visible().length?'No matching campaigns':'Your next listing starts here'}</h3><p>${visible().length?'Try another address, stage or responsibility.':'Bring the vendor, team and next steps into one place. Start from a contact or add a campaign.'}</p>${visible().length?'':button('Create your first campaign','new','','primary')}</div>`}
   const initials=value=>String(value).split(/\s+/).filter(Boolean).slice(0,2).map(p=>p[0]).join('').toUpperCase();
   const dueLabel=date=>date===env.today()?'Today':date<env.today()?'Overdue · '+dateLabel(date):dateLabel(date);
@@ -537,6 +551,24 @@ export function createOperatingSystem(env,practice=null){
     ownerShare.variation=variant;ownerShare.generated=ownerShare.draft=newOwnerDraft(l,variant);
     host.querySelector('[name="ownerShareDraft"]').value=ownerShare.draft;updateOwnerShareLink(l,host);
   }
+  function repeatInspectionMarker(buyer,today){
+    if(!Array.isArray(buyer.openHomeVisits)||buyer.openHomeVisits.length<2)return '';
+    let firstDate='',firstTime=null;
+    for(const visit of buyer.openHomeVisits){
+      const date=visit?.date;if(!validDate(date)||date>today)continue;
+      if(firstDate&&date!==firstDate)return repeatInspectionDot;
+      firstDate=date;
+      const clock=/^(\d{1,2}):(\d{2})(?::\d{2})?\s*(am|pm)?$/i.exec(text(visit.time,40));
+      if(!clock)continue; // An undated or untimed duplicate is not evidence of another session.
+      const hour=Number(clock[1]),minute=Number(clock[2]),period=clock[3]?.toLowerCase();
+      if(minute>=60||hour>23||period&&(hour<1||hour>12))continue;
+      const time=(period?hour%12+(period==='pm'?12:0):hour)*60+minute;
+      if(firstTime!==null&&time!==firstTime)return repeatInspectionDot;
+      firstTime=time;
+    }
+    return '';
+  }
+  const repeatInspectionDot='<span class="os-ofi-repeat-dot" role="img" aria-label="Repeat open-home visitor" title="Attended more than one open home"></span>';
   function inspectionMarkup(listing,buyer){
     const visits=buyer.openHomeVisits;
     if(!Array.isArray(visits)||!visits.length)return '';
@@ -577,24 +609,27 @@ export function createOperatingSystem(env,practice=null){
     const nav=`<div class="os-detail-nav">${button('‹ '+(page==='chase'?'Tasks':page==='gci'?'GCI':'Campaigns'),'back')}${button('Edit details','edit',l.id)}</div><header class="os-property-head"><div class="os-property-kicker"><span class="os-record-stage">${esc(l.stage)}</span><span class="os-team-identity"><span class="os-agent-mark">${esc(initials(name(l.leadUid)))}</span>${esc(name(l.leadUid))}${l.associateUid?' + '+esc(name(l.associateUid)):''}</span></div><h2>${esc(l.address)}</h2><p>${esc(l.suburb)} · ${esc(l.vendorName)}</p><div class="os-progress-track" aria-label="${done.length} of ${l.tasks.length} actions complete"><span style="width:${l.tasks.length?Math.round(done.length/l.tasks.length*100):0}%"></span></div><div class="os-property-footer"><small>${done.length}/${l.tasks.length} actions complete</small>${nextStage?button('Move to '+nextStage,'advance',l.id):''}</div></header>${blockedListingMarkup(l)}${nextMoveMarkup(l)}<nav class="os-tabs os-detail-tabs" aria-label="Campaign sections">${[['overview','Plan'],['buyers','People'],['finance','Figures'],['activity','History']].map(([tab,label])=>`<button type="button" data-os="detail-tab" data-id="${tab}" class="${detailTab===tab?'active':''}"${detailTab===tab?' aria-current="page"':''}>${label}</button>`).join('')}</nav>`;
     let body='';
     if(detailTab==='overview'){
-      const dates=[['Pitch',l.pitchDate],['Listed',l.listedDate],['Launch',l.launchDate],['Auction',l.auctionDate],['Exchange',l.exchangeDate],[l.stage==='Settled'?'Settlement':'Expected settlement',l.settlementDate]].filter(([,date])=>date);
-      body=`<section class="os-section" id="campaignActions"><div class="os-section-head"><div><h3>${queue.length?'Next actions':'Actions up to date'}</h3></div>${button('+ Add action','task',l.id)}</div>${queue.length?taskRows(queue,{buyerLinks:true}):'<p class="os-muted">Add the next step or move the campaign forward.</p>'}${done.length?`<details class="os-disclosure" data-os-expand="completed"${expanded.has(l.id+':completed')?' open':''}><summary>Completed actions <span>${done.length}</span></summary>${taskRows(done.map(task=>({listing:l,task})),{buyerLinks:true})}</details>`:''}<details class="os-disclosure"><summary>Stage checklist</summary><p class="os-muted">Starter actions are assigned to your lead and associate. Without an associate, the lead takes responsibility.</p>${button('Apply stage checklist','checklist',l.id)}</details></section><section class="os-section"><div class="os-section-head"><h3>Campaign dates</h3>${button('Update stage & dates','progress',l.id)}</div>${dates.length?`<dl class="os-facts">${dates.map(([label,date])=>`<div><dt>${label}</dt><dd>${dateLabel(date)}</dd></div>`).join('')}</dl>`:'<p class="os-muted">Add launch, auction and settlement dates as they are confirmed.</p>'}</section><section class="os-section"><div class="os-section-head"><h3>Campaign brief</h3>${button('Edit','edit',l.id)}</div><p class="os-note">${esc(l.notes||'Record what matters to the vendor, campaign priorities and the agreed plan.')}</p></section><section class="os-section"><div class="os-section-head"><h3>Documents & links</h3>${button('+ Add link','link',l.id)}</div>${l.links.map(link=>`<div class="os-link-row"><a href="${esc(safeUrl(link.url))}" target="_blank" rel="noopener noreferrer">${esc(link.label)} <span aria-hidden="true">↗</span></a></div>`).join('')||'<p class="os-muted">Keep the contract, marketing folder and vendor report close.</p>'}</section>`;
+      const sold=isSoldCampaign(l),sale=sold?`<section class="os-section os-sale-summary" aria-label="Sale summary"><div class="os-section-head"><h3>Sale summary</h3>${button('View figures','detail-tab','finance')}</div>${saleSnapshot(l)}</section>`:'';
+      const dates=[['Pitch',l.pitchDate],['Listed',l.listedDate],['Launch',l.launchDate],['Auction',l.auctionDate],['Exchange',l.exchangeDate],['Expected settlement',sold?'':l.settlementDate]].filter(([,date])=>date);
+      body=sale+`<section class="os-section" id="campaignActions"><div class="os-section-head"><div><h3>${queue.length?'Next actions':'Actions up to date'}</h3></div>${button('+ Add action','task',l.id)}</div>${queue.length?taskRows(queue,{buyerLinks:true}):'<p class="os-muted">Add the next step or move the campaign forward.</p>'}${done.length?`<details class="os-disclosure" data-os-expand="completed"${expanded.has(l.id+':completed')?' open':''}><summary>Completed actions <span>${done.length}</span></summary>${taskRows(done.map(task=>({listing:l,task})),{buyerLinks:true})}</details>`:''}<details class="os-disclosure"><summary>Stage checklist</summary><p class="os-muted">Starter actions are assigned to your lead and associate. Without an associate, the lead takes responsibility.</p>${button('Apply stage checklist','checklist',l.id)}</details></section><section class="os-section"><div class="os-section-head"><h3>Campaign dates</h3>${button('Update stage & dates','progress',l.id)}</div>${dates.length?`<dl class="os-facts">${dates.map(([label,date])=>`<div><dt>${label}</dt><dd>${dateLabel(date)}</dd></div>`).join('')}</dl>`:'<p class="os-muted">Add launch, auction and settlement dates as they are confirmed.</p>'}</section><section class="os-section"><div class="os-section-head"><h3>Campaign brief</h3>${button('Edit','edit',l.id)}</div><p class="os-note">${esc(l.notes||'Record what matters to the vendor, campaign priorities and the agreed plan.')}</p></section><section class="os-section"><div class="os-section-head"><h3>Documents & links</h3>${button('+ Add link','link',l.id)}</div>${l.links.map(link=>`<div class="os-link-row"><a href="${esc(safeUrl(link.url))}" target="_blank" rel="noopener noreferrer">${esc(link.label)} <span aria-hidden="true">↗</span></a></div>`).join('')||'<p class="os-muted">Keep the contract, marketing folder and vendor report close.</p>'}</section>`;
     }
     if(detailTab==='buyers'){
-      const suggestions=suggestedCampaignBuyers(l,env.contacts(),{uid:context.uid,excludedIds:new Set(env.excludedContacts?.()||[])}).slice(0,8);
+      const today=env.today(),suggestions=suggestedCampaignBuyers(l,env.contacts(),{uid:context.uid,excludedIds:new Set(env.excludedContacts?.()||[])}).slice(0,8);
       body=`${vendorSection(l)}<section class="os-section os-people-compact" data-callback-campaign="${esc(l.id)}"><div class="os-section-head"><h3 tabindex="-1" data-run-return>${l.buyers.length} campaign ${l.buyers.length===1?'buyer':'buyers'}</h3>${button('+ Add buyer','buyer',l.id)}</div>
         ${followupRunControl(l)}
-        ${buyerCallBrief(l).rows.map(row=>campaignBuyerMarkup(l,row)).join('')||'<p class="os-muted">No buyers recorded yet.</p>'}
+        ${buyerCallBrief(l).rows.map(row=>campaignBuyerMarkup(l,row,today)).join('')||'<p class="os-muted">No buyers recorded yet.</p>'}
         <details class="os-disclosure os-compact-disclosure" data-os-expand="buyer-matches"${expanded.has(l.id+':buyer-matches')?' open':''}><summary>Buyer database matches <span>${suggestions.length}</span></summary>
           <p class="os-muted">Matches use recorded suburb and budget. Check suitability before adding. Details are shared with the team only when you add a buyer.</p>
           ${suggestions.map(({contact:p,reasons})=>`<article class="os-suggestion"><div><strong>${esc(p.name)}</strong><small>${esc(reasons.join(' · '))}</small></div><button type="button" data-os="add-suggested-buyer" data-id="${esc(l.id)}" data-contact="${esc(p.id)}" aria-label="Add ${esc(p.name)} to campaign">Add</button></article>`).join('')||`<p class="os-muted">${!l.suburb||!l.estimate?'Set a suburb and expected price to see matches.':'No eligible suburb and budget matches.'}</p>`}</details></section>`;
     }
     if(detailTab==='finance'){
-      const gci=listingGci(l);
-      body=`<section class="os-section os-figures-compact"><div class="os-figure-hero"><span class="os-eyebrow">${['Sold','Settled'].includes(l.stage)?'RECORDED':'FORECAST'} GCI · EX GST</span><h2>${l.feeRate||l.fixedFee?dollars(gci):'Fee not set'}</h2>
-        ${!l.feeRate&&!l.fixedFee?'<p>Add the agreed fee to include this campaign in your forecast.</p>':''}</div>
-        <dl class="os-facts"><div><dt>Expected price</dt><dd>${l.estimate?dollars(l.estimate):'Not set'}</dd></div>${l.salePrice?`<div><dt>Sale price</dt><dd>${dollars(l.salePrice)}</dd></div>`:''}</dl>
-        <div class="os-compact-control"><details class="os-disclosure os-compact-disclosure" data-os-expand="commission-allocation"${expanded.has(l.id+':commission-allocation')?' open':''}><summary>Commission & allocation</summary><dl class="os-facts"><div><dt>Fee including GST</dt><dd>${l.feeType==='fixed'?dollars(l.fixedFee):l.feeRate+'%'}</dd></div>${l.splits.map(split=>`<div><dt>${esc(name(split.uid))} <span class="os-muted">${split.percent}%</span></dt><dd>${dollars(gci*split.percent/100)}</dd></div>`).join('')}</dl></details><button type="button" class="os-edit-action" data-os="edit" data-id="${esc(l.id)}" aria-label="Edit commission and allocation" title="Edit commission and allocation">${editIcon}</button></div></section>`;
+      const gci=listingGci(l),sold=isSoldCampaign(l),fee=listingReferralFee(l);
+      const amountLabel=l.feeType==='fixed'?(l.fixedFee?commissionMoney.format(l.fixedFee):'Not set'):(l.feeRate?l.feeRate+'%':'Not set');
+      body=`<section class="os-section os-figures-compact os-sale-summary">
+        <div class="os-section-head"><h3>${sold?'Sale figures':'Forecast commission'}</h3><button type="button" class="os-edit-action" data-os="edit" data-id="${esc(l.id)}" aria-label="Edit commission and allocation" title="Edit commission and allocation">${editIcon}</button></div>
+        ${sold?saleSnapshot(l):commissionPair(l)+`<span class="os-sale-facts">${saleFigure('Referral fee payable',fee.payable?'Yes':'No')}${fee.payable?saleFigure('Referral fee',(fee.kind==='fixed'?commissionMoney.format(fee.amount):fee.amount+'%')+' · '+fee.recipient):''}</span>`}
+        <dl class="os-facts">${sold||l.salePrice?`<div><dt>Sale price</dt><dd>${l.salePrice?commissionMoney.format(l.salePrice):'Not set'}</dd></div>`:''}${l.estimate||!sold?`<div><dt>Expected price</dt><dd>${l.estimate?commissionMoney.format(l.estimate):'Not set'}</dd></div>`:''}<div><dt>Agreed fee incl. GST</dt><dd>${esc(amountLabel)}</dd></div></dl>
+        <details class="os-disclosure os-compact-disclosure" data-os-expand="commission-allocation"${expanded.has(l.id+':commission-allocation')?' open':''}><summary>Agent allocation · excl. GST</summary><dl class="os-facts">${l.splits.map(split=>`<div><dt>${esc(name(split.uid))} <span class="os-muted">${split.percent}%</span></dt><dd>${dollars(gci*split.percent/100)}</dd></div>`).join('')}</dl></details></section>`;
     }
     if(detailTab==='activity')body=`<section class="os-section os-history-compact"><div class="os-section-head"><h3>Team history</h3>${button('+ Add update','note',l.id)}</div>${[...l.history].reverse().map(h=>campaignHistoryMarkup(l,h)).join('')||'<p class="os-muted">No campaign updates logged yet.</p>'}<details class="os-disclosure os-compact-disclosure"><summary>Export campaign</summary>${button('Download campaign JSON','export-listing',l.id)}</details></section>`;
     return nav+(detailTab==='buyers'?peopleReviewMarkup(l):'')+body+archiveControl(l);
@@ -679,7 +714,7 @@ export function createOperatingSystem(env,practice=null){
     else root()?.querySelector('[data-run-title]')?.focus({preventScroll:true});
     savePlace();return true;
   }
-  function campaignBuyerMarkup(l,{buyer:b,active,engaged,followup}){
+  function campaignBuyerMarkup(l,{buyer:b,active,engaged,followup},today){
     const attrs=`data-id="${esc(l.id)}" data-buyer="${esc(b.id)}"`,target=nextMoveForBuyer(l,b.id);
     const dial=dialNumber(b.phone),canLog=iconsCanLog(),icons=contactIcons(dial,`data-os="buyer-call" ${attrs}`,canLog?`data-os="${target?'next-move-log':'buyer-log'}" ${attrs}`:'',b.name);
     const expandKey='buyer-detail:'+b.id,activityKey='buyer-activity:'+b.id;
@@ -689,7 +724,7 @@ export function createOperatingSystem(env,practice=null){
     const followupButton=`<button type="button" data-os="buyer-followup" ${active&&engaged&&!followup?'data-needs-followup':''} ${attrs}${followup?' class="os-buyer-followup-line"':''}>${followup?`<span>${esc(followup.title)}</span><small class="${followup.dueDate<env.today()?'os-overdue':''}">${esc(dueLabel(followup.dueDate))}</small>`:'Set follow-up'}</button>`;
     return `<article class="os-buyer os-buyer-compact${!practice&&dial?' has-buyer-phone':''}${canLog?' has-buyer-log':''}" data-os-buyer-row="${esc(b.id)}">
       <details class="os-buyer-record" name="campaign-buyer-record" data-os-expand="${esc(expandKey)}"${expanded.has(l.id+':'+expandKey)?' open':''}>
-        <summary><span class="os-buyer-main"><strong>${esc(b.name)}</strong>${status?`<small>${esc(status)}</small>`:''}</span></summary>
+        <summary><span class="os-buyer-main"><strong>${esc(b.name)}${repeatInspectionMarker(b,today)}</strong>${status?`<small>${esc(status)}</small>`:''}</span></summary>
         <div class="os-buyer-expanded">
           ${followup?followupButton:''}
           ${evidence.length?`<p class="os-muted os-buyer-evidence">${esc(evidence.join(' · '))}</p>`:''}
@@ -759,6 +794,29 @@ export function createOperatingSystem(env,practice=null){
     address.value=parsed.address;suburb.value=parsed.suburb;
   }
   function contactOptions(selectedId='',buyersOnly=false){const list=env.contacts().filter(p=>!p.archived&&(!buyersOnly||p.buyerProfileActive||p.recordType==='buyer'));return`<option value="">Enter details manually</option>${list.map(p=>`<option value="${esc(p.id)}"${p.id===selectedId?' selected':''}>${esc(p.name)}${p.address?' · '+esc(p.address):''}</option>`).join('')}`}
+  function referralFields(l,draft){
+    const saved=listingReferralFee(l),d=draft&&Object.prototype.hasOwnProperty.call(draft,'referralPayable')?draft:null,checked=d?d.referralPayable===true:saved.payable;
+    const kind=(d?.referralKind||saved.kind)==='fixed'?'fixed':'percent',recipient=d?.referralRecipient??saved.recipient;
+    const rate=d?.referralRate??(saved.kind==='percent'&&saved.payable?saved.amount:''),fixed=d?.referralFixed??(saved.kind==='fixed'&&saved.payable?saved.amount:'');
+    return `<div class="os-referral-editor"><label class="os-checkbox-label"><input type="checkbox" name="referralPayable" aria-controls="osReferralFields"${checked?' checked':''}> Referral fee payable</label>
+      <div id="osReferralFields" class="os-form-grid"${checked?'':' hidden'}>
+        ${field('Payable to','referralRecipient',recipient,'text','maxlength="160"')}
+        <label>Referral fee type<select name="referralKind"><option value="percent"${kind==='percent'?' selected':''}>Percentage (%)</option><option value="fixed"${kind==='fixed'?' selected':''}>Fixed fee ($)</option></select></label>
+        ${field('Referral fee (%)','referralRate',rate,'number','min="0.001" max="100" step="0.001" inputmode="decimal"')}
+        ${field('Referral fee ($)','referralFixed',fixed,'number','min="0.01" step="0.01" inputmode="decimal"')}
+        <p class="os-muted">Recorded separately. Referral fees do not change commission, GCI or agent splits.</p>
+      </div></div>`;
+  }
+  function updateReferralFields(form){
+    const group=form?.querySelector('#osReferralFields');if(!group)return;
+    const {referralPayable,referralRecipient,referralKind,referralRate,referralFixed}=form.elements;
+    const checked=referralPayable.checked,fixed=referralKind.value==='fixed';
+    group.hidden=!checked;
+    referralRecipient.disabled=referralKind.disabled=!checked;
+    referralRecipient.required=checked;
+    referralRate.parentElement.hidden=fixed;referralRate.disabled=!checked||fixed;referralRate.required=!referralRate.disabled;
+    referralFixed.parentElement.hidden=!fixed;referralFixed.disabled=!checked||!fixed;referralFixed.required=!referralFixed.disabled;
+  }
   function settlementFields(source){
     const inferred=source.stage==='Settled'?0:settlementPeriodFor(source.exchangeDate,source.settlementDate);
     const mode=source.settlementPeriod??(inferred?String(inferred):source.settlementDate?'manual':'');
@@ -804,7 +862,7 @@ export function createOperatingSystem(env,practice=null){
     if(kind==='listing'){
       const source=draft||l||normaliseListing({leadUid:context.uid,splits:[{uid:context.uid,percent:100}],stage:'Pitched'});editor.draftId=source.id||newId();editor.autoSplitUid=source.leadUid;title=l?.importDraft?'Complete imported campaign':l?'Edit campaign':'New campaign';
       editor.owners=draft?.owners||ownersFor(source);
-      fields=`<input type="hidden" name="contactId" value="${esc(source.contactId)}"><div class="os-form-grid">${field('Property address','address',source.address,'text','required maxlength="240" autocomplete="off" data-os-property-search aria-controls="osPropertyResults"')+ '<div id="osPropertyResults" class="os-lookup-results" aria-live="polite"></div>'}${field('Suburb','suburb',source.suburb,'text','maxlength="100"')}${field('Vendor name','vendorName',l?.importDraft&&source.vendorName==='Vendor details required'?'':source.vendorName,'text','required maxlength="160"')}${field('Vendor mobile','vendorPhone',source.vendorPhone,'tel','maxlength="40"')}<label>Stage<select name="stage">${STAGES.map(s=>`<option${s===source.stage?' selected':''}>${s}</option>`).join('')}</select></label><label>Lead agent<select name="leadUid">${memberOptions(source.leadUid)}</select></label><label>Associate<select name="associateUid">${memberOptions(source.associateUid,true)}</select></label></div><section class="os-owner-editor"><h3>Owners</h3><div id="osOwnerRows">${ownerRows(editor.owners)}</div>${button('Add another owner','add-owner')}<div id="osOwnerLookup" hidden><label>Find another owner<input type="search" data-os-owner-search autocomplete="off" placeholder="Name, phone or address"></label><div id="osOwnerResults" class="os-lookup-results" aria-live="polite"></div></div></section><h3>Campaign dates</h3><div class="os-form-grid">${[['Pitch','pitchDate'],['Listed','listedDate'],['Launch','launchDate'],['Auction','auctionDate'],['Exchange','exchangeDate']].map(([label,key])=>field(label,key,source[key],'date')).join('')}${settlementFields(source)}</div><h3>Commission</h3><p class="os-muted">Enter the agreed fee including GST. Reporting calculates GCI excluding GST.</p><div class="os-form-grid">${field('Expected sale price','estimate',source.estimate||'','number','min="0" step="0.01" inputmode="decimal"')}${field('Actual sale price','salePrice',source.salePrice||'','number','min="0" step="0.01" inputmode="decimal"')}<label>Fee type<select name="feeType"><option value="percent"${source.feeType==='percent'?' selected':''}>Percentage including GST</option><option value="fixed"${source.feeType==='fixed'?' selected':''}>Fixed fee including GST</option></select></label>${field('Commission % including GST','feeRate',source.feeRate||'','number','min="0" max="100" step="0.001" inputmode="decimal"')}${field('Fixed fee including GST','fixedFee',source.fixedFee||'','number','min="0" step="0.01" inputmode="decimal"')}</div><h3>Agent allocation</h3><p class="os-muted">Allocate 100% of this listing’s GCI. A team total counts the listing once.</p><div id="osSplitRows">${(source.splits.length?source.splits:[{uid:source.leadUid,percent:100}]).map(split=>splitRow(split)).join('')}</div>${button('Add agent split','add-split')}<label>Campaign notes<textarea name="notes" maxlength="12000" rows="4">${esc(source.notes)}</textarea></label>${!l?`<label class="os-checkbox-label"><input type="checkbox" name="starter"${source.starter===false?'':' checked'}> Create this stage’s starter actions</label>`:''}`;
+      fields=`<input type="hidden" name="contactId" value="${esc(source.contactId)}"><div class="os-form-grid">${field('Property address','address',source.address,'text','required maxlength="240" autocomplete="off" data-os-property-search aria-controls="osPropertyResults"')+ '<div id="osPropertyResults" class="os-lookup-results" aria-live="polite"></div>'}${field('Suburb','suburb',source.suburb,'text','maxlength="100"')}${field('Vendor name','vendorName',l?.importDraft&&source.vendorName==='Vendor details required'?'':source.vendorName,'text','required maxlength="160"')}${field('Vendor mobile','vendorPhone',source.vendorPhone,'tel','maxlength="40"')}<label>Stage<select name="stage">${STAGES.map(s=>`<option${s===source.stage?' selected':''}>${s}</option>`).join('')}</select></label><label>Lead agent<select name="leadUid">${memberOptions(source.leadUid)}</select></label><label>Associate<select name="associateUid">${memberOptions(source.associateUid,true)}</select></label></div><section class="os-owner-editor"><h3>Owners</h3><div id="osOwnerRows">${ownerRows(editor.owners)}</div>${button('Add another owner','add-owner')}<div id="osOwnerLookup" hidden><label>Find another owner<input type="search" data-os-owner-search autocomplete="off" placeholder="Name, phone or address"></label><div id="osOwnerResults" class="os-lookup-results" aria-live="polite"></div></div></section><h3>Campaign dates</h3><div class="os-form-grid">${[['Pitch','pitchDate'],['Listed','listedDate'],['Launch','launchDate'],['Auction','auctionDate'],['Exchange','exchangeDate']].map(([label,key])=>field(label,key,source[key],'date')).join('')}${settlementFields(source)}</div><h3>Commission</h3><p class="os-muted">Enter the agreed fee including GST. Reporting calculates GCI excluding GST.</p><div class="os-form-grid">${field('Expected sale price','estimate',source.estimate||'','number','min="0" step="0.01" inputmode="decimal"')}${field('Actual sale price','salePrice',source.salePrice||'','number','min="0" step="0.01" inputmode="decimal"')}<label>Fee type<select name="feeType"><option value="percent"${source.feeType==='percent'?' selected':''}>Percentage including GST</option><option value="fixed"${source.feeType==='fixed'?' selected':''}>Fixed fee including GST</option></select></label>${field('Commission % including GST','feeRate',source.feeRate||'','number','min="0" max="100" step="0.001" inputmode="decimal"')}${field('Fixed fee including GST','fixedFee',source.fixedFee||'','number','min="0" step="0.01" inputmode="decimal"')}</div>${referralFields(l,draft)}<h3>Agent allocation</h3><p class="os-muted">Allocate 100% of this listing’s GCI. A team total counts the listing once.</p><div id="osSplitRows">${(source.splits.length?source.splits:[{uid:source.leadUid,percent:100}]).map(split=>splitRow(split)).join('')}</div>${button('Add agent split','add-split')}<label>Campaign notes<textarea name="notes" maxlength="12000" rows="4">${esc(source.notes)}</textarea></label>${!l?`<label class="os-checkbox-label"><input type="checkbox" name="starter"${source.starter===false?'':' checked'}> Create this stage’s starter actions</label>`:''}`;
     }else if(kind==='stage'){
       const target=draft?.stage||l.stage;title='Campaign progression';
       fields=`<p class="os-muted">Move ${esc(l.address)} forward. New stage actions are added once.</p><label>Campaign stage<select name="stage" id="osProgressStage">${STAGES.map(stage=>`<option${stage===target?' selected':''}>${stage}</option>`).join('')}</select></label><div class="os-form-grid">${[['Listed','listedDate'],['Launch','launchDate'],['Auction','auctionDate'],['Exchange','exchangeDate']].map(([label,key])=>field(label,key,l[key],'date')).join('')}${settlementFields(l)}${field('Actual sale price','salePrice',l.salePrice||'','number','min="0" step="0.01" inputmode="decimal"')}</div><p class="os-muted">A sold campaign needs its actual price and exchange date. Use a settlement period or custom date. Mark Settled only after settlement.</p>`;
@@ -816,7 +874,7 @@ export function createOperatingSystem(env,practice=null){
       const run=d.followupRunId&&followupRuns.get(l.id);
       editor.followupRunId=run&&run.id===d.followupRunId?run.id:'';
       title=editor.followupRunId?'Open Home Follow-up':'Log buyer follow-up';editor.callId=d.callId||newId();editor.buyer=d;
-      const runHeader=editor.followupRunId?`<div class="os-run-header"><small>Buyer ${run.index+1} of ${run.buyers.length} · ${esc(l.address)}</small><h3 tabindex="-1" data-run-title>${esc(d.name)}</h3><div class="os-inline-actions">${button('Call buyer','run-call',l.id)}${!runBuyerAlreadySaved(d)&&(!d.contactId||d.contactOwnerUid===context.uid)?button('Add to Buyers','run-add-buyer',l.id):''}</div></div>`:`<p>${esc(d.name)} · ${esc(l.address)}</p>`;
+      const runHeader=editor.followupRunId?`<div class="os-run-header"><small>Buyer ${run.index+1} of ${run.buyers.length} · ${esc(l.address)}</small><h3 tabindex="-1" data-run-title>${esc(d.name)}${repeatInspectionMarker(l.buyers.find(b=>b.id===itemId)||d,env.today())}</h3><div class="os-inline-actions">${button('Call buyer','run-call',l.id)}${!runBuyerAlreadySaved(d)&&(!d.contactId||d.contactOwnerUid===context.uid)?button('Add to Buyers','run-add-buyer',l.id):''}</div></div>`:`<p>${esc(d.name)} · ${esc(l.address)}</p>`;
       editor.nextMove=d.nextMove===true;editor.nextMoveTaskId=editor.nextMove?d.nextMoveTaskId||'':'';
       const linked=editor.nextMoveTaskId&&l.tasks.find(t=>t.id===editor.nextMoveTaskId&&t.relatedBuyerId===itemId&&t.status!=='done'&&t.assignedToUid===context.uid);
       const hasFollowup=editor.nextMove&&l.tasks.some(t=>t.relatedBuyerId===itemId&&t.status!=='done'&&validDate(t.dueDate));
@@ -828,7 +886,7 @@ export function createOperatingSystem(env,practice=null){
     if(draft&&kind!=='listing')fillDraft(draft);
     if(kind==='buyer'||kind==='buyer-call')syncOfferSlider(root().querySelector('#osEditor'));
     if(kind==='listing'){
-      const form=root().querySelector('#osEditor');applyAddressSplit(form);
+      const form=root().querySelector('#osEditor');applyAddressSplit(form);updateReferralFields(form);
       for(const heading of [...form.querySelectorAll(':scope > h3')]){
         const detail=document.createElement('details');detail.className='os-disclosure os-editor-disclosure';detail.dataset.editorSection=heading.textContent;
         detail.open=detailTab==='finance'&&heading.textContent!=='Campaign dates';
@@ -896,6 +954,7 @@ export function createOperatingSystem(env,practice=null){
         if(l?.importDraft){if(!next.vendorName||next.vendorName==='Vendor details required')throw Error('Enter the vendor name.');next.importDraft=false;next=applyChecklist(next,env.today());detailTab='buyers';}
         if(!l&&data.starter)next=applyChecklist(next,env.today());
         next=appendHistory(next,context.uid,l?'Listing details updated':'Listing workspace created');
+        next=updateListingReferralFee(next,{payable:data.referralPayable,recipient:data.referralRecipient,kind:data.referralKind,amount:data.referralKind==='fixed'?data.referralFixed:data.referralRate},context.uid);
       }else if(editing.kind==='buyer-call'){
         const buyer=l.buyers.find(b=>b.id===editing.itemId);if(!buyer)throw Error('Buyer no longer available.');
         if(l.history.some(h=>h.sourceCallId===editing.callId)){
@@ -942,7 +1001,7 @@ export function createOperatingSystem(env,practice=null){
       }else if(editing.kind==='link'){const url=safeUrl(data.url);if(!url)throw Error('Use a valid http or https link.');next=appendHistory({...l,links:[...l.links,{id:newId(),label:text(data.label,120),url}]},context.uid,'Added link: '+text(data.label,120));}
       else next=appendHistory(l,context.uid,data.message);
       const saved=await enqueue(l,next);if(!saved||!same(token)||editor!==editing)return;selected=saved.id;editor=null;viewDraft=null;savePlace();render();root().scrollTop=0;env.toast(navigator.onLine?'Saved':'Saved offline · will sync when connected');
-    }catch(error){if(!form.isConnected)return;for(const details of form.querySelectorAll('details[data-editor-section]')){const section=details.dataset.editorSection;if(/100%|allocation|split/i.test(error.message)&&section==='Agent allocation'||/sale price|exchange|settlement|launch|listing date/i.test(error.message)&&['Commission','Campaign dates'].includes(section))details.open=true;}form.querySelector('#osFormError').textContent=error.message;form.querySelector('#osFormError').scrollIntoView({block:'nearest'});submit.disabled=false;delete form.dataset.saving;}
+    }catch(error){if(!form.isConnected)return;for(const details of form.querySelectorAll('details[data-editor-section]')){const section=details.dataset.editorSection;if(/100%|allocation|split/i.test(error.message)&&section==='Agent allocation'||/referral fee/i.test(error.message)&&section==='Commission'||/sale price|exchange|settlement|launch|listing date/i.test(error.message)&&['Commission','Campaign dates'].includes(section))details.open=true;}form.querySelector('#osFormError').textContent=error.message;form.querySelector('#osFormError').scrollIntoView({block:'nearest'});submit.disabled=false;delete form.dataset.saving;}
   }
   function download(name,body,type='application/json'){const blob=new Blob([body],{type}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)}
   function visitKey(b){return JSON.stringify((b.openHomeVisits||[]).map(v=>[v.date||'',v.time||'']).sort());}
@@ -1235,6 +1294,7 @@ export function createOperatingSystem(env,practice=null){
     if(event.target.matches('[data-os-owner-search]'))renderOwnerMatches(event.target.value);
     const form=event.target.closest('#osEditor');
     if(form){
+      if(['referralPayable','referralKind'].includes(event.target.name))updateReferralFields(form);
       if(['settlementPeriod','exchangeDate'].includes(event.target.name))updateSettlementFields(form,event.target.name==='settlementPeriod');
       if(event.target.matches('[data-offer-range]')){syncOfferSlider(form,true);return;}
       if(event.target.name==='offer')syncOfferSlider(form);
@@ -1268,6 +1328,7 @@ export function createOperatingSystem(env,practice=null){
       if(event.target.value&&kind.value==='Campaign')kind.value='Buyer';
       saveEditorDraft();
     }
+    if(event.target.matches('#osEditor :is([name=referralPayable],[name=referralKind])')){updateReferralFields(event.target.form);saveEditorDraft();}
     if(event.target.matches('#osEditor [name=nextMoveAction]')){updateNextMoveDate(event.target.form);saveEditorDraft();}
     if(event.target.id==='osProgressStage'){updateProgressFields();saveEditorDraft();}
     else if(event.target.matches('#osEditor [name=stage],#osEditor [name=exchangeDate],#osEditor [name=settlementPeriod],#osEditor [name=settlementDate]')){updateSettlementFields(event.target.form,event.target.name==='settlementPeriod');saveEditorDraft();}

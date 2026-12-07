@@ -1,4 +1,4 @@
-// AGNT Campaign data 2.30.27 — pure listing, action and commission rules.
+// AGNT Campaign data 2.30.28 — pure listing, action and commission rules.
 export const STAGES=['Pitched','Pending','Listed','Live','Under Offer','Sold','Settled','Lost','Withdrawn'];
 export const CLOSED=new Set(['Settled','Lost','Withdrawn']);
 export const text=(v,max=240)=>String(v??'').trim().slice(0,max);
@@ -62,7 +62,36 @@ export function appendHistory(l,actor,message,makeId=newId){if(l.history.length>
 export function actionQueue(listings,{uid='',mine=true,date='',includeClosed=false}={}){
   return listings.filter(l=>!l.archived&&(includeClosed||!['Lost','Withdrawn'].includes(l.stage))).flatMap(l=>l.tasks.filter(t=>t.status!=='done'&&(!mine||t.assignedToUid===uid)&&(!date||t.dueDate<=date)).map(task=>({listing:l,task}))).sort((a,b)=>a.task.dueDate.localeCompare(b.task.dueDate)||a.listing.address.localeCompare(b.listing.address));
 }
-export function listingGci(l){const price=['Sold','Settled'].includes(l.stage)?l.salePrice:l.estimate;return money((l.feeType==='fixed'?l.fixedFee:price*l.feeRate/100)/1.1)}
+function grossListingFee(l){const price=['Sold','Settled'].includes(l.stage)?l.salePrice:l.estimate;return l.feeType==='fixed'?l.fixedFee:price*l.feeRate/100}
+export function listingGci(l){return money(grossListingFee(l)/1.1)}
+export function listingCommission(l){
+  const set=l.feeType==='fixed'?l.fixedFee>0:l.feeRate>0&&(['Sold','Settled'].includes(l.stage)?l.salePrice>0:l.estimate>0);
+  return set?{includingGst:money(grossListingFee(l)),excludingGst:listingGci(l)}:null;
+}
+const noReferral=Object.freeze({payable:false,recipient:'',kind:'percent',amount:0});
+function normaliseReferral(fee){
+  if(fee?.payable!==true)return noReferral;
+  return {payable:true,recipient:text(fee.recipient,160),kind:fee.kind==='fixed'?'fixed':'percent',amount:Number(fee.amount)};
+}
+// Keep this as a typed audit entry, so older clients preserve it when they
+// serialise the listing with their existing top-level field allow-list.
+export function listingReferralFee(l){
+  const history=l?.history||[];let entry;
+  for(let i=history.length-1;i>=0;i--)if(history[i]?.type==='referral-fee'){entry=history[i];break;}
+  const fee=normaliseReferral(entry?.referralFee);
+  return fee.payable&&(!fee.recipient||!Number.isFinite(fee.amount)||fee.amount<=0||(fee.kind==='percent'&&fee.amount>100))?noReferral:fee;
+}
+export function updateListingReferralFee(l,value,actor,makeId=newId){
+  const fee=normaliseReferral(value),previous=listingReferralFee(l);
+  if(fee.payable){
+    if(!fee.recipient)throw Error('Enter who the referral fee is payable to.');
+    if(!Number.isFinite(fee.amount)||fee.amount<=0||(fee.kind==='percent'&&fee.amount>100))throw Error(fee.kind==='percent'?'Enter a referral fee percentage above 0 and up to 100.':'Enter a fixed referral fee above $0.');
+  }
+  if(fee.payable===previous.payable&&fee.recipient===previous.recipient&&fee.kind===previous.kind&&fee.amount===previous.amount)return l;
+  if(l.history.length>=500)throw Error('Workspace history is full. Export the record before continuing.');
+  const message=fee.payable?'Referral fee recorded':'Referral fee set to not payable';
+  return {...l,history:[...l.history,{id:makeId(),at:Date.now(),actor,type:'referral-fee',message,referralFee:fee}]};
+}
 export function gciBucket(l){return ['Lost','Withdrawn'].includes(l.stage)?'excluded':l.stage==='Settled'?'settled':l.stage==='Sold'?'exchanged':l.stage==='Under Offer'?'conditional':'forecast'}
 export function periodBounds(period,today){const y=Number(today.slice(0,4)),m=Number(today.slice(5,7));return period==='fy'?{start:`${m<7?y-1:y}-07-01`,end:`${m<7?y:y+1}-06-30`}:period==='year'?{start:`${y}-01-01`,end:`${y}-12-31`}:{start:'',end:''}}
 export function gciSummary(listings,{uid='',mine=false,period='all',today}={}){

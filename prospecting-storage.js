@@ -1,4 +1,4 @@
-// AGNT archive engine 2.30.27
+// AGNT archive engine 2.30.28
 // Versioned, immutable, UID-local snapshots. Publish the head only after every
 // chunk and the pre-migration recovery manifest have been acknowledged.
 export const STORAGE_VERSION=3;

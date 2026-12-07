@@ -1,3 +1,50 @@
+AGNT v2.30.28 | Repeat OFI visitors and sale figures
+Baseline: AGNT-v2.30.27-Campaigns-Style-Daily-Polish.zip, SHA-256
+83f297fd872eb476f625f1fcdbdc24ea2fb2b38e46c3757e6492e34a45e37eab.
+
+WHAT CHANGED
+- Campaigns → People and Work callbacks: a small orange dot appears beside
+  repeat OFI visitors. Repeat visits are based on distinct recorded visits.
+  Duplicate imports, same-day entries without evidence of a second time and
+  future visits do not create a repeat marker. Callback eligibility/order
+  and messaging are unchanged.
+- Campaigns → Sold / Settled list, and inside a sold campaign's Plan and
+  Figures: commission incl. GST and excl. GST appear side by side. The
+  settlement date and Referral fee payable (Yes/No) are visible without
+  opening a dropdown. Sold shows expected settlement; Settled shows the
+  actual date. Agent allocation remains a disclosure in Figures.
+- Figures → Edit commission: tick Referral fee payable, name the recipient,
+  and enter either a percentage or a fixed dollar amount. Only the relevant
+  fields are required. The arrangement is recorded separately. It does not
+  change GCI or split calculations, assume a percentage calculation basis,
+  deduct a fee or initiate payment. A change is retained in the existing
+  campaign audit history and survives older-client listing serialization.
+
+VALIDATION
+- Fixture Chromium at 320, 390 and 430px in light/dark: repeat attendance,
+  callback flow, sold list/Plan/Figures, referral validation and save/reload,
+  percentage/fixed/off states, and no layout overflow. Existing commission,
+  allocations, settlement and GCI semantics preserved.
+- Domain tests, worker upgrade/offline shell/rollback, syntax, asset paths,
+  manifest, icons, protected configuration bytes and complete ZIP integrity.
+- No physical phone, live account or live writes used.
+
+CHANGED FILES
+operating-system.js          Sold display, referral editor, OFI marker.
+operating-system-data.js     Commission and referral functions.
+operating-system.css         Open sale figures and conditional fields.
+design-cohesion.css          Repeat visitor indicator.
+operating-system-checks.mjs  Domain regression checks and release marker.
+MAIN-PROMOTION.txt           This note; history preserved below.
+Version markers only: app.js, index.html, runtime.js, service-worker.js,
+campaign-storage.js, campaign-walkthrough.js, gci-view.js, prospecting-storage.js.
+
+No Firebase, rules, scripts, permissions, Android, icon or deployment
+configuration changes. Use the existing app-only GitHub Pages overlay and
+preserve repository-only files. Nothing deployed.
+
+---- PRIOR MAIN PROMOTION NOTES (HISTORICAL, UNCHANGED) ----
+
 AGNT v2.30.27 | Campaigns-style quick actions and morning briefing
 Baseline: AGNT-v2.30.26-Hotspotting-No-Match-Fix.zip (SHA-256
 e88c2ad1bf09eef1a8b2462cbcc1526562e7c619035dcb2cdf4a2dc15a51b6d2).
