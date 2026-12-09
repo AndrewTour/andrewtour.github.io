@@ -412,8 +412,47 @@ html[data-theme] body #app #prospectorMarketPanel #hotSpottingPanel .market-revi
 html[data-theme] body #app #prospectorMarketPanel #hotSpottingPanel :is(.market-hotspot-actions button,.market-hotspot-remove,#clearMarketPulseEvents){width:auto!important;max-width:100%!important;min-width:44px!important;min-height:44px!important}
 html[data-theme] body #app #prospectorMarketPanel #hotSpottingPanel .market-hotspot-actions button{flex:0 0 auto!important}
 html[data-theme] body #app #prospectorMarketPanel #hotSpottingPanel #backFromMarketPulse{border:0!important;background:transparent!important;padding-inline:0!important;margin-inline:0!important}
-html[data-theme] body #app #prospectorMarketPanel #hotSpottingPanel .market-hotspot-row .market-collection-row-details summary::after{content:'⌄';margin-left:auto}
-html[data-theme] body #app #prospectorMarketPanel #hotSpottingPanel .market-hotspot-row .market-collection-row-details[open] summary::after{content:'⌃'}
+/* Shared report rows in MarketPulse and Market Updates only. */
+html[data-theme] body #app #prospectorMarketPanel#prospectorMarketPanel .market-report-row .market-collection-row-copy{grid-column:1/-1;gap:4px}
+html[data-theme] body #app #prospectorMarketPanel .market-hotspot-row:has(.market-hotspot-start) .market-collection-row-footer>span{color:var(--ds-secondary);font-weight:550}
+html[data-theme] body #app #prospectorMarketPanel .market-report-row .market-collection-row-config:empty{display:none}
+html[data-theme] body #app #prospectorMarketPanel .market-report-row .market-collection-price-pair{
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;
+  margin:2px 0;padding:0;min-width:0;
+}
+html[data-theme] body #app #prospectorMarketPanel .market-collection-price-pair>div{min-width:0}
+html[data-theme] body #app #prospectorMarketPanel .market-collection-price-pair dt{
+  color:var(--ds-muted);font-size:11px;line-height:1.4;
+}
+html[data-theme] body #app #prospectorMarketPanel .market-collection-price-pair dd{
+  color:var(--ds-secondary);font-size:15px;font-weight:500;line-height:1.35;
+  margin:1px 0 0;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;
+}
+html[data-theme] body #app #prospectorMarketPanel .market-collection-price-pair>div:last-child dd{
+  color:var(--ds-ink);font-weight:650;
+}
+html[data-theme] body #app #prospectorMarketPanel .market-report-row details>summary{list-style:none}
+html[data-theme] body #app #prospectorMarketPanel .market-report-row details>summary::-webkit-details-marker{display:none}
+html[data-theme] body #app #prospectorMarketPanel .market-report-row details>summary::after{
+  content:'';inline-size:6px;block-size:6px;box-sizing:border-box;flex:none;
+  margin-inline: auto 5px;margin-block-end:3px;
+  border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg);
+}
+html[data-theme] body #app #prospectorMarketPanel .market-report-row details[open]>summary::after{transform:rotate(225deg)}
+html[data-theme] body #app #prospectorMarketPanel #hotSpottingPanel .market-report-row .market-hotspot-skip{color:var(--ds-secondary)!important}
+html[data-theme] body #app #prospectorMarketPanel .market-report-row :is(.market-hotspot-sms,.market-hotspot-skip,summary):active:not(:disabled){background:var(--ds-soft)!important}
+html[data-theme] body #app #prospectorMarketPanel .market-report-row :is(button,summary):focus-visible{
+  outline:2px solid var(--ds-accent);outline-offset:-2px;
+}
+html[data-theme] body #app #prospectorMarketPanel .market-report-row :is(.hotspot-market-price-compact,.market-collection-full-prices,.market-collection-compact-only){display:none}
+@media(max-width:430px){
+  html[data-theme] body #app #prospectorMarketPanel .market-report-row .hotspot-market-price-compact{display:inline}
+  html[data-theme] body #app #prospectorMarketPanel .market-report-row :is(.market-collection-full-prices,.market-collection-compact-only){display:block}
+  html[data-theme] body #app #prospectorMarketPanel .market-report-row .hotspot-market-price-exact{
+    position:absolute;inline-size:1px;block-size:1px;padding:0;margin:-1px;overflow:hidden;
+    clip:rect(0,0,0,0);clip-path:inset(50%);white-space:nowrap;border:0;
+  }
+}
 html[data-theme] body #app #prospectorMarketPanel #hotSpottingPanel .market-hotspot-start:disabled{background:transparent!important;border:1px solid var(--ds-rule)!important;color:var(--ds-muted)!important;opacity:1!important}
 
 /* Campaigns-style quick actions for Buyers and Bookings. */

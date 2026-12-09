@@ -1,0 +1,145 @@
+AGNT app-wide audit | 9 December 2026 | Baseline 2.30.33 Main RC1
+
+Scope
+Every packaged file was checked byte-for-byte against the previous delivered
+archive. The inventory below includes all 42 baseline files, including support
+files, docs, icons and compatibility aliases. Checked the startup dependencies,
+HTML asset references, style cascade, two high-volume render paths, retention,
+market calculation and consent behavior, and Campaigns search. Exercised selected
+paths using the shipped app and fictional records with mocked Firebase. This is
+not a proof that every feature is defect-free, a live access/rules audit, a
+physical iPhone test or a measurement of actual network transfer.
+
+FIXED IN 2.30.34: Campaigns search only
+operating-system.js: Campaigns search now prepares its address/suburb/vendor
+strings and priority order once per source/filter state, without changing how
+a query matches. Rebuilds that happen after new cloud or queued records, ownership,
+stage, workspace or day changes use fresh values. Search takes effect within
+the input handler, without adding a debounce. It keeps rows mounted when the
+displayed records didn't change, and does not recalculate their GCI in that case.
+An ordinary blur no longer repaints the whole view; a refresh that was deferred
+to protect focus still applies when the search is left. The existing search
+caption/indicator updates with the query.
+
+RECOMMENDATIONS ONLY: not included in the new build
+1. Revalidate Do not contact in Market Updates and Pipeline.
+   app.js: fresh Market matcher around 4216–4221 checks eligibility; active
+   Market session around 6012 and stored Pipeline queue around 3642 have
+   different refresh checks. Fixture: while working an otherwise eligible
+   Market contact, newly applied Do not contact removed them from fresh
+   matching, but the active session still offered Call and SMS and let the
+   user open an SMS draft. Nothing was sent. Fix both queue restoration and
+   the point of handoff; don't count excluded records as completed calls.
+   Market was reproduced; Pipeline needs a separate active/resume fixture.
+
+2. Fix price presentation and draft wording together.
+   app.js: formatMarketMoney (4243) strips significant zeros from whole
+   millions: $10M became $1M and $20M became $2M. The Market SMS helper
+   (5917) calls an upward move a reduction, producing conflicting copy.
+   Fix fractional zero trimming and take wording only from valid direction
+   evidence. Keep missing or contradictory evidence explicit rather than
+   inventing numbers. Test inferred and displayed prices before any release.
+
+3. Index interaction history once for each Follow-ups queue.
+   app.js around 1794–1814 (also called by Day Plan/People): 500 fictional due
+   people and 10,000 irrelevant historical interactions drove 5 million
+   history completion checks and 5 million context filter callbacks for one
+   queue build. Group history by person once per render; preserve role/date,
+   completion and ordering rules. No persistent cache is needed.
+
+4. Don't build the hidden Market panel.
+   app.js around 4465–4485 / 658–661: opening either tab with 150 fictional
+   reports and 40 contacts performed 300 event matches and built 150 rows
+   for a hidden sibling in addition to 150 displayed rows. Render the active
+   route and share per-render results where needed. Keep the briefing's
+   separate called-today rules intact and preserve return/filter state.
+
+5. Deduplicate market event IDs before hashing.
+   market-retention.js around 37–49: a report in both active and historical
+   lists was hashed twice. A fixture with 150 unique events in both lists
+   performed 300 digests in each of two passes. First-valid-ID deduplication
+   within the pass is a small fix; keep precedence, cutoff and isolation.
+
+6. Contain keyboard focus in Leave team.
+   index.html:128–136; app.js:6404–6418,7314. In the 390px Chromium fixture,
+   Cancel was correctly focused first, but Tab and Shift+Tab could focus the
+   app behind the open modal. Escape closed the modal and restored focus
+   correctly. Reuse an existing local focus containment pattern without
+   activating Confirm in a test or changing the team-leave safeguard.
+
+7. Smaller source cleanups.
+   app.js:3606–3607,4868,4894: People → Buyers builds the same filtered
+   source again for the count, and can scan archived buyers twice; calculate
+   count from the same per-render source without changing buyer identity or
+   filters. app.js:7134–7138 contains a second trends route branch that cannot
+   execute because the earlier branch returns. Small, safe in a separately
+   tested cleanup; not a reason to ship. The 5-second native reminder check
+   is a lower priority: it supports startup and return/handoff, so don't
+   remove it without fixtures for real delivery paths.
+
+8. Measure boot paths before splitting or trimming resources.
+   Baseline index, five stylesheets, runtime and app.js total 2,514,686
+   decoded bytes (roughly 499 KB estimated gzip; excludes imported modules,
+   Firebase and images). All five stylesheets total 1,323,976 decoded bytes.
+   A cold Today coverage sample marked about 9% of CSS characters; that
+   does not mean the rest is unused in the app. No blindly deleting selectors,
+   switching frameworks, loading new design dependencies or rewriting the
+   existing cascade. Build a route/state coverage matrix before proposing a
+   split; measure initial and first-tab latency, screenshots and offline
+   compatibility on both an old and a fresh installation.
+
+Protect
+Main icons and Firebase config are untouched. Identical root and android/
+copies of setup.html and the bulk SMS profile are deliberate compatibility
+aliases, not waste to delete. No app styles, Home metric rings, Buyer List,
+Session Review, Market workflow or backend changed in the search release.
+Current user data, permissions, live sync, third-party handoffs and device
+testing were not touched. Findings 1–8 remain open for a separately scoped
+patch. Correctness/consent first, then the measured Follow-ups performance pass.
+
+Baseline SHA-256 inventory (not the rebuilt archive):
+ZIP: f204a5993dc422ff91c5ce16b5a1cf4f362883ace16003c7502a08868fd60a29
+42 files | 3,052,954 decoded bytes
+    Bytes  SHA-256                                                           Path
+     6071  1f1fce33e8ee2c80c592391d34351cbc8efef95be2c0bb21d5035748941f72c0  AGNT-Bulk-SMS.prf.xml
+    93993  e8d98b00dc4e3c5bdb3ed879f2fa4b0bcab11fc195013b1242224f88550841e9  BETA-INSTALL.txt
+     2871  e010dadbf1a3091b395a9fe001f611590102d3826c7749e161001ab1e4b52f61  DESIGN.md
+     1385  948fe06d092e72686fc9512b50c942a852c89a80117e7be57059c77b2ad8d548  GCI-RULES-ADDITIVE.txt
+    43647  b1582e73aa6fea2c11b9d30c8106d90719367891c7d649b9c9ba07c63e4db2d9  MAIN-PROMOTION.txt
+     6071  1f1fce33e8ee2c80c592391d34351cbc8efef95be2c0bb21d5035748941f72c0  android/AGNT-Bulk-SMS.prf.xml
+     4576  6b613db76548149850290ff1fae42f2a045998e6a4804a0e7d309d0281d650cd  android/setup.html
+  1065300  53e38a3968122e17ec9dd7d6f8871227b1efb027bfc9a18d0c5a146a160249da  app.js
+     1175  35d5d350459018819eecfcedacb85226e70611fe95c141496e88e42f0d3c7dd0  archive-cleanup.js
+     6056  bb91d99c84d43ac93b38931ae6fe856a1902f406aa5089c9b5a0d043fdfbe774  archive-io-checks.mjs
+     8893  537b0064a3aa46c2e46a3df7d055bbf3ba1fad0434007c370c7b93f9a0a4beb5  associate-firestore.js
+    33602  6e476b73e8415e847bea217c15ead059924c781bcb500d663e1f321f7095b56a  associate-profiles.js
+     4114  71979e534454d2b181e13bcbb4a4d97880e7832e99e3f018ad58d41807f04990  associate-task-data.js
+     1552  ce06b60c9dcb67d31510a512e236674101306853f9f9b4f5a4191c7f4cbcd163  campaign-contacts.js
+     8401  1b834f6df7425cf7e6531d9e3bf90b5eab8f24d89a7d2349eff49867e520348b  campaign-storage.js
+    14074  b695c0a678b73e77f4bceb25e798c1699422d0cf3a22f61081cafefb9f975f23  campaign-walkthrough.js
+    67183  2a825ab8ca044aa8cfc67c712b3d86f422f32f2a3b86f23c43940cd69c76a89d  cleanup.css
+    77315  2165cdf88301283d32b5a46bde6363245db5f198ab458dfe1578732b7c62fde3  design-cohesion.css
+     4378  db27941b678288cb67f6f45d2d6fb93725eb5a77b4d99afca66972d7ba71ef64  email-imports.js
+      349  b0b5ba25136126a110003f594a10039d9094842e8da38140198bf783b959cf25  firebase-config.js
+     2205  4458a80158aa48c83a10619e38158c069b46511706015916b6c1eec4e0f435eb  gci-data.js
+     5348  2fc176f17b4dc7709d7b3407b6a189fa6001e369fc43e57fd23b15a7ae08585f  gci-goals.js
+     6076  603863438ef7f080d4d1d76d4c4caa559e75489976e3ce6de4b1361b61b5d7a4  gci-view.js
+     4548  bad812850a50da5be51a489749d95e5a83ccf41b3c1714b5c0fe7bc21c0f1ae8  icons/icon-192.png
+    15363  ef949e0b1bba9c5be12445dafcae2421b6d2f4a6c0546d8cb6b4123b9d230d2e  icons/icon-512.png
+   121470  c9f5aa702a329690e43d8a05ff163c45740e856888803ea7c5ab56f51cc7d6d4  index.html
+      587  3a37115307abf69e9f3f4b4a834347567e0859b9fc7b463bbb05f8dc2c813075  manifest.json
+     3970  a273df53ca7e295f4eeced68554589947067962f76dfbc52c2da854c27057af4  market-retention.js
+    27383  cbcb9c6d8ddca71c3b74f0b4970f1bca18ebb719302e8af301a16506f10137c0  operating-system-checks.mjs
+    30574  c181468128fd8ee673ef3c76ae569a6cc16dcb8e7c92e83f210f58e802af878e  operating-system-data.js
+    55412  d77792f8a9fca9b597e73589b7f4490cb2da5a235838b34424428fbb73ffd862  operating-system.css
+   166659  7e7c8dffd7b109edd5e8c76e31d5fdd28ef88fc2742914ab994dc78a541ce03b  operating-system.js
+     7100  01d8810ce490eed09faea04e792058d2ed621b7402bab556178849181d951c3b  prospecting-storage.js
+     3940  927a49c3f151bca8d5adcfe3df4a58a131c08113807fe7187fd4fbf7dfc87300  runtime.js
+     5501  2f3a900fd3a43c9d7e2fa204ac6a35822d31169121617b46b56f384567a38c7f  schedule-checks.mjs
+     6776  e245d4119c0c1b1d4a3c09081a8f974e00157bb11c22cc91f72ed0a03719609a  service-worker.js
+     4576  6b613db76548149850290ff1fae42f2a045998e6a4804a0e7d309d0281d650cd  setup.html
+     3359  906f86accb69c6c867adcc4c050d3d7dc774fec74376ba2b3b901e0696049ab1  siri-booking.js
+     1376  5196615f2debeac89cd25810a2e388bb6e2a88d391568861c64ba9e0d4401a11  snapshot-compare.js
+   752193  d672f00f8e571c0ce70831651e0c90afaf1fc9554f34497bd6f20e24092cb722  styles.css
+     5659  32faeb4708f546ebc66f494a1edccec7b284f068ac6f4d59f1a0509ef5f5377b  sync-health.js
+   371873  fdc068a31589a3fcc845dcaabeb1802a099dee1856afae7ee6b76b6b21819bdd  visual-system.css

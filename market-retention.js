@@ -41,10 +41,12 @@ export async function retainMarketData({history=[],events=[],ledger=[],today,pro
     const parts=String(id).split('|');
     if(parts.length===4&&/^\d{4}-\d{2}-\d{2}$/.test(parts[0]))candidates.push({id,receivedDate:parts[0],eventType:parts[1],suburb:parts[3]});
   }
+  const seen=new Set();
   for(const event of candidates){
     if(!isCurrent())throw new Error('Account changed during retention');
     if(!event?.id||!/^\d{4}-(0[1-9]|1[0-2])-\d{2}$/.test(event.receivedDate||''))continue;
-    const id='event_'+await digest(String(event.id));
+    const rawId=String(event.id);if(seen.has(rawId))continue;seen.add(rawId);
+    const id='event_'+await digest(rawId);
     if(!known.has(id))known.set(id,{id,month:event.receivedDate.slice(0,7),kind:eventKind(event),suburb:safeText(event.suburb,100).toLowerCase(),propertyType:safeText(propertyType(event),40).toLowerCase()||'unknown'});
   }
   if(!isCurrent())throw new Error('Account changed during retention');

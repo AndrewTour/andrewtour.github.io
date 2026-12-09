@@ -14400,3 +14400,17 @@ html[data-theme="light"] body .hotspot-session-review .primary{
   #prospectingSession .hotspot-market-prices dd{font-size:14px}
   #prospectingSession .hotspot-session-work:has(.has-price-comparison) .hotspot-session-dates{padding-block:2px}
 }
+
+/* Lossless compact ranges on narrow phones. Keep source figures available
+   to assistive technology and on screen inside Report details. */
+#prospectingSession .hotspot-market-price-compact,
+#prospectingSession .hotspot-market-compact-only{display:none}
+@media(max-width:360px){
+  #prospectingSession .hotspot-market-price-compact{display:inline}
+  #prospectingSession details small.hotspot-market-price-compact,
+  #prospectingSession details.hotspot-market-compact-only{display:block}
+  #prospectingSession .hotspot-market-price-exact{
+    position:absolute;inline-size:1px;block-size:1px;padding:0;margin:-1px;
+    overflow:hidden;clip:rect(0,0,0,0);clip-path:inset(50%);white-space:nowrap;border:0;
+  }
+}

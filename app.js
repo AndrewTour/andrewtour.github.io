@@ -644,7 +644,7 @@ function returningSnapshotPipelineCount(){
   const calledToday=prospectCallsOn();
   try{
     const raw=safeJsonParse(localStorage.getItem(dailyProspectPipelineKey())||'[]',[]);
-    if(Array.isArray(raw)&&raw.length)return raw.filter(id=>{const p=prospectById(id);return p&&!p.archived&&!calledToday.has(id)}).length;
+    const ids=cachedEligiblePipeline(raw);if(ids.length)return ids.filter(id=>!calledToday.has(id)).length;
   }catch{}
   return sortedEligibleProspectPipeline().filter(p=>!calledToday.has(p.id)).slice(0,50).length;
 }
@@ -757,7 +757,7 @@ function navigateDailyPlanAction(action='open',eventId=''){
   if(action==='view-pipeline'){switchView('prospectingView');prospectTodayMode='dashboard';setProspectorSection('today');renderProspecting();return}
   if(action==='open-buyer'&&eventId){const buyer=prospectById(eventId);if(!prospectHasActiveBuyerRole(buyer))return toast('Buyer could not be found');rememberDetailReturn();const returnView=activeViewId();sellerPriorityReturnView=['todayView','scheduleView'].includes(returnView)?returnView:'';switchView('prospectingView');setProspectorSection('buyers');renderProspecting();$('#prospectingDashboard').classList.add('hidden');$('#prospectDetail').classList.remove('hidden');renderBuyerDetail(buyer.id);startDetailViewport();return}
   if(action==='open-seller'&&eventId){const seller=prospectById(eventId);if(!seller)return toast('Seller could not be found');rememberDetailReturn();const returnView=activeViewId();switchView('prospectingView');setProspectorSection('contacts');renderProspecting();renderProspectDetail(seller.id,{returnView});startDetailViewport();return}
-  if(action==='resume-session'){switchView('prospectingView');if(cleanText(prospectSessionContext?.eventId,160))marketPageMode='hotspotting';setProspectorSection(cleanText(prospectSessionContext?.eventId,160)?'market':'today');showProspectingSession();return}
+  if(action==='resume-session'){if(cleanText(prospectSessionContext?.eventId,160))marketPageMode='hotspotting';setProspectorSection('today',{todayMode:'dashboard',render:false});switchView('prospectingView');showProspectingSession();return}
   if(action==='start-market'&&eventId){marketPageMode='hotspotting';switchView('prospectingView');setProspectorSection('market');renderProspecting();requestAnimationFrame(()=>startMarketPulseSession(eventId));return}
   if(action==='start-knocking'){if(eventId)selectedKnockingStreetKey=eventId;startKnockingSession()}
 }
@@ -1791,12 +1791,12 @@ function dailyPlanMarketWorkloads(viewDate){
     return{id:`market-${row.event.id}`,workloadId:`market-${row.event.id}`,kind:'market',eventId:row.event.id,eventType:row.event.eventType,bucket:row.bucket,requestedFollowUps:row.requestedFollowUps||0,title:address||row.event.eventType,meta:complete?`${clients.length} matched client${clients.length===1?'':'s'} worked`:`${remaining.length} client${remaining.length===1?'':'s'} to speak to · ${duration} min protected${row.requestedFollowUps?` · ${row.requestedFollowUps} requested follow-up${row.requestedFollowUps===1?'':'s'}`:''}`,kicker:`${row.requestedFollowUps?'MARKET FOLLOW-UP':bucketLabel} · ${clients.length} CLIENT${clients.length===1?'':'S'}`,duration,clientCount:clients.length,remainingClients:remaining.length,propertyCount:1,completed:complete,actionable:!complete,action:complete?'view-market':active?'resume-session':'start-market',label:complete?'Review':active?'Resume calls':'Start calls',commandTitle:complete?`${address} is covered`:active?`Resume ${address}`:row.requestedFollowUps?`Return to ${row.requestedFollowUps} requested market follow-up${row.requestedFollowUps===1?'':'s'}`:`Call around ${address}`,commandMeta:complete?`${clients.length} matched client${clients.length===1?' has':'s have'} been worked.`:`${row.event.eventType} · ${remaining.length} client${remaining.length===1?'':'s'} · ${duration} protected minutes.`,rank:active?-100:row.requestedFollowUps?-80:(bucketOrder[row.bucket]??4)*10};
   }).filter(Boolean);
 }
-function dailyPlanProspectFollowUpComplete(prospect,viewDate){
-  if(prospectHasActiveBuyerRole(prospect))return buyerContactedOnDate(prospect.id,viewDate)||prospectInteractions.some(item=>item.prospectId===prospect.id&&item.type==='Follow-up'&&item.outcome==='Follow-up completed'&&item.date===viewDate);
-  return prospectInteractions.some(item=>item.prospectId===prospect.id&&item.type==='Call'&&item.date===viewDate);
+function dailyPlanProspectFollowUpComplete(prospect,viewDate,history){
+  const buyer=prospectHasActiveBuyerRole(prospect);
+  return history.some(item=>item.date===viewDate&&(item.type==='Call'||buyer&&(buyerReachInteraction(item)||item.type==='Follow-up'&&item.outcome==='Follow-up completed')));
 }
-function prospectFollowUpReason(prospect={}){
-  const history=interactionsFor(prospect.id),scheduled=history.find(item=>item.type==='Follow-up'&&item.nextFollowUp===prospect.nextFollowUp),market=history.find(item=>item.marketFollowUpStatus==='triggered'&&item.nextFollowUp===prospect.nextFollowUp),latest=history.find(item=>['Call','SMS','Follow-up','Appointment'].includes(item.type));
+function prospectFollowUpReason(prospect,history){
+  const scheduled=history.find(item=>item.type==='Follow-up'&&item.nextFollowUp===prospect.nextFollowUp),market=history.find(item=>item.marketFollowUpStatus==='triggered'&&item.nextFollowUp===prospect.nextFollowUp),latest=history.find(item=>['Call','SMS','Follow-up','Appointment'].includes(item.type));
   const why=market?.marketFollowUpTriggeredReason||scheduled?.note||latest?.note||latest?.outcome||pipelineTimeframeForProspect(prospect)||prospect.stage||'Contact follow-up';
   const last=latest?[latest.outcome||latest.type,latest.note].filter(Boolean).join(' · '):prospect.lastContact?'Previous contact recorded':'No earlier interaction recorded';
   return{why:cleanText(why,240),last:cleanText(last,320),lastDate:latest?.date||prospect.lastContact||''}
@@ -1807,8 +1807,14 @@ function todayFollowUpQueueModel(viewDate=todayKey()){
     const rawPhone=cleanText(a.contactNumber||a.phone,80),address=cleanText(a.address,240),outcome=appointmentOutcomeLabel(a.outcome),note=cleanText(a.outcomeNote,320),id=calendarExportId(a,sourceDate);
     rows.push({id:`appointment-${id}`,recordId:id,sourceDate,type:'appointment',name:cleanText(a.contactName||a.name,120)||'Contact not recorded',phone:rawPhone,dial:rawPhone.replace(/[^+\d]/g,''),dueDate:a.followUpDate||viewDate,overdue:Boolean(a.followUpDate&&a.followUpDate<viewDate),role:`${appointmentType(a)} appointment`,why:note||outcome||`Outcome follow-up for ${address||'the appointment'}`,last:[outcome,address,appointmentScheduledDate(a,sourceDate)?fmtDate(appointmentScheduledDate(a,sourceDate)):''].filter(Boolean).join(' · '),appointment:a});
   });
-  prospectFollowUpsForDate(viewDate).filter(prospect=>!buyersWithMatches.has(prospect.id)&&!dailyPlanProspectFollowUpComplete(prospect,viewDate)).forEach(prospect=>{
-    const context=prospectFollowUpReason(prospect),buyer=prospectHasActiveBuyerRole(prospect),phone=primaryProspectPhone(prospect);
+  const due=prospectFollowUpsForDate(viewDate).filter(prospect=>!buyersWithMatches.has(prospect.id));
+  const histories=new Map(due.map(prospect=>[prospect.id,[]]));
+  if(histories.size)for(const interaction of prospectInteractions)histories.get(interaction.prospectId)?.push(interaction);
+  due.forEach(prospect=>{
+    const history=histories.get(prospect.id);
+    if(dailyPlanProspectFollowUpComplete(prospect,viewDate,history))return;
+    history.sort((a,b)=>b.at-a.at);
+    const context=prospectFollowUpReason(prospect,history),buyer=prospectHasActiveBuyerRole(prospect),phone=primaryProspectPhone(prospect);
     rows.push({id:`prospect-${prospect.id}`,recordId:prospect.id,type:buyer?'buyer':'prospect',name:prospect.name||'Contact not recorded',phone,dial:phone.replace(/[^+\d]/g,''),dueDate:prospect.nextFollowUp,overdue:Boolean(prospect.nextFollowUp&&prospect.nextFollowUp<viewDate),role:buyer?'Buyer follow-up':'Contact follow-up',why:context.why,last:context.last,lastDate:context.lastDate,prospect});
   });
   const temperatureRank={Hot:0,Warm:1,Cold:2};
@@ -3605,6 +3611,15 @@ function activeProspects(){return prospects.filter(p=>!p.archived&&prospectHasCo
 function archivedProspects(){return prospects.filter(p=>p.archived&&prospectHasContactProfile(p))}
 function activeBuyerProspects(){return prospects.filter(prospectHasActiveBuyerRole)}
 function archivedBuyerProspects(){return prospects.filter(prospectBuyerArchived)}
+function outreachBlockedIds(){const blocked=new Set();for(const row of prospectInteractions)if(row.outcome==='Do not contact')blocked.add(row.prospectId);return blocked}
+function prospectOutreachBlocked(person,blocked){
+  if(!person)return false;
+  const ids=person.mergedProspectIds||[];
+  return blocked?blocked.has(person.id)||ids.some(id=>blocked.has(id)):prospectInteractions.some(row=>row.outcome==='Do not contact'&&(row.prospectId===person.id||ids.includes(row.prospectId)));
+}
+function eligibleSessionProspect(person,blocked){
+  return Boolean(person&&!person.archived&&primaryProspectPhone(person)&&!prospectOutreachBlocked(person,blocked));
+}
 function interactionsFor(id){return prospectInteractions.filter(x=>x.prospectId===id).sort((a,b)=>b.at-a.at)}
 const PROSPECT_CONNECTED_OUTCOMES=new Set(['Connected','Appraisal opportunity','Appointment booked','Not interested','Do not contact']);
 function prospectCallsOn(date=todayKey()){
@@ -3631,15 +3646,25 @@ function sortedEligibleProspectPipeline(){
   const today=todayKey(),now=Date.now(),temperature={Hot:0,Warm:1,Cold:2};
   return activeProspects().filter(person=>{
     if(!primaryProspectPhone(person)||(person.nextFollowUp&&person.nextFollowUp<=today))return false;
-    const entry=index.get(person.id);
-    return !entry?.doNotContact&&!(entry?.latest>0&&now-entry.latest<PROSPECT_SESSION_COOLDOWN_MS);
+    const entry=index.get(person.id),blocked=entry?.doNotContact||(person.mergedProspectIds||[]).some(id=>index.get(id)?.doNotContact);
+    return !blocked&&!(entry?.latest>0&&now-entry.latest<PROSPECT_SESSION_COOLDOWN_MS);
   }).sort((a,b)=>{
     const ac=index.get(a.id)?.connectedDate||'',bc=index.get(b.id)?.connectedDate||'';
     if(!ac&&bc)return -1;if(ac&&!bc)return 1;
     return ac.localeCompare(bc)||(temperature[a.temperature]-temperature[b.temperature])||a.name.localeCompare(b.name);
   });
 }
-function getDailyProspectPipeline(){let ids=[];try{const raw=safeJsonParse(localStorage.getItem(dailyProspectPipelineKey())||'[]',[]);if(Array.isArray(raw))ids=raw.filter(id=>typeof id==='string'&&prospectById(id)&&!prospectById(id).archived)}catch(err){console.warn('Daily pipeline could not be read',err)}if(!ids.length){ids=sortedEligibleProspectPipeline().slice(0,50).map(p=>p.id);try{localStorage.setItem(dailyProspectPipelineKey(),JSON.stringify(ids))}catch(err){console.warn('Daily pipeline could not be saved',err)}}return ids}
+function cachedEligiblePipeline(raw){
+  if(!Array.isArray(raw)||!raw.length)return [];
+  const blocked=outreachBlockedIds(),seen=new Set(),ids=[];
+  for(const id of raw){
+    const person=typeof id==='string'?prospectById(id):null;
+    if(!eligibleSessionProspect(person,blocked)||!prospectHasContactProfile(person)||seen.has(person.id))continue;
+    seen.add(person.id);ids.push(person.id);
+  }
+  return ids;
+}
+function getDailyProspectPipeline(){let ids=[];try{ids=cachedEligiblePipeline(safeJsonParse(localStorage.getItem(dailyProspectPipelineKey())||'[]',[]))}catch(err){console.warn('Daily pipeline could not be read',err)}if(!ids.length){ids=sortedEligibleProspectPipeline().slice(0,50).map(p=>p.id);try{localStorage.setItem(dailyProspectPipelineKey(),JSON.stringify(ids))}catch(err){console.warn('Daily pipeline could not be saved',err)}}return ids}
 function dueProspectFollowUps(){const today=todayKey();return priorityProspects().filter(p=>p.nextFollowUp&&p.nextFollowUp<=today)}
 function prospectDueRank(p,today=todayKey()){if(p.nextFollowUp&&p.nextFollowUp<today)return 0;if(p.nextFollowUp===today)return 1;if(p.temperature==='Hot')return 2;if(!p.lastContact)return 3;return 4}
 function priorityProspects(){return activeProspects().sort((a,b)=>prospectDueRank(a)-prospectDueRank(b)||(a.nextFollowUp||'9999').localeCompare(b.nextFollowUp||'9999')||b.motivation-a.motivation||b.updatedAt-a.updatedAt)}
@@ -4216,7 +4241,7 @@ function marketTriggeredFollowUp(event,prospectId){return prospectInteractions.f
 function marketMatcher(activity=marketInteractionIndex()){
   const byStreet=new Map();
   for(const person of activeProspects()){
-    if(activity.blocked.has(person.id)||!primaryProspectPhone(person))continue;
+    if(!eligibleSessionProspect(person,activity.blocked))continue;
     const key=prospectMarketKey(person);
     let rows=byStreet.get(key);
     if(!rows){rows=[];byStreet.set(key,rows)}
@@ -4240,7 +4265,7 @@ function parseMarketMoney(value=''){
   const raw=cleanMarketLine(value).replace(/,/g,'').replace(/^\$\s*/,'').trim(),match=raw.match(/(-?\d+(?:\.\d+)?)\s*([kKmM])?/);if(!match)return 0;
   const base=Number(match[1]);if(!Number.isFinite(base))return 0;const multiplier=(match[2]||'').toLowerCase()==='m'?1000000:(match[2]||'').toLowerCase()==='k'?1000:1;return Math.round(base*multiplier);
 }
-function formatMarketMoney(value){const amount=Math.round(Number(value)||0);if(!amount)return'';return amount>=1000000?`$${(amount/1000000).toFixed(amount%1000000?3:0).replace(/0+$/,'').replace(/\.$/,'')}M`:amount>=1000?`$${Math.round(amount/1000)}k`:`$${amount.toLocaleString('en-AU')}`}
+function formatMarketMoney(value){const amount=Math.round(Number(value)||0);if(!amount)return'';return amount>=1000000?`$${(amount/1000000).toFixed(3).replace(/0+$/,'').replace(/\.$/,'')}M`:amount>=1000?`$${Math.round(amount/1000)}k`:`$${amount.toLocaleString('en-AU')}`}
 function sellerEstimateComparableEligible(p={},event={},similarity=sellerMarketSimilarity(p,event)){
   const config=similarity?.config||sellerEventPropertyConfiguration(event),propertyType=cleanText(p.sellerPropertyType,40),bedrooms=Number(p.sellerBedrooms)||0;
   if(!propertyType||!bedrooms||config.propertyType!==propertyType||Number(config.bedrooms)!==bedrooms)return false;
@@ -4261,9 +4286,14 @@ function sellerMarketPulseEstimate(p={},soldSource=null){
 }
 function sellerEstimateMarkup(p={}){if(!sellerPropertyConfigured(p))return'';const estimate=sellerMarketPulseEstimate(p);if(estimate?.evidence&&estimate.kind==='comparable')return`<section class="seller-estimate"><div><span>MARKETPULSE SOLD EVIDENCE</span><strong>${escapeHtml(formatMarketMoney(estimate.price))}</strong></div><em>Closest sale</em><small>${escapeHtml(estimate.address||estimate.suburb)}${estimate.configuration?` · ${escapeHtml(estimate.configuration)}`:''} · last 12 months</small><p>One matching sale is not enough to calculate a property estimate.</p></section>`;if(!estimate?.available)return`<section class="seller-estimate seller-estimate-empty"><span>MARKETPULSE ESTIMATE</span><strong>Estimate building</strong><small>${escapeHtml(estimate?.reason||'More sold evidence is required.')}</small></section>`;const provisional=estimate.kind==='provisional';return`<section class="seller-estimate"><div><span>${provisional?'MARKETPULSE PROVISIONAL RANGE':'MARKETPULSE ESTIMATE'}</span><strong>${escapeHtml(formatMarketMoney(estimate.low))}–${escapeHtml(formatMarketMoney(estimate.high))}</strong></div><em class="confidence-${estimate.confidence.toLowerCase()}">${escapeHtml(estimate.confidence)} confidence</em><small>${estimate.count} same-bedroom comparable sold results · ${escapeHtml(estimate.suburb)} · last 12 months</small><p>${provisional?'Early indication only. More matching sales are required for an estimate.':'Approximate only, based solely on the closest MarketPulse sold configurations.'}</p></section>`}
 function parseMarketPriceLine(line='',eventType=''){
-  const clean=cleanMarketLine(line),main=(clean.match(/(?:Guide\s*:\s*)?(\$\s*[\d,.]+\s*[kKmM]?)/i)||[])[1]||'',movement=clean.match(/\(([+-])\s*\$?\s*([\d,.]+\s*[kKmM]?)\s*\/\s*([+-]?\d+(?:\.\d+)?)%\)/i),price=main?main.replace(/\s+/g,'').replace(/^\$(?=\d)/,'$'):'',isGuide=/\bguide\b/i.test(clean)||String(eventType).toLowerCase()==='price update';
+  const clean=cleanMarketLine(line),movement=clean.match(/\(([+-])\s*\$?\s*([\d,.]+\s*[km]?)\s*\/\s*([+-]?\d+(?:\.\d+)?)%\)/i),pair=clean.slice(0,movement?.index??clean.length).match(/(\$\s*[\d,.]+\s*[km]?)(?:\s*(?:[-–—]|\bto\b)\s*(\$\s*[\d,.]+\s*[km]?))?/i),price=pair?[pair[1],pair[2]].filter(Boolean).map(value=>value.replace(/\s+/g,'')).join(' to '):'',isGuide=/\bguide\b/i.test(clean)||String(eventType).toLowerCase()==='price update';
   let priceMovementAmount='',priceMovementPercent='',priceMovementDirection='',priorPrice='';
-  if(movement){const sign=movement[1],amountValue=parseMarketMoney(movement[2]),percent=Math.abs(Number(movement[3])||0);priceMovementAmount=formatMarketMoney(amountValue);priceMovementPercent=percent?`${percent}%`:'';priceMovementDirection=sign==='+'?'above':'below';const current=parseMarketMoney(price),prior=sign==='+'?current-amountValue:current+amountValue;priorPrice=formatMarketMoney(prior)}
+  if(movement&&pair&&!pair[2]){
+    const sign=movement[1],amountValue=parseMarketMoney(movement[2]),reportedPercent=Number(movement[3]),current=parseMarketMoney(price),prior=sign==='+'?current-amountValue:current+amountValue;
+    if(current>0&&amountValue>0&&prior>0&&(!/^[-+]/.test(movement[3])||reportedPercent===0||Math.sign(reportedPercent)===(sign==='+'?1:-1))){
+      priceMovementAmount=formatMarketMoney(amountValue);priceMovementPercent=reportedPercent?`${Math.abs(reportedPercent)}%`:'';priceMovementDirection=sign==='+'?'above':'below';priorPrice=formatMarketMoney(prior);
+    }
+  }
   return{price:isGuide?'':price,guide:isGuide?price:'',priceMovementAmount,priceMovementPercent,priceMovementDirection,priorPrice};
 }
 function parseMarketAuctionDetails(lines=[],receivedDate=todayKey()){
@@ -4415,27 +4445,37 @@ function marketSessionProgress(event,matches=marketMatches(event),history=prospe
   return{total:matches.length,remaining:complete?0:Math.max(0,matches.length-workedIds.size),called:Math.min(calledIds.size,matches.length),sms:Math.min(smsIds.size,matches.length),skipped:Math.min(skippedIds.size,matches.length),connects:connectedIds.size,followUps:followUpIds.size,active,complete,workedIds};
 }
 function marketMovementLabel(event){if(!event?.priceMovementDirection)return'';const eventType=normalisePlace(event.eventType),amount=event.priceMovementAmount?`${event.priceMovementAmount} `:'',percent=event.priceMovementPercent?` · ${event.priceMovementPercent} ${event.priceMovementDirection}`:'';if(myMarketEventKind(event)==='price')return `${event.priceMovementDirection==='above'?'increased':'reduced'}${amount?' by '+amount.trim():''} from prior guide${percent}`;if(eventType==='sold')return `sold ${amount}${event.priceMovementDirection} asking${percent}`;return `${amount}${event.priceMovementDirection} prior price${percent}`}
-function marketCollectionRowBody({status,address,configuration,price,signals='',footer='',date='',details=''}){
- return `<span class="market-collection-row-copy"><span class="market-collection-row-status">${escapeHtml(String(status).toLowerCase().replace(/^./,c=>c.toUpperCase()))}${signals}</span><strong class="market-collection-row-address">${escapeHtml(address)}</strong><span class="market-collection-row-config">${escapeHtml(configuration)}</span>${price?`<span class="market-collection-row-price">${escapeHtml(price)}</span>`:''}${footer||date?`<span class="market-collection-row-footer"><span>${escapeHtml(footer)}</span><small>${escapeHtml(date)}</small></span>`:''}</span>${details}`;
+function marketCollectionPricePair(comparison,previousCompact,currentCompact){
+  const {previousLabel,previous,currentLabel,current}=comparison;
+  return `<dl class="market-collection-price-pair" aria-label="Reported price comparison"><div><dt>${escapeHtml(previousLabel)}</dt><dd>${marketSessionPriceValue(previous,previousCompact)}</dd></div><div><dt>${escapeHtml(currentLabel)}</dt><dd>${marketSessionPriceValue(current,currentCompact)}</dd></div></dl>`;
+}
+function marketCollectionRowBody({status,address,configuration,price,pricePair='',signals='',footer='',date='',details=''}){
+ const copyTag=pricePair?'div':'span';
+ return `<${copyTag} class="market-collection-row-copy"><span class="market-collection-row-status">${escapeHtml(String(status).toLowerCase().replace(/^./,c=>c.toUpperCase()))}${signals}</span><strong class="market-collection-row-address">${escapeHtml(address)}</strong><span class="market-collection-row-config">${escapeHtml(configuration)}</span>${pricePair||(price?`<span class="market-collection-row-price">${escapeHtml(price)}</span>`:'')}${footer||date?`<span class="market-collection-row-footer"><span>${escapeHtml(footer)}</span><small>${escapeHtml(date)}</small></span>`:''}</${copyTag}>${details}`;
 }
 function marketCollectionReviewRow(row,{hotspot=null}={}){
- const data=marketBriefingRowData(row),event=data.event,id=escapeHtml(event.id),{price,configuration}=data,secondary=[data.kind==='sold'&&event.guide?`Reported guide ${event.guide}`:'',marketMovementLabel(event),event.priorPrice?`Prior price ${event.priorPrice}`:'',marketAuctionLabel(event),event.daysOnMarket,event.agency?`Agency ${event.agency}`:'',event.agents?.length?`Agents ${event.agents.join(', ')}`:''].filter(Boolean),requestLabel=data.requestedFollowUps?`${data.requestedFollowUps} requested follow-up${data.requestedFollowUps===1?'':'s'}`:'';
- let footer=[data.opportunity,requestLabel].filter(Boolean).join(' · '),actions='',sessionDetail='';
+ const data=marketBriefingRowData(row),event=data.event,id=escapeHtml(event.id),{price,configuration}=data,comparison=marketSessionPriceComparison(event);
+ const previousCompact=comparison?compactMarketSessionRange(comparison.previous):'',currentCompact=comparison?compactMarketSessionRange(comparison.current):'';
+ const pricePair=comparison?marketCollectionPricePair(comparison,previousCompact,currentCompact):'';
+ const exactRanges=previousCompact||currentCompact?`<p class="market-collection-full-prices">${escapeHtml(comparison.previousLabel)}: ${escapeHtml(comparison.previous)} · ${escapeHtml(comparison.currentLabel)}: ${escapeHtml(comparison.current)}</p>`:'';
+ const secondary=[data.kind==='sold'&&event.guide?`Reported guide ${event.guide}`:'',comparison?.movement||(!comparison&&marketMovementLabel(event)),event.priorPrice?`Prior price ${event.priorPrice}`:'',marketAuctionLabel(event),event.daysOnMarket,event.agency?`Agency ${event.agency}`:'',event.agents?.length?`Agents ${event.agents.join(', ')}`:''].filter(Boolean),requestLabel=data.requestedFollowUps?`${data.requestedFollowUps} requested follow-up${data.requestedFollowUps===1?'':'s'}`:'';
+ const matched=row.matches?.length||0;
+ let footer=[matched?`${matched} matched contact${matched===1?'':'s'}`:'No matched contacts',requestLabel].filter(Boolean).join(' · '),actions='',sessionDetail='';
  if(hotspot){
    const {progress,priority,bulkSmsReady}=hotspot,remaining=progress.remaining,hasMatches=progress.total>0;
    footer=progress.complete?'Session complete':[!hasMatches?'No matching contacts':remaining?`${remaining} client${remaining===1?'':'s'} ready · ${formatEstimatedTime(estimatedMinutes(remaining))}`:progress.active?'Session in progress':'No clients remaining',requestLabel].filter(Boolean).join(' · ');
    sessionDetail=progress.complete?[`${progress.called} call${progress.called===1?'':'s'}`,`${progress.sms} SMS`,progress.skipped?`${progress.skipped} skipped`:''].filter(Boolean).join(' · '):hasMatches?`${priority.label} session priority`:'';
    const sessionLabel=progress.active?'Resume session':'Start session';
    if(!progress.complete){
-     const outreach=hasMatches?`<button class="primary market-hotspot-start" type="button" data-start-market-session="${id}">${sessionLabel}</button><button class="text-btn market-hotspot-sms agnt-row-icon" type="button" data-market-bulk-sms="${id}" aria-label="Open Bulk SMS" title="Bulk SMS" ${bulkSmsReady?'':'disabled'}>${bulkSmsMessageIconMarkup()}</button>`:'';
+     const outreach=hasMatches?`<button class="primary market-hotspot-start" type="button" data-start-market-session="${id}">${sessionLabel}</button><button class="text-btn market-hotspot-sms agnt-row-icon" type="button" data-market-bulk-sms="${id}" aria-label="Open Bulk SMS" title="Bulk SMS" ${bulkSmsReady?'':'disabled'}>${buyerMatchActionIcon('sms')}</button>`:'';
      actions=`<div class="market-hotspot-actions agnt-hotspot-queue-actions" role="group" aria-label="Session actions for ${escapeHtml(data.address)}">${outreach}<button class="text-btn market-hotspot-skip" type="button" data-skip-market-session="${id}" aria-label="Skip and complete Market Updates session for ${escapeHtml(data.address)}">Skip</button></div>`;
    }
  }
- const details=secondary.length||hotspot?`<details class="market-collection-row-details"><summary>Report details</summary>${secondary.length?`<p>${secondary.map(escapeHtml).join(' · ')}</p>`:''}${hotspot?`${sessionDetail?`<p>${escapeHtml(sessionDetail)}</p>`:''}<button class="text-btn market-hotspot-remove" type="button" data-remove-market-event="${id}" aria-label="Remove ${escapeHtml(data.address)} from Hotspotting">Remove from queue</button>`:''}</details>`:'';
- return `<article class="market-collection-row${hotspot?' market-hotspot-row':''}" ${hotspot?'data-market-event-id':'data-briefing-event-id'}="${id}">${marketCollectionRowBody({status:data.label,address:data.address,configuration,price,footer,date:data.timing,details:actions+details})}</article>`;
+ const details=secondary.length||hotspot||exactRanges?`<details class="market-collection-row-details${!secondary.length&&!hotspot?' market-collection-compact-only':''}"><summary>Report details</summary>${exactRanges}${secondary.length?`<p>${secondary.map(escapeHtml).join(' · ')}</p>`:''}${hotspot?`${sessionDetail?`<p>${escapeHtml(sessionDetail)}</p>`:''}<button class="text-btn market-hotspot-remove" type="button" data-remove-market-event="${id}" aria-label="Remove ${escapeHtml(data.address)} from Hotspotting">Remove from queue</button>`:''}</details>`:'';
+ return `<article class="market-collection-row market-report-row${hotspot?' market-hotspot-row':''}" ${hotspot?'data-market-event-id':'data-briefing-event-id'}="${id}">${marketCollectionRowBody({status:data.label,address:data.address,configuration,price,pricePair,footer,date:data.timing,details:actions+details})}</article>`;
 }
-function renderMarketPulseReview(activity,match){
-  const list=$('#marketReviewList');if(!list)return;const model=dailyBriefingMarketModel(activity,match),all=marketBriefingRows(model),filters={listed:row=>row.bucket==='listed',sold:row=>row.bucket==='sold',price:row=>row.bucket==='price',other:row=>row.bucket==='other'},rows=marketReviewFilter==='all'?all:all.filter(filters[marketReviewFilter]||(()=>true)),date=$('#marketReviewDate'),status=$('#marketReviewStatus'),summary=$('#marketReviewOpportunitySummary'),counts=$('#marketReviewCounts');
+function renderMarketPulseReview(){
+  const list=$('#marketReviewList');if(!list)return;const model=dailyBriefingMarketModel(),all=marketBriefingRows(model),filters={listed:row=>row.bucket==='listed',sold:row=>row.bucket==='sold',price:row=>row.bucket==='price',other:row=>row.bucket==='other'},rows=marketReviewFilter==='all'?all:all.filter(filters[marketReviewFilter]||(()=>true)),date=$('#marketReviewDate'),status=$('#marketReviewStatus'),summary=$('#marketReviewOpportunitySummary'),counts=$('#marketReviewCounts');
   if(date)date.textContent=model.events.length?`${model.fresh?'Today':dailyBriefingDateLabel(model.activeDate)} · ${model.suburbCount} suburb${model.suburbCount===1?'':'s'}`:'Daily property intelligence';
   if(status){status.textContent=model.statusLabel;status.dataset.state=model.statusState}
   if(summary)summary.textContent=model.debrief;
@@ -4465,11 +4505,11 @@ let renderedHotSpottingDay='';
 function renderMarketPulse(){
   if(!$('#prospectingView')?.classList.contains('active')||prospectSection!=='market')return;
   if(marketPageMode==='hub'){renderMyMarketHub();return}
-  // Keep this index inside one synchronous render: later edits always get fresh matches.
-  const activity=marketInteractionIndex();
   renderedHotSpottingDay=sydneyDateKey();
+  if(marketPageMode==='marketpulse'){renderMarketPulseReview();return}
+  // Only build the visible list. Keep hidden markup intact for disclosure state.
+  const activity=marketInteractionIndex();
   const events=hotSpottingQueueEvents(marketPulseEvents,renderedHotSpottingDay),match=events.length?marketMatcher(activity):null;
-  renderMarketPulseReview(activity,match);
   const list=$('#marketPulseList');if(!list)return;
   const matchesByEvent=new Map(events.map(event=>[event,match(event)]));
   events.sort((a,b)=>{const ap=hotSpottingPriority(a,matchesByEvent.get(a).length),bp=hotSpottingPriority(b,matchesByEvent.get(b).length);return bp.score-ap.score||b.createdAt-a.createdAt});
@@ -4697,10 +4737,8 @@ function buyerSellerOpportunityFor(buyer={},match={}){
   return{state,stateLabel:state==='confirmed'?'Confirmed buyer + seller':'Potential buyer + seller',evidence,currentHome,matchedProperty,conversationAngle:buyerSellerConversationAngle({buyer,match,currentHome,linkedSeller}),linkedSellerId:linkedSeller?.id||''}
 }
 function allOpenBuyerPropertyMatches(){return activeBuyerProspects().flatMap(buyer=>buyerOpenPropertyMatches(buyer).map(match=>({buyer,match}))).sort((a,b)=>b.match.receivedDate.localeCompare(a.match.receivedDate)||compareLocalText(a.buyer.name,b.buyer.name))}
-function buyerContactedOnDate(buyerId,date=todayKey()){
-  return prospectInteractions.some(item=>item.prospectId===buyerId&&item.date===date&&(
-    item.type==='Call'||item.type==='SMS'||(item.type==='Buyer match'&&Boolean(item.buyerMatchId)&&REACH_BUYER_MATCH_OUTCOMES.has(item.outcome))
-  ));
+function buyerReachInteraction(item){
+  return item.type==='Call'||item.type==='SMS'||(item.type==='Buyer match'&&Boolean(item.buyerMatchId)&&REACH_BUYER_MATCH_OUTCOMES.has(item.outcome));
 }
 function buyerMatchContactEnvelopes(viewDate=todayKey(),{includeContacted=false}={}){
   const worked=new Map();
@@ -4865,7 +4903,7 @@ function buyerCardLocationText(p){return buyerPrioritySuburbText(p)||'Suburbs no
 function buyerTagsForCard(p){return[p.buyerPropertyType,...(p.buyerFeatures||[])].filter(Boolean)}
 function buyerFilterCount(){const f=buyerFilterState;return Number(f.budgetMin>0)+Number(Boolean(f.suburb))+Number(f.bedrooms>0)+Number(f.bathrooms>0)+Number(f.cars>0)+Number(Boolean(f.propertyType))+Number(Boolean(f.stage))+Number(Boolean(f.temperature))+Number(Boolean(f.position))+Number(Boolean(f.followUp))+(f.features?.size||0)}
 function buyerMatchesFilters(p){const f=buyerFilterState;if(f.budgetMin>0){const buyerMax=buyerMaximumBudget(p);if(!buyerMax||buyerMax<f.budgetMin)return false}const suburb=cleanText(f.suburb,120).toLowerCase();if(suburb){const terms=suburb.split(/[,;|]/).map(x=>x.trim()).filter(Boolean);if(!terms.some(term=>(p.buyerSuburbs||[]).some(value=>value.toLowerCase().includes(term))))return false}if(f.bedrooms&&Number(p.buyerBedrooms||0)<f.bedrooms)return false;if(f.bathrooms&&Number(p.buyerBathrooms||0)<f.bathrooms)return false;if(f.cars&&Number(p.buyerCars||0)<f.cars)return false;if(f.propertyType&&p.buyerPropertyType!==f.propertyType)return false;if(f.stage&&p.buyerStage!==f.stage)return false;if(f.temperature&&p.temperature!==f.temperature)return false;if(f.position&&!buyerPositionTags(p).includes(f.position))return false;if(f.followUp==='overdue'&&!(p.nextFollowUp&&p.nextFollowUp<todayKey()))return false;if(f.followUp==='today'&&p.nextFollowUp!==todayKey())return false;if(f.followUp==='scheduled'&&!(p.nextFollowUp&&p.nextFollowUp>todayKey()))return false;if(f.followUp==='none'&&p.nextFollowUp)return false;if(f.features?.size&&![...f.features].every(feature=>(p.buyerFeatures||[]).includes(feature)))return false;if(buyerQuickFilter==='Hot'&&p.temperature!=='Hot')return false;if(buyerQuickFilter==='Warm'&&p.temperature!=='Warm')return false;return true}
-function filteredBuyers(){const q=cleanText($('#prospectSearch')?.value||'',120).toLowerCase(),source=buyerBrowseMode==='archived'?archivedBuyerProspects():activeBuyerProspects();return source.filter(p=>(!q||[p.name,p.phone,p.email,p.address,p.buyerStage,p.temperature,p.buyerPropertyType,...buyerPositionTags(p),buyerBudgetText(p.buyerBudgetMin,p.buyerBudgetMax),...(p.buyerSuburbs||[]),...(p.buyerFeatures||[])].join(' ').toLowerCase().includes(q))&&buyerMatchesFilters(p)).sort((a,b)=>compareLocalText(a.name,b.name)||(Number(b.updatedAt)||0)-(Number(a.updatedAt)||0))}
+function filteredBuyers(source=buyerBrowseMode==='archived'?archivedBuyerProspects():activeBuyerProspects()){const q=cleanText($('#prospectSearch')?.value||'',120).toLowerCase();return source.filter(p=>(!q||[p.name,p.phone,p.email,p.address,p.buyerStage,p.temperature,p.buyerPropertyType,...buyerPositionTags(p),buyerBudgetText(p.buyerBudgetMin,p.buyerBudgetMax),...(p.buyerSuburbs||[]),...(p.buyerFeatures||[])].join(' ').toLowerCase().includes(q))&&buyerMatchesFilters(p)).sort((a,b)=>compareLocalText(a.name,b.name)||(Number(b.updatedAt)||0)-(Number(a.updatedAt)||0))}
 function buyerPositionTags(p={}){const tags=(Array.isArray(p.buyerPositionTags)?p.buyerPositionTags:[]).filter(tag=>BUYER_POSITION_TAGS.includes(tag));if(p.buyerSeller&&!tags.includes('Buyer Seller'))tags.unshift('Buyer Seller');return[...new Set(tags)]}
 function buyerPositionTagsMarkup(p={},compact=false){const tags=buyerPositionTags(p),visible=compact?tags.slice(0,1):tags,extra=compact?Math.max(0,tags.length-visible.length):0;return visible.map(tag=>`<em class="buyer-position-tag">${escapeHtml(tag)}</em>`).join('')+(extra?`<em class="buyer-position-tag buyer-position-more">+${extra}</em>`:'')}
 function buyerPositionEditorMarkup(selected=[]){const set=new Set(selected);return BUYER_POSITION_TAGS.map(tag=>`<button type="button" class="${set.has(tag)?'active':''}" data-buyer-position-tag="${escapeHtml(tag)}" aria-pressed="${set.has(tag)}">${escapeHtml(tag)}</button>`).join('')}
@@ -4891,7 +4929,7 @@ function buyerCard(p){
   const phone=primaryProspectPhone(p),sms=phone?`sms:${phone.replace(/[^+\d]/g,'')}`:'#',criteria=buyerCardCriteriaText(p),location=buyerCardLocationText(p),next=buyerNextAction(p),archived=prospectBuyerArchived(p),matches=archived?[]:buyerOpenPropertyMatches(p),matchAlert=matches.length?`<span class="buyer-match-alert"><b>${matches.length}</b>${matches.length===1?'property match':'property matches'}</span>`:'',timeAlert=matches.length?buyerMatchTimeAlert(p,matches[0]):null,timeAlertMarkup=buyerMatchTimeAlertMarkup(timeAlert,'buyer-card-time-alert'),sellerOpportunity=matches.length?buyerSellerOpportunityFor(p,matches[0]):null,sellerAlert=sellerOpportunity?`<span class="buyer-seller-opportunity-alert ${escapeHtml(sellerOpportunity.state)}"><b>↗</b><span>Buyer + seller<small>${escapeHtml(sellerOpportunity.state==='confirmed'?'Confirmed move':'Conversation angle')}</small></span></span>`:'';
   return`<article class="buyer-card people-record${archived?' buyer-card-archived':''}${matches.length?' has-buyer-matches':''}${timeAlert?' has-buyer-time-alert':''}${sellerOpportunity?' has-buyer-seller-opportunity':''}"><button type="button" data-open-buyer="${p.id}" class="buyer-row-profile people-record-row">${peopleRecordTiming(p)}<span class="people-record-copy"><span class="people-record-labels">${archived?'<span class="people-record-role">Archived</span>':peopleRecordTemperature(p)}${buyerPositionTags(p).length?`<span class="buyer-position-summary">${buyerPositionTagsMarkup(p,true)}</span>`:''}</span><strong>${escapeHtml(p.name)}</strong><small>${escapeHtml(criteria)}</small><small>${escapeHtml(location)}</small>${matchAlert}${timeAlertMarkup}${sellerAlert}</span><b class="people-record-disclosure" aria-hidden="true">›</b></button>${archived?`<div class="buyer-card-actions buyer-card-restore"><button type="button" data-restore-buyer="${p.id}">Restore buyer</button></div>`:`<div class="buyer-card-actions"><button class="agnt-row-icon" type="button" data-call-buyer="${p.id}" ${phone?'':'disabled'} aria-label="Call ${escapeHtml(p.name)}" title="Call">${buyerMatchActionIcon('call')}</button>${phone?`<a href="${sms}" class="agnt-row-icon" aria-label="SMS ${escapeHtml(p.name)}" title="SMS">${buyerMatchActionIcon('sms')}</a>`:`<button class="agnt-row-icon" type="button" disabled aria-label="SMS unavailable">${buyerMatchActionIcon('sms')}</button>`}<button type="button" data-buyer-followup="${p.id}" aria-label="Add follow-up for ${escapeHtml(p.name)}">Follow up</button></div>`}</article>`
 }
-function renderBuyerProfiles(){const host=$('#buyerProfileList');if(!host)return;const list=filteredBuyers(),source=buyerBrowseMode==='archived'?archivedBuyerProspects():activeBuyerProspects(),total=source.length,count=buyerFilterCount(),hasAnyFilter=count>0||buyerQuickFilter!=='All'||Boolean(cleanText($('#prospectSearch')?.value||'',120)),toggle=$('#toggleArchivedBuyers');$('#prospectorBuyersPanel .buyer-work-summary')?.classList.toggle('hidden',!list.length||buyerBrowseMode==='archived');setRenderedText('#buyerSummaryTotal',String(list.length));[['buyerSummaryHot',list.filter(p=>p.temperature==='Hot').length],['buyerSummaryDue',list.filter(p=>validDateKey(p.nextFollowUp)&&p.nextFollowUp<=todayKey()).length],['buyerSummaryUnset',list.filter(p=>!validDateKey(p.nextFollowUp)).length]].forEach(([id,value])=>setRenderedText('#'+id,String(value)));$('#buyerListMeta').textContent=buyerBrowseMode==='archived'?(hasAnyFilter?`${list.length} of ${total} archived buyer${total===1?'':'s'}`:`${total} archived buyer${total===1?'':'s'} · A–Z`):(hasAnyFilter?`${list.length} of ${total} buyer${total===1?'':'s'}`:`${total} buyer${total===1?'':'s'} · A–Z`);if(toggle){toggle.textContent=buyerBrowseMode==='archived'?'Back to buyers':`Archived${archivedBuyerProspects().length?` · ${archivedBuyerProspects().length}`:''}`;toggle.setAttribute('aria-pressed',String(buyerBrowseMode==='archived'))}$('#buyerFilterCount').textContent=count;$('#buyerFilterCount').classList.toggle('active',count>0);$('#toggleBuyerFilters')?.classList.toggle('active',count>0);$('#clearBuyerFilters').classList.toggle('hidden',!hasAnyFilter);$$('[data-buyer-quick-filter]').forEach(button=>{const active=button.dataset.buyerQuickFilter===buyerQuickFilter;button.classList.toggle('active',active);button.setAttribute('aria-pressed',String(active))});if(list.length){setRenderedMarkup(host,list.map(buyerCard).join(''));return}if(buyerBrowseMode==='archived'){setRenderedMarkup(host,hasAnyFilter&&total?'<div class="prospect-empty buyer-empty-state"><strong>No matching archived buyers</strong><small>Adjust the search or filters to widen the result.</small></div>' :'<div class="prospect-empty buyer-empty-state"><strong>No archived buyers</strong><small>Buyers you archive will remain here with their history intact.</small></div>');return}if(hasAnyFilter){setRenderedMarkup(host,'<div class="prospect-empty buyer-empty-state"><strong>No matching buyers</strong><small>Adjust the search or filters to widen the result.</small></div>');return}setRenderedMarkup(host,'<div class="prospect-empty buyer-empty-state"><strong>No buyers yet</strong><small>Add a buyer to start building their brief and next action.</small><button class="secondary" type="button" data-add-buyer-empty>Add buyer</button></div>')}
+function renderBuyerProfiles(){const host=$('#buyerProfileList');if(!host)return;const source=buyerBrowseMode==='archived'?archivedBuyerProspects():activeBuyerProspects(),list=filteredBuyers(source),total=source.length,count=buyerFilterCount(),hasAnyFilter=count>0||buyerQuickFilter!=='All'||Boolean(cleanText($('#prospectSearch')?.value||'',120)),toggle=$('#toggleArchivedBuyers');$('#prospectorBuyersPanel .buyer-work-summary')?.classList.toggle('hidden',!list.length||buyerBrowseMode==='archived');setRenderedText('#buyerSummaryTotal',String(list.length));[['buyerSummaryHot',list.filter(p=>p.temperature==='Hot').length],['buyerSummaryDue',list.filter(p=>validDateKey(p.nextFollowUp)&&p.nextFollowUp<=todayKey()).length],['buyerSummaryUnset',list.filter(p=>!validDateKey(p.nextFollowUp)).length]].forEach(([id,value])=>setRenderedText('#'+id,String(value)));$('#buyerListMeta').textContent=buyerBrowseMode==='archived'?(hasAnyFilter?`${list.length} of ${total} archived buyer${total===1?'':'s'}`:`${total} archived buyer${total===1?'':'s'} · A–Z`):(hasAnyFilter?`${list.length} of ${total} buyer${total===1?'':'s'}`:`${total} buyer${total===1?'':'s'} · A–Z`);if(toggle){const archivedCount=buyerBrowseMode==='archived'?total:archivedBuyerProspects().length;toggle.textContent=buyerBrowseMode==='archived'?'Back to buyers':`Archived${archivedCount?` · ${archivedCount}`:''}`;toggle.setAttribute('aria-pressed',String(buyerBrowseMode==='archived'))}$('#buyerFilterCount').textContent=count;$('#buyerFilterCount').classList.toggle('active',count>0);$('#toggleBuyerFilters')?.classList.toggle('active',count>0);$('#clearBuyerFilters').classList.toggle('hidden',!hasAnyFilter);$$('[data-buyer-quick-filter]').forEach(button=>{const active=button.dataset.buyerQuickFilter===buyerQuickFilter;button.classList.toggle('active',active);button.setAttribute('aria-pressed',String(active))});if(list.length){setRenderedMarkup(host,list.map(buyerCard).join(''));return}if(buyerBrowseMode==='archived'){setRenderedMarkup(host,hasAnyFilter&&total?'<div class="prospect-empty buyer-empty-state"><strong>No matching archived buyers</strong><small>Adjust the search or filters to widen the result.</small></div>' :'<div class="prospect-empty buyer-empty-state"><strong>No archived buyers</strong><small>Buyers you archive will remain here with their history intact.</small></div>');return}if(hasAnyFilter){setRenderedMarkup(host,'<div class="prospect-empty buyer-empty-state"><strong>No matching buyers</strong><small>Adjust the search or filters to widen the result.</small></div>');return}setRenderedMarkup(host,'<div class="prospect-empty buyer-empty-state"><strong>No buyers yet</strong><small>Add a buyer to start building their brief and next action.</small><button class="secondary" type="button" data-add-buyer-empty>Add buyer</button></div>')}
 function ensureBuyerSuburbDatalist(){const host=$('#buyerSydneySuburbs');if(host&&!host.dataset.ready){host.innerHTML=SYDNEY_SUBURBS.map(suburb=>`<option value="${escapeHtml(suburb)}"></option>`).join('');host.dataset.ready='1'}}
 function syncBuyerFilterControls(){ensureBuyerSuburbDatalist();const f=buyerFilterState;if($('#buyerFilterSuburb'))$('#buyerFilterSuburb').value=f.suburb;if($('#buyerFilterBudgetMin'))$('#buyerFilterBudgetMin').value=String(f.budgetMin);if($('#buyerFilterBudgetMinLabel'))$('#buyerFilterBudgetMinLabel').textContent=buyerRangeLabel(f.budgetMin);[['buyerFilterBedrooms','bedrooms'],['buyerFilterBathrooms','bathrooms'],['buyerFilterCars','cars'],['buyerFilterPropertyType','propertyType'],['buyerFilterStage','stage'],['buyerFilterTemperature','temperature'],['buyerFilterPosition','position'],['buyerFilterFollowUp','followUp']].forEach(([id,key])=>{if($('#'+id))$('#'+id).value=String(f[key]??'')});$$('[data-buyer-filter-feature]').forEach(button=>{const active=f.features.has(button.dataset.buyerFilterFeature);button.classList.toggle('active',active);button.setAttribute('aria-pressed',String(active))})}
 function clearBuyerFilters(){buyerFilterState=defaultBuyerFilters();buyerQuickFilter='All';const search=$('#prospectSearch');if(search&&prospectSection==='buyers')search.value='';syncBuyerFilterControls();renderBuyerProfiles();updateTopbar()}
@@ -5121,7 +5159,7 @@ function setMarketPageMode(mode='hub',{refreshHeader=true}={}){
 }
 function syncMarketPulseBackButton(){const place=workflowEntries.market,back=$('#backFromMarketPulseData');if(place&&back){back.textContent=place.view==='scheduleView'?'‹ Back to Day Plan':place.view==='todayView'?'‹ Back to Today':place.section==='today'?'‹ Back to Hotspotting':place.marketMode==='hotspotting'?'‹ Back to Market Updates':'‹ Back to Market';return}if(back)back.textContent=marketPulseReturnTarget==='home'?'‹ Back to Today':marketPulseReturnTarget==='hub'?'‹ Back to Market':'‹ Back to Market Updates'}
 function openMarketPulseDataArea(returnTarget='hotspotting'){rememberWorkflowEntry('market');
-  marketPulseReturnTarget=['home','hub'].includes(returnTarget)?returnTarget:'hotspotting';marketPageMode='marketpulse';switchView('prospectingView');setProspectorSection('market');setMarketPageMode('marketpulse');syncMarketPulseBackButton();renderMarketPulse();requestAnimationFrame(()=>{const view=$('#prospectingView');if(view)view.scrollTop=0;window.scrollTo({top:0,behavior:'auto'})});
+  marketPulseReturnTarget=['home','hub'].includes(returnTarget)?returnTarget:'hotspotting';marketPageMode='marketpulse';setProspectorSection('market',{render:false});syncMarketPulseBackButton();switchView('prospectingView');requestAnimationFrame(()=>{const view=$('#prospectingView');if(view)view.scrollTop=0;window.scrollTo({top:0,behavior:'auto'})});
   queueDetailMotion('#marketPulseDataPanel:not(.hidden)','forward');
 }
 function openHotSpottingArea(){openWorkspaceRoute('hotspotting')}
@@ -5914,7 +5952,18 @@ async function applyProspectingOutcomeMetrics(outcome,interactionId,{awaitCloud=
 function hotSpotSmsFirstName(p){const name=cleanText(p?.name,120);if(!name)return'there';if(/\s(?:&|and)\s/i.test(name))return name;return name.split(/\s+/)[0]||'there'}
 function hotSpotSmsPricePhrase(c){const raw=cleanText(c?.price||c?.guide,120);if(!raw||/^(?:n\/?a|contact agent|undisclosed|price withheld)$/i.test(raw))return'';const value=raw.replace(/^price\s*[:\-]?\s*/i,'').trim();if(!value)return'';const type=cleanText(c?.eventType,60).toLowerCase();if(type==='sold'||type==='auction result')return` for ${value}`;if(type==='price update')return` to ${value}`;if(type==='just listed'||type==='under offer')return` at ${value}`;return''}
 function hotSpotSmsEventPhrase(c){const type=cleanText(c?.eventType,60).toLowerCase();if(type==='just listed')return'has just been listed for sale';if(type==='sold')return'has recently sold';if(type==='price update')return'has had its advertised price updated';if(type==='withdrawn')return'has been withdrawn from the market';if(type==='under offer')return'is now under offer';if(type==='auction result')return'has had an auction result recorded';return'has had a recent market update'}
-function hotSpotSmsMovementPhrase(c){if(!c?.priceMovementDirection)return'';const type=normalisePlace(c.eventType),amount=c.priceMovementAmount?`${c.priceMovementAmount} `:'',percent=c.priceMovementPercent?` (${c.priceMovementPercent} ${c.priceMovementDirection})`:'';if(type==='sold'||type==='auction result')return`, which was ${amount}${c.priceMovementDirection} the asking price${percent}`;if(type==='price update')return`, a ${amount}reduction${percent}`;return''}
+function hotSpotSmsMovementPhrase(c){
+  const direction=c?.priceMovementDirection,type=normalisePlace(c?.eventType);
+  if(direction!=='above'&&direction!=='below')return'';
+  if(type==='price update'){
+    const comparison=marketSessionPriceComparison(c);
+    if(!comparison?.movement)return'';
+    return `, ${direction==='above'?'up':'down'} from the previous ${c.guide?'guide':'price'}`;
+  }
+  const amount=c.priceMovementAmount?`${c.priceMovementAmount} `:'',percent=c.priceMovementPercent?` (${c.priceMovementPercent} ${direction})`:'';
+  if(type==='sold'||type==='auction result')return`, which was ${amount}${direction} the asking price${percent}`;
+  return'';
+}
 function hotSpotSmsAuctionPhrase(c){const label=marketAuctionLabel(c);return label?`. ${label}`:''}
 function hotSpotSmsAgentName(){const activeUid=currentUser?.uid||uid;let savedName='';try{if(activeUid)savedName=localStorage.getItem(storagePrefix(activeUid)+'agent-name')||''}catch(err){console.warn('Agent profile name could not be read for SMS',err)}const profileName=cleanText(savedName||agentName||currentUser?.displayName||'',120);if(profileName)return profileName;const emailName=cleanText(currentUser?.email?.split('@')[0]||'',120).replace(/[._-]+/g,' ').replace(/\b\w/g,char=>char.toUpperCase());return emailName||'Agent'}
 function hotSpotSmsMessage(p){const c=prospectSessionContext||{},property=[c.address,c.suburb].filter(Boolean).join(', '),name=hotSpotSmsAgentName();return smsParagraphs(`Hi ${hotSpotSmsFirstName(p)},`,`${name} from McGrath here. Just a quick heads up that ${property} ${hotSpotSmsEventPhrase(c)}${hotSpotSmsPricePhrase(c)}${hotSpotSmsMovementPhrase(c)}${hotSpotSmsAuctionPhrase(c)}.`,'If you have any questions or would like to know what this means for your property, please don’t hesitate to let me know.',`Thanks,\n${name} | McGrath`)}
@@ -5922,24 +5971,35 @@ function hotSpotSmsPendingKey(){return`agnt-hotspot-sms-pending-${uid||currentUs
 function saveHotSpotSmsPending(value){try{if(value)localStorage.setItem(hotSpotSmsPendingKey(),JSON.stringify(value));else localStorage.removeItem(hotSpotSmsPendingKey())}catch(err){console.warn('SMS confirmation state could not be saved',err)}}
 function loadHotSpotSmsPending(){try{return JSON.parse(localStorage.getItem(hotSpotSmsPendingKey())||'null')}catch{return null}}
 function smsHref(number,body){const clean=String(number||'').replace(/[^+\d]/g,'');return`sms:${clean}${/iPhone|iPad|iPod/i.test(navigator.userAgent)?'&':'?'}body=${encodeURIComponent(body)}`}
+function currentSessionOutreachProspect(id){
+  if(!prospectSessionActive)return null;
+  const person=prospectById(id),current=prospectById(prospectSessionIds[prospectSessionIndex]);
+  return person&&person.id===current?.id&&eligibleSessionProspect(person)?person:null;
+}
+function rejectSessionOutreach(){
+  closeHotSpotSmsDecision();
+  hotSpotSmsAfterOutcome=false;
+  showProspectingSession();
+  toast('Contact is no longer available for outreach');
+}
 function closeHotSpotSmsDecision(){document.querySelectorAll('.hotspot-sms-decision-overlay').forEach(node=>node.remove());if(!document.querySelector('.pipeline-refresh-overlay'))document.body.classList.remove('pipeline-refresh-open')}
 function advanceHotSpotSmsOutcome(){prospectSessionIndex++;saveProspectingSessionState();showProspectingSession()}
-function skipHotSpotSmsAfterOutcome(){closeHotSpotSmsDecision();advanceHotSpotSmsOutcome();toast('Next contact ready')}
+function skipHotSpotSmsAfterOutcome(id){if(!currentSessionOutreachProspect(id))return rejectSessionOutreach();closeHotSpotSmsDecision();advanceHotSpotSmsOutcome();toast('Next contact ready')}
 function sendHotSpotSmsAfterOutcome(prospectIdValue){
-  const p=prospectById(prospectIdValue),phone=primaryProspectPhone(p);if(!p||!phone){closeHotSpotSmsDecision();advanceHotSpotSmsOutcome();return toast('A mobile number is required')}
+  const p=currentSessionOutreachProspect(prospectIdValue);if(!p)return rejectSessionOutreach();const phone=primaryProspectPhone(p);
   const pending={prospectId:p.id,eventId:cleanText(prospectSessionContext?.eventId,160),message:hotSpotSmsMessage(p),afterOutcome:true,openedAt:Date.now()};
   saveHotSpotSmsPending(pending);closeHotSpotSmsDecision();showHotSpotSmsConfirmation(pending);window.location.href=smsHref(phone,pending.message)
 }
 function openHotSpotSmsDecision(prospectId){
-  const p=prospectById(prospectId);if(!p)return advanceHotSpotSmsOutcome();closeHotSpotSmsDecision();showProspectingSession();
+  const p=currentSessionOutreachProspect(prospectId);if(!p)return rejectSessionOutreach();closeHotSpotSmsDecision();showProspectingSession();
   const overlay=document.createElement('div');overlay.className='pipeline-refresh-overlay hotspot-sms-decision-overlay';overlay.setAttribute('data-motion-sheet','');overlay.setAttribute('aria-hidden','false');overlay.innerHTML=`<section class="pipeline-refresh-card" role="dialog" aria-modal="true" aria-labelledby="hotSpotSmsDecisionTitle"><span class="eyebrow">MARKET UPDATES FOLLOW-UP</span><h2 id="hotSpotSmsDecisionTitle">SMS ${escapeHtml(hotSpotSmsFirstName(p))}?</h2><p>Send the contextual MarketPulse message, or skip and continue to the next contact.</p><div class="pipeline-refresh-actions"><button class="secondary" type="button" data-hotspot-sms-skip>Skip</button><button class="primary" type="button" data-hotspot-sms-send>Send SMS</button></div></section>`;
-  let decided=false;overlay.addEventListener('click',event=>{event.stopPropagation();if(decided)return;if(event.target.closest('[data-hotspot-sms-skip]')){decided=true;skipHotSpotSmsAfterOutcome();return}if(event.target.closest('[data-hotspot-sms-send]')){decided=true;sendHotSpotSmsAfterOutcome(p.id)}});
+  let decided=false;overlay.addEventListener('click',event=>{event.stopPropagation();if(decided)return;if(event.target.closest('[data-hotspot-sms-skip]')){decided=true;skipHotSpotSmsAfterOutcome(p.id);return}if(event.target.closest('[data-hotspot-sms-send]')){decided=true;sendHotSpotSmsAfterOutcome(p.id)}});
   document.body.classList.add('pipeline-refresh-open');document.body.append(overlay);requestAnimationFrame(()=>overlay.querySelector('[data-hotspot-sms-send]')?.focus())
 }
 function openHotSpotSmsComposer(prospectId,{afterOutcome=false}={}){
   hotSpotSmsAfterOutcome=Boolean(afterOutcome);
-  const p=prospectById(prospectId),phone=primaryProspectPhone(p);
-  if(!p||!phone)return toast('A mobile number is required');
+  const p=currentSessionOutreachProspect(prospectId);if(!p)return rejectSessionOutreach();
+  const phone=primaryProspectPhone(p);
   if(!prospectSessionContext?.eventId){window.location.href=smsHref(phone,'');return}
   const host=$('#prospectingSession'),name=escapeHtml(hotSpotSmsFirstName(p));
   host.innerHTML=`<section class="agnt-session hotspot-session hotspot-sms-preview" aria-label="SMS preview"><header class="hotspot-session-head"><button type="button" data-cancel-sms>‹ Back</button><span>SMS Preview</span></header>${prospectSessionContextStrip()}<div><span class="agnt-session-meta">Message ${name}</span><h2>Review SMS</h2></div><textarea data-hotspot-sms-body aria-label="SMS message" rows="5">${escapeHtml(hotSpotSmsMessage(p))}</textarea><div class="agnt-session-primary"><button class="primary" type="button" data-open-hotspot-messages="${escapeHtml(p.id)}">Open Messages</button></div><div class="hotspot-session-footer"><button type="button" data-cancel-sms>Cancel</button></div></section>`;
@@ -5989,13 +6049,33 @@ function marketSessionPriceComparison(context){
   if(movement&&!sold&&!guide)movement=movement.replace('from prior guide','from previous price');
   return{previous,current,previousLabel:sold?'Prior asking price':guide?'Previous guide':'Previous price',currentLabel:sold?'Sold price':guide?'Current guide':'Current price',movement,direction};
 }
+function compactMarketSessionRange(value){
+  const bounds=value.split(/\s*(?:[-–—]|\bto\b)\s*/i);
+  if(bounds.length!==2)return'';
+  const short=bounds.map(bound=>{
+    if(/^\$[1-9]\d*(?:\.\d{1,3})?[kKmM]$/.test(bound))return bound;
+    if(!/^\$(?:[1-9]\d{3,8}|[1-9]\d{0,2}(?:,\d{3}){1,2})$/.test(bound))return'';
+    const dollars=bound.slice(1).replace(/,/g,''),million=dollars.length>=7,scale=million?6:3;
+    const fraction=dollars.slice(-scale).replace(/0+$/,'');
+    if(fraction.length>(million?3:1))return'';
+    return `$${dollars.slice(0,-scale)}${fraction?'.'+fraction:''}${million?'M':'k'}`;
+  });
+  const compact=short.every(Boolean)?short.join('–'):'';
+  return compact.length<value.length?compact:'';
+}
+function marketSessionPriceValue(value,compact){
+  const exact=escapeHtml(value);
+  return compact?`<span class="hotspot-market-price-exact">${exact}</span><span class="hotspot-market-price-compact" aria-hidden="true">${escapeHtml(compact)}</span>`:exact;
+}
 function prospectSessionContextStrip({comparePrices=false}={}){
   if(!prospectSessionContext)return'';
   const c=prospectSessionContext,comparison=comparePrices?marketSessionPriceComparison(c):null,primary=c.price||c.guide;
   const contextPrice=comparison?'':primary,movement=comparison?'':marketMovementLabel(c);
   const prior=!comparison&&c.priorPrice?`${c.guide?'Prior guide':'Asking'} ${c.priorPrice}`:'',auction=marketAuctionLabel(c),supporting=[prior,auction,c.daysOnMarket,c.agency,c.propertyDetails].filter(Boolean);
-  const priceMarkup=comparison?`<dl class="hotspot-market-prices" aria-label="Reported prices"><div><dt>${comparison.previousLabel}</dt><dd>${escapeHtml(comparison.previous)}</dd></div><div><dt>${comparison.currentLabel}</dt><dd>${escapeHtml(comparison.current)}</dd></div></dl>${comparison.movement?`<em class="hotspot-market-movement market-price-movement market-price-${escapeHtml(comparison.direction)}">${escapeHtml(comparison.movement)}</em>`:''}`:'';
-  return `<aside class="hotspot-market-context${comparison?' has-price-comparison':''}"><div class="hotspot-market-copy"><span class="agnt-session-meta">${comparison?escapeHtml(c.eventType):'Why you’re calling'}</span><strong>${escapeHtml([c.address,c.suburb].filter(Boolean).join(', '))}</strong>${comparison?'':`<small>${[c.eventType,contextPrice].filter(Boolean).map(escapeHtml).join(' · ')}</small>`}</div>${supporting.length||movement?`<details data-hotspot-disclosure="report"><summary>Report details</summary>${supporting.length?`<small>${supporting.map(escapeHtml).join(' · ')}</small>`:''}${movement?`<em class="market-price-movement market-price-${escapeHtml(c.priceMovementDirection)}">${escapeHtml(movement)}</em>`:''}</details>`:''}${priceMarkup}</aside>`;
+  const previousCompact=comparison?compactMarketSessionRange(comparison.previous):'',currentCompact=comparison?compactMarketSessionRange(comparison.current):'';
+  const exactRanges=comparison&&(previousCompact||currentCompact)?`<small class="hotspot-market-price-compact">${escapeHtml(comparison.previousLabel)}: ${escapeHtml(comparison.previous)} · ${escapeHtml(comparison.currentLabel)}: ${escapeHtml(comparison.current)}</small>`:'';
+  const priceMarkup=comparison?`<dl class="hotspot-market-prices" aria-label="Reported prices"><div><dt>${comparison.previousLabel}</dt><dd>${marketSessionPriceValue(comparison.previous,previousCompact)}</dd></div><div><dt>${comparison.currentLabel}</dt><dd>${marketSessionPriceValue(comparison.current,currentCompact)}</dd></div></dl>${comparison.movement?`<em class="hotspot-market-movement market-price-movement market-price-${escapeHtml(comparison.direction)}">${escapeHtml(comparison.movement)}</em>`:''}`:'';
+  return `<aside class="hotspot-market-context${comparison?' has-price-comparison':''}"><div class="hotspot-market-copy"><span class="agnt-session-meta">${comparison?escapeHtml(c.eventType):'Why you’re calling'}</span><strong>${escapeHtml([c.address,c.suburb].filter(Boolean).join(', '))}</strong>${comparison?'':`<small>${[c.eventType,contextPrice].filter(Boolean).map(escapeHtml).join(' · ')}</small>`}</div>${supporting.length||movement||exactRanges?`<details data-hotspot-disclosure="report"${!supporting.length&&!movement?' class="hotspot-market-compact-only"':''}><summary>Report details</summary>${supporting.length?`<small>${supporting.map(escapeHtml).join(' · ')}</small>`:''}${exactRanges}${movement?`<em class="market-price-movement market-price-${escapeHtml(c.priceMovementDirection)}">${escapeHtml(movement)}</em>`:''}</details>`:''}${priceMarkup}</aside>`;
 }
 function prospectSessionHeaderStatus(remaining){return `<div class="prospect-session-head-status"><span>${remaining} remaining</span><span>${formatEstimatedTime(estimatedMinutes(remaining))} left</span></div>`}
 function latestProspectContactContext(prospect={}){const latest=interactionsFor(prospect.id).find(item=>['Call','SMS','Appointment','Follow-up'].includes(item.type));if(!latest)return{label:'',note:''};const label=cleanText(latest.outcome||latest.type,80),note=cleanText(latest.note,180);return{label,note:normalisePlace(note)===normalisePlace(label)?'':note}}
@@ -6008,14 +6088,20 @@ function showProspectingSession(){
   prospectTodayMode='dashboard';
   const sessionHost=$('#prospectingSession');
   const previousContact=sessionHost.dataset.sessionKind==='pipeline'?sessionHost.dataset.sellerContact:'';
-  sessionHost.dataset.sessionView='1';sessionHost.dataset.sessionKind='pipeline';buyerSession.visible=false;saveBuyerSession();$('#prospectingDashboard').classList.add('hidden');$('#prospectDetail').classList.add('hidden');sessionHost.classList.remove('hidden');
-  while(prospectSessionIndex<prospectSessionIds.length){const current=prospectById(prospectSessionIds[prospectSessionIndex]);if(current&&!current.archived)break;prospectSessionIndex++}
+  sessionHost.dataset.sessionView='1';sessionHost.dataset.sessionKind='pipeline';if(buyerSession.visible){buyerSession.visible=false;saveBuyerSession()}$('#prospectingDashboard').classList.add('hidden');$('#prospectDetail').classList.add('hidden');sessionHost.classList.remove('hidden');
+  const blocked=outreachBlockedIds(),previousIndex=prospectSessionIndex;
+  while(prospectSessionIndex<prospectSessionIds.length){
+    const current=prospectById(prospectSessionIds[prospectSessionIndex]);
+    if(eligibleSessionProspect(current,blocked))break;
+    prospectSessionIndex++;
+  }
+  if(previousIndex!==prospectSessionIndex)closeHotSpotSmsDecision();
   saveProspectingSessionState();
   const remaining=Math.max(0,prospectSessionIds.length-prospectSessionIndex),isMarket=Boolean(cleanText(prospectSessionContext?.eventId,160)),refresh=!isMarket?'<button type="button" data-refresh-pipeline-session><span aria-hidden="true">↻</span> Refresh Session</button>':'';
   if(!remaining){
     delete sessionHost.dataset.sellerContact;
     renderedMarkup.delete(sessionHost);
-    sessionHost.innerHTML=`<section class="agnt-session hotspot-session hotspot-session-complete" aria-label="Completed Hotspotting session">${hotSpottingSessionHeader(0)}${prospectSessionContextStrip()}<div class="hotspot-session-completion"><span class="agnt-session-meta">${isMarket?'Market Updates':'Hotspotting'}</span><h2>Queue complete</h2><p>You’ve worked through every contact in this session.</p></div><div class="agnt-session-primary"><button class="primary" type="button" data-complete-market-session>Review &amp; End Session</button></div>${refresh?`<div class="hotspot-session-footer">${refresh}</div>`:''}</section>`;
+    sessionHost.innerHTML=`<section class="agnt-session hotspot-session hotspot-session-complete" aria-label="Completed Hotspotting session">${hotSpottingSessionHeader(0)}${prospectSessionContextStrip()}<div class="hotspot-session-completion"><span class="agnt-session-meta">${isMarket?'Market Updates':'Hotspotting'}</span><h2>Queue complete</h2><p>There are no more eligible contacts in this session.</p></div><div class="agnt-session-primary"><button class="primary" type="button" data-complete-market-session>Review &amp; End Session</button></div>${refresh?`<div class="hotspot-session-footer">${refresh}</div>`:''}</section>`;
     return;
   }
   const id=prospectSessionIds[prospectSessionIndex],p=prospectById(id),safeId=escapeHtml(id),name=escapeHtml(p.name),phone=primaryProspectPhone(p);
@@ -6408,7 +6494,7 @@ function showTeamLeaveConfirmation(){
   $('#teamLeaveDescription').textContent=`You will leave ${teamName||'this team'} and be removed from its leaderboard. Your contacts, notes, appointments, activity history and account data will stay with you.`;
   $('#teamLeaveStatus').textContent='';
   $('#teamLeaveConfirm').classList.remove('hidden');$('#teamLeaveConfirm').setAttribute('aria-hidden','false');document.body.classList.add('team-leave-open');
-  requestAnimationFrame(()=>$('#cancelTeamLeave')?.focus({preventScroll:true}));
+  requestAnimationFrame(()=>{if(!$('#teamLeaveConfirm').classList.contains('hidden'))$('#cancelTeamLeave')?.focus({preventScroll:true})});
 }
 function hideTeamLeaveConfirmation({force=false,restoreFocus=true}={}){
   if(teamLeaveBusy&&!force)return;
@@ -6426,7 +6512,7 @@ function completeTeamLeaveTransition(previousTeamName='your previous team'){
 async function confirmTeamLeave(){
   if(teamLeaveBusy||!cloud||!db||!uid||accountMode!=='team'||teamRole==='owner'||!teamId)return;
   if(!navigator.onLine){$('#teamLeaveStatus').textContent='Connect to the internet before leaving your team.';return}
-  const leavingTeamId=String(teamId),leavingTeamName=String(teamName||'your team');teamLeaveBusy=true;$('#cancelTeamLeave').disabled=true;$('#confirmTeamLeave').disabled=true;$('#confirmTeamLeave').textContent='Leaving…';$('#teamLeaveStatus').textContent='Protecting your data and updating team access…';
+  const leavingTeamId=String(teamId),leavingTeamName=String(teamName||'your team');teamLeaveBusy=true;$('#cancelTeamLeave').disabled=true;$('#confirmTeamLeave').disabled=true;$('#confirmTeamLeave').textContent='Leaving…';$('#teamLeaveConfirm [role=alertdialog]')?.focus({preventScroll:true});$('#teamLeaveStatus').textContent='Protecting your data and updating team access…';
   try{
     const batch=writeBatch(db),now=serverTimestamp();
     batch.delete(doc(db,'teams',leavingTeamId,'members',uid));
@@ -7135,7 +7221,6 @@ function applyWorkspaceRoute(route,entry=captureWorkflowPlace()){
     setTodayPage(route==='trends'?'insights':route==='log'?'log':'overview',{render:false});switchView('scheduleView');return;
   }
   if(route==='performance')route='leaderboard';
-  if(route==='trends'){setTodayPage('insights',{render:false});switchView('scheduleView');return}
   if(route==='leaderboard'){switchView('insightsView');return}
   if(route==='bookings'){
     workspaceBookingEditor=false;appointmentHistoryMode=null;switchView('appointmentsView',{bookingMode:'browse'});return;
@@ -7303,6 +7388,14 @@ $('#cancelTeamMemberRemoval')?.addEventListener('click',()=>closeTeamMemberRemov
 $('#confirmTeamMemberRemoval')?.addEventListener('click',()=>confirmTeamMemberRemoval());
 $('#cancelTeamLeave')?.addEventListener('click',()=>hideTeamLeaveConfirmation());
 $('#confirmTeamLeave')?.addEventListener('click',()=>confirmTeamLeave());
+document.addEventListener('keydown',event=>{
+  const dialog=$('#teamLeaveConfirm');if(event.key!=='Tab'||!dialog||dialog.classList.contains('hidden'))return;
+  const actions=[...dialog.querySelectorAll('button:not(:disabled)')],active=document.activeElement;
+  if(!actions.length||!actions.includes(active)||active===(event.shiftKey?actions[0]:actions.at(-1))){
+    event.preventDefault();
+    ((event.shiftKey?actions.at(-1):actions[0])||dialog.querySelector('[role=alertdialog]'))?.focus({preventScroll:true});
+  }
+});
 $('#cancelTeamCodeRefresh')?.addEventListener('click',()=>hideTeamCodeRefreshConfirmation());
 $('#confirmTeamCodeRefresh')?.addEventListener('click',()=>confirmTeamCodeRefresh());
 $('#cancelTeamDelete')?.addEventListener('click',()=>hideTeamDeleteConfirmation());
@@ -7322,7 +7415,15 @@ $('#localMode').onclick=async()=>{
   await finaliseExpiredTimers();if(!isCurrent())return;
   setSync('offline','This device');showApp();
 };
-document.addEventListener('click',event=>{const link=event.target.closest?.('a[href^="tel:"]');if(link)primeDirectCallOutcome(link)},true);
+document.addEventListener('click',event=>{
+  const link=event.target.closest?.('a[href^="tel:"]');if(!link)return;
+  if(link.dataset.callFromSession==='1'&&link.dataset.prospectCall){
+    const person=currentSessionOutreachProspect(link.dataset.prospectCall);
+    if(!person){event.preventDefault();event.stopPropagation();rejectSessionOutreach();return}
+    link.href=prospectTel(person);
+  }
+  primeDirectCallOutcome(link);
+},true);
 $$('[data-action]').forEach(b=>b.onclick=()=>changeMetric(b.dataset.metric,b.dataset.action==='plus'?1:-1));
 $('#timerButton').onclick=()=>dayData(selectedDate).timerStartedAt?toggleTimer():startKnockingSession();
 $('#endKnockingSession').onclick=endKnockingSession;
@@ -7694,7 +7795,7 @@ $('#prospectingView').onclick=async e=>{
   const slog=e.target.closest('[data-session-log]');if(slog){openProspectLog(slog.dataset.sessionLog,true);return}
   const sms=e.target.closest('[data-session-sms]');if(sms){openHotSpotSmsComposer(sms.dataset.sessionSms);return}
   if(e.target.closest('[data-cancel-sms]')){if(!finishHotSpotSmsAfterOutcome())showProspectingSession();return}
-  const openMessages=e.target.closest('[data-open-hotspot-messages]');if(openMessages){const p=prospectById(openMessages.dataset.openHotspotMessages),body=cleanText($('#prospectingSession [data-hotspot-sms-body]')?.value,2000);if(!p||!body)return toast('Add a message first');const pending={prospectId:p.id,eventId:cleanText(prospectSessionContext?.eventId,160),message:body,afterOutcome:hotSpotSmsAfterOutcome,openedAt:Date.now()};saveHotSpotSmsPending(pending);showHotSpotSmsConfirmation(pending);window.location.href=smsHref(primaryProspectPhone(p),body);return}
+  const openMessages=e.target.closest('[data-open-hotspot-messages]');if(openMessages){const p=currentSessionOutreachProspect(openMessages.dataset.openHotspotMessages);if(!p)return rejectSessionOutreach();const body=cleanText($('#prospectingSession [data-hotspot-sms-body]')?.value,2000);if(!body)return toast('Add a message first');const pending={prospectId:p.id,eventId:cleanText(prospectSessionContext?.eventId,160),message:body,afterOutcome:hotSpotSmsAfterOutcome,openedAt:Date.now()};saveHotSpotSmsPending(pending);showHotSpotSmsConfirmation(pending);window.location.href=smsHref(primaryProspectPhone(p),body);return}
   if(e.target.closest('[data-sms-sent]')){confirmHotSpotSmsSent();return}
   if(e.target.closest('[data-sms-not-sent]')){saveHotSpotSmsPending(null);if(!finishHotSpotSmsAfterOutcome())showProspectingSession();return}
   if(e.target.closest('[data-refresh-pipeline-session]')){openPipelineRefreshConfirm();return}
@@ -7834,7 +7935,7 @@ $('#settingsView').addEventListener('change',event=>{const field=event.target;if
 $('#saveSettings').onclick=async()=>{const fields=['callsTarget','connectsTarget','dataTarget','weeklyKnockTarget'];const invalid=fields.find(id=>{const value=Number($('#'+id).value);return !Number.isSafeInteger(value)||value<=0});if(invalid){toast('Enter a whole number greater than zero for every target.');$('#'+invalid).focus();return}const savingOwner=uid,savingEpoch=accountStateEpoch;const selectedWorkDays=normaliseWorkDays($$('[name=workDay]:checked').map(el=>Number(el.value)));if(!selectedWorkDays.length)return toast('Choose at least one tracking day');agentName=$('#agentName').value.trim()||displayAgentName();agentMobile=cleanText($('#agentMobile').value,50);targets={calls:+$('#callsTarget').value||50,connects:+$('#connectsTarget').value||25,data:+$('#dataTarget').value||10,weeklyKnock:+$('#weeklyKnockTarget').value||240};workDays=selectedWorkDays;calendarPreference=$('[name=calendarPreference]:checked')?.value==='apple'?'apple':'outlook';appearancePreference=normaliseAppearance($('[name=appearancePreference]:checked')?.value);applyAppearance(appearancePreference);settingsDraftFields.clear();await saveTargets();if(uid!==savingOwner||accountStateEpoch!==savingEpoch)return;if(cloud&&accountMode==='team'&&teamId&&uid){try{await setDoc(doc(db,'teams',teamId,'members',uid),{name:agentName,updatedAt:serverTimestamp()},{merge:true})}catch(err){console.error('Team profile name sync failed',err)}}renderAll();toast('Settings saved')};
 $('#signOut').onclick=async()=>{clearActiveSession();await stopPhoneNotifications().catch(()=>{});if(auth?.currentUser)await firebaseSignOut(auth);location.reload()};
 function mergeBackupRecords(current=[],incoming=[]){const byId=new Map();[...(Array.isArray(current)?current:[]),...(Array.isArray(incoming)?incoming:[])].forEach((item,index)=>{if(!item||typeof item!=='object')return;const id=cleanText(item.id,180)||`backup-record-${index}`;byId.set(id,item)});return[...byId.values()]}
-function completeBackupPayload(){return{schemaVersion:2,appVersion:'2.30.32',exportedAt:new Date().toISOString(),targets,workDays,agentName,agentMobile,calendarPreference,appearancePreference,days:normaliseDaysMap(days),prospects:normaliseProspects(prospects),prospectInteractions:normaliseProspectInteractions(prospectInteractions),marketPulseEvents:normaliseMarketPulseEvents(marketPulseEvents),marketPulseHistory:normaliseMarketPulseHistory(marketPulseHistory),marketPulseLedger:normaliseLedger(marketPulseLedger),campaignHistory:[...campaignHistory],bulkSmsTestLaunches:[...bulkSmsTestLaunches],buyerSession:{...buyerSession,contacts:[...(buyerSession.contacts||[])]}}}
+function completeBackupPayload(){return{schemaVersion:2,appVersion:'2.30.38',exportedAt:new Date().toISOString(),targets,workDays,agentName,agentMobile,calendarPreference,appearancePreference,days:normaliseDaysMap(days),prospects:normaliseProspects(prospects),prospectInteractions:normaliseProspectInteractions(prospectInteractions),marketPulseEvents:normaliseMarketPulseEvents(marketPulseEvents),marketPulseHistory:normaliseMarketPulseHistory(marketPulseHistory),marketPulseLedger:normaliseLedger(marketPulseLedger),campaignHistory:[...campaignHistory],bulkSmsTestLaunches:[...bulkSmsTestLaunches],buyerSession:{...buyerSession,contacts:[...(buyerSession.contacts||[])]}}}
 function restoreBuyerSessionBackup(value){if(!value||!Array.isArray(value.contacts))return false;buyerSession={contacts:value.contacts.map((contact,index)=>({id:cleanText(contact.id,80)||`buyer_${index}`,name:cleanText(contact.name,120)||'Unknown buyer',phone:normaliseDialNumber(contact.phone),address:cleanText(contact.address,240),doNotSms:Boolean(contact.doNotSms),status:cleanText(contact.status,40)})).filter(contact=>contact.phone),index:Math.max(0,Number(value.index)||0),active:Boolean(value.active),visible:false,fileName:cleanText(value.fileName,160),importedAt:Number(value.importedAt)||0};buyerSession.index=Math.min(buyerSession.index,buyerSession.contacts.length);return saveBuyerSession()}
 function syncImportedBackup(dayKeys=[],prospectingIncluded=false){if(!cloud)return;saveTargets().catch(err=>console.error('Imported settings sync failed',err));dayKeys.forEach(key=>saveDay(key,{quiet:true,awaitCloud:false,render:false}).catch?.(err=>console.error('Imported day sync failed',err)));if(prospectingIncluded)saveProspecting({render:false,awaitCloud:false}).catch(err=>console.error('Imported prospecting sync failed',err))}
 function missingMarketRecoveryRows(rows){
@@ -7952,7 +8053,7 @@ async function checkCloudSync(){
 $('#checkCloudSync')?.addEventListener('click',checkCloudSync);
 $('#exportDiagnostics')?.addEventListener('click',()=>{
   let runtimeEvents=[];try{runtimeEvents=JSON.parse(window.agntRuntime?.export?.()||'[]')}catch{}
-  const data=JSON.stringify({schemaVersion:2,appVersion:'2.30.32',exportedAt:new Date().toISOString(),runtimeEvents,deviceStorage:deviceStorageDiagnostics(),sync:syncHealth.snapshot(syncDiagnosticContext())},null,2),blob=new Blob([data],{type:'application/json'}),link=document.createElement('a');link.href=URL.createObjectURL(blob);link.download='AGNT-runtime-diagnostics.json';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000)
+  const data=JSON.stringify({schemaVersion:2,appVersion:'2.30.38',exportedAt:new Date().toISOString(),runtimeEvents,deviceStorage:deviceStorageDiagnostics(),sync:syncHealth.snapshot(syncDiagnosticContext())},null,2),blob=new Blob([data],{type:'application/json'}),link=document.createElement('a');link.href=URL.createObjectURL(blob);link.download='AGNT-runtime-diagnostics.json';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000)
 });
 $('#exportData').onclick=()=>{const blob=new Blob([JSON.stringify(completeBackupPayload(),null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`agnt-complete-backup-${todayKey()}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),0)};
 $('#importData').onchange=async e=>{const file=e.target.files?.[0];e.target.value='';if(!file)return;try{const raw=JSON.parse(await file.text());if(!raw||typeof raw!=='object'||Array.isArray(raw))throw new Error('Invalid backup');if(!confirm('Import this AGNT backup?\n\nExisting records with the same date or ID may be updated.'))return;const importedDays=normaliseDaysMap(raw.days||{}),dayKeys=Object.keys(importedDays),prospectingIncluded=Array.isArray(raw.prospects)||Array.isArray(raw.prospectInteractions)||Array.isArray(raw.marketPulseEvents)||Array.isArray(raw.marketPulseHistory)||Array.isArray(raw.marketPulseLedger);if(raw.targets&&typeof raw.targets==='object')targets=normaliseTargets(raw.targets);if(Array.isArray(raw.workDays)&&raw.workDays.length)workDays=normaliseWorkDays(raw.workDays);if(typeof raw.agentName==='string'&&raw.agentName.trim())agentName=cleanText(raw.agentName,120);if(typeof raw.agentMobile==='string')agentMobile=cleanText(raw.agentMobile,50);if(raw.calendarPreference==='apple'||raw.calendarPreference==='outlook')calendarPreference=raw.calendarPreference;if(['system','light','dark'].includes(raw.appearancePreference))applyAppearance(raw.appearancePreference);days={...days,...importedDays};if(Array.isArray(raw.prospects))prospects=normaliseProspects(mergeBackupRecords(prospects,raw.prospects));if(Array.isArray(raw.prospectInteractions))prospectInteractions=normaliseProspectInteractions(mergeBackupRecords(prospectInteractions,raw.prospectInteractions));if(Array.isArray(raw.marketPulseEvents))marketPulseEvents=normaliseMarketPulseEvents(mergeBackupRecords(marketPulseEvents,raw.marketPulseEvents));if(Array.isArray(raw.marketPulseLedger))marketPulseLedger=normaliseLedger([...marketPulseLedger,...raw.marketPulseLedger]);if(Array.isArray(raw.marketPulseHistory))marketPulseHistory=normaliseMarketPulseHistory(mergeBackupRecords(marketPulseHistory,raw.marketPulseHistory));if(Array.isArray(raw.campaignHistory))campaignHistory=mergeBackupRecords(campaignHistory,raw.campaignHistory).sort((a,b)=>(Number(b.createdAt)||0)-(Number(a.createdAt)||0)).slice(0,20);if(Array.isArray(raw.bulkSmsTestLaunches))bulkSmsTestLaunches=mergeBackupRecords(bulkSmsTestLaunches,raw.bulkSmsTestLaunches).sort((a,b)=>(Number(b.createdAt)||0)-(Number(a.createdAt)||0)).slice(0,10);saveLocal();restoreBuyerSessionBackup(raw.buyerSession);renderAll();syncImportedBackup(dayKeys,prospectingIncluded);toast('Backup restored · cloud sync running')}catch(err){console.error('Backup import failed',err);toast('Backup could not be read')}};
