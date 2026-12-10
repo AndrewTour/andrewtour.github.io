@@ -1,4 +1,4 @@
-// AGNT GCI view 2.30.38
+// AGNT GCI view 2.30.39
 let currencyFormatter,compactFormatter;
 const money=n=>(currencyFormatter??=new Intl.NumberFormat('en-AU',{style:'currency',currency:'AUD',maximumFractionDigits:0})).format(n||0);
 const compact=n=>(compactFormatter??=new Intl.NumberFormat('en-AU',{style:'currency',currency:'AUD',notation:'compact',maximumFractionDigits:1})).format(n||0);
@@ -17,9 +17,11 @@ export function gciDashboard({team,teamAvailable=true,agent,period,members,summa
   <p class="gci-legend"><span class="gci-key actual"></span>Actual <span class="gci-key"></span>Projected · actual + listed</p>`;
   const stats=(label,value,fill)=>`<div><span>${label}</span><strong>${value}</strong>${fill}</div>`;
   const insight=team?'':`<div class="gci-totals"><div><strong>${money(s.listedGci)}</strong><span>Listed GCI</span></div><div><strong>${s.rows.filter(row=>row.pipeline).length}</strong><span>Open campaigns</span></div><div><strong>${money(Math.max(0,s.target-s.projected))}</strong><span>Gap after forecast</span></div></div>`;
+  let maxListed=1,maxSold=1;
+  if(team)for(const row of leaderboard){maxListed=Math.max(maxListed,row.listed);maxSold=Math.max(maxSold,row.sold)}
   const ranking=team?`<section class="gci-rankings"><div class="os-section-head"><h3>Team rankings</h3><small>${esc(s.bounds.label)}</small></div>${leaderboard.map((row,index)=>`<article class="gci-rank"><div class="gci-rank-heading"><span>${index+1}</span><button type="button" data-os="gci-agent" data-id="${esc(row.uid)}">${esc(row.name)}</button><div><strong>${row.target?Math.round(row.percent)+'%':'—'}</strong><small>${row.target?'of goal':'Goal not set'}</small></div></div><div class="gci-rank-stats">
-    ${stats('Listed',row.listed,bar(row.listed,Math.max(1,...leaderboard.map(r=>r.listed))))}
-    ${stats('Sold',row.sold,bar(row.sold,Math.max(1,...leaderboard.map(r=>r.sold))))}
+    ${stats('Listed',row.listed,bar(row.listed,maxListed))}
+    ${stats('Sold',row.sold,bar(row.sold,maxSold))}
     ${stats('Actual',compact(row.actual),bar(row.actual,row.target,row.projected))}
     ${stats('Listed',compact(row.listedGci),bar(row.listedGci,row.target))}
     ${stats('Target',row.target?compact(row.remaining):'—',bar(row.actual,row.target))}

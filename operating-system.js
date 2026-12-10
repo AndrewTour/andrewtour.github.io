@@ -1,4 +1,4 @@
-// AGNT Campaign workspace 2.30.38
+// AGNT Campaign workspace 2.30.39
 import {openCampaignStorage} from './campaign-storage.js';
 import {splitCampaignAddress,campaignPropertyMatches} from './campaign-contacts.js';
 import {gciPerformance} from './gci-data.js';
@@ -66,8 +66,16 @@ export function createOperatingSystem(env,practice=null){
   }
 
   const same=token=>token===generation&&context&&env.context().uid===context.uid&&env.context().mode===context.mode&&(env.context().mode==='team'?env.context().teamId:'solo')===context.scope;
-  const visible=()=>denied?[]:mergeVisible(records,outbox);
-  const byId=id=>visible().find(l=>l.id===id);
+  let visibleCache=null;
+  function visibleProjection(){
+    if(!visibleCache||visibleCache.records!==records||visibleCache.outbox!==outbox){
+      const list=mergeVisible(records,outbox);
+      visibleCache={records,outbox,list,byId:new Map(list.map(listing=>[listing.id,listing]))};
+    }
+    return visibleCache;
+  }
+  const visible=()=>denied?[]:visibleProjection().list;
+  const byId=id=>denied?undefined:visibleProjection().byId.get(id);
   const members=()=>{const list=env.members().map(m=>({uid:m.uid,name:m.name||m.email?.split('@')[0]||'Agent'}));if(context&&!list.some(m=>m.uid===context.uid))list.push({uid:context.uid,name:env.name()});return list};
   const name=uid=>members().find(m=>m.uid===uid)?.name||(uid?'Former team member':'Unassigned');
   const ref=id=>context.mode==='team'?doc(env.db(),'teams',context.scope,'listings',id):doc(env.db(),'users',context.uid,'listings',id);
@@ -128,7 +136,7 @@ export function createOperatingSystem(env,practice=null){
     },500);
   }
   function stop(){
-    flushPlace();searchIndex=shownSearch=null;searchRefreshPending=false;
+    flushPlace();searchIndex=shownSearch=visibleCache=null;searchRefreshPending=false;
     releaseCallbackViewport();callbackViewportWidth=callbackViewportHeight=0;
     importChoice='';importConfirmation=null;
     nextMoveTarget=null;ownerShare=null;followupRuns.clear();runHandoff=null;
@@ -409,6 +417,13 @@ export function createOperatingSystem(env,practice=null){
     render();root()?.querySelector('[data-os="confirm-import-match"]')?.focus({preventScroll:true});
   }
   const importRecordStamp=l=>JSON.stringify([l.revision,l.address,l.suburb,l.contactId,l.buyers]);
+  function renderImportReceipt(focusSummary){
+    const focus=document.activeElement;
+    const focusedReview=focus?.matches('[data-os="confirm-import-match"]')&&focus.dataset.id===importConfirmation?.sourceId;
+    render();
+    if(focusedReview&&focus!==document.activeElement)root()?.querySelector('[data-os="confirm-import-match"]')?.focus({preventScroll:true});
+    else if(focusSummary&&!importConfirmation&&!importChoice&&document.activeElement===document.body)root()?.querySelector('.os-import-review>summary')?.focus({preventScroll:true});
+  }
   async function confirmImportMatch(source,button){
     const choice=importConfirmation;
     if(!source||choice?.sourceId!==source.id)return;
@@ -443,14 +458,19 @@ export function createOperatingSystem(env,practice=null){
       if(!same(token))return;
       const receipts=[saved.previous,saved.next].filter(record=>!records.some(l=>l.id===record.id&&l.revision>record.revision));
       records=[...records.filter(l=>!receipts.some(r=>l.id===r.id)),...receipts];
-      importConfirmation=null;importChoice='';expanded.delete('import-row:'+source.id);
+      const wasReviewingThisImport=importConfirmation===choice;
+      if(wasReviewingThisImport)importConfirmation=null;
+      if(importChoice===source.id)importChoice='';
+      expanded.delete('import-row:'+source.id);
       try{await storage.modify({records:receipts});}catch{if(same(token))storageIssue='Import linked in the cloud. The device cache could not update.';}
       if(!same(token))return;
-      render();root()?.querySelector('.os-import-review>summary')?.focus({preventScroll:true});env.scheduleChanged?.();
+      renderImportReceipt(wasReviewingThisImport);
+      env.scheduleChanged?.();
       env.toast('Import linked to '+saved.next.address+'.');
     }catch(error){
       if(!same(token))return;
-      importConfirmation=null;render();
+      if(importConfirmation===choice)importConfirmation=null;
+      renderImportReceipt(false);
       if(error.code==='permission-denied')throw Error('You don’t have permission to link these campaigns.');
       if(error.code)throw Error('Link could not be confirmed. Refresh the campaigns before trying again.');
       throw error;
@@ -1437,7 +1457,11 @@ export function createOperatingSystem(env,practice=null){
       if(action==='remove-split'){b.closest('.os-split-row').remove();saveEditorDraft();return}
       if(action==='toggle-task'){
         if(!l)return;const task=l.tasks.find(t=>t.id===b.dataset.task);if(!task)return;
-        const scroll=root()?.scrollTop||0;const done=task.status!=='done',tasks=l.tasks.map(t=>t.id===task.id?{...t,status:done?'done':'open',completedAt:done?Date.now():0,completedBy:done?context.uid:''}:t);await updateListing(l,{tasks},`${done?'Completed':'Reopened'} action: ${task.title}`);if(root())root().scrollTop=scroll;return;
+        // The scroll container stays mounted through a task repaint. Do not
+        // restore an old offset after the async save; the agent may have
+        // scrolled, switched task filters, or opened a different campaign.
+        const done=task.status!=='done',tasks=l.tasks.map(t=>t.id===task.id?{...t,status:done?'done':'open',completedAt:done?Date.now():0,completedBy:done?context.uid:''}:t);
+        await updateListing(l,{tasks},`${done?'Completed':'Reopened'} action: ${task.title}`);return;
       }
       if(action==='checklist'){if(!l)return;const next=applyChecklist(l,env.today());if(next.tasks.length===l.tasks.length)return env.toast('This stage’s checklist is already applied.');if(await enqueue(l,appendHistory(next,context.uid,'Applied '+l.stage+' checklist')))render();return}
       if(action==='contact'){env.openContact(id);return}

@@ -679,3 +679,30 @@ html[data-theme] body #app #prospectingSession .buyer-import-rows>article{
 }
 html[data-theme] body #app #prospectingSession .buyer-import-rows input{font-size:16px!important;min-width:0}
 html[data-theme] body #app #prospectingSession .buyer-import-review>button.primary{width:100%;border-radius:8px!important}
+
+/* Keep the native file pickers in keyboard and assistive-technology order. */
+html[data-theme] body #app :is(label.prospect-import-button,label.file-btn):has(> :is(#prospectCsvImport,#importData)){
+  position:relative;
+}
+html[data-theme] body #app :is(#prospectCsvImport,#importData){
+  display:block!important;
+  position:absolute;
+  inset-block-start:50%;
+  inset-inline-start:50%;
+  width:1px!important;
+  height:1px!important;
+  min-height:0!important;
+  padding:0!important;
+  clip-path:inset(50%);
+}
+html[data-theme] body #app :is(label.prospect-import-button,label.file-btn):has(> :is(#prospectCsvImport,#importData):focus-visible){
+  outline:2px solid var(--ds-focus)!important;
+  outline-offset:-3px!important;
+}
+
+/* Give the longest bottom-tab label its full grid track on narrow phones. */
+@media(max-width:350px){
+  html[data-theme] body #app .tabbar.workspace-navigation button[data-workspace-area="performance"]{
+    padding-inline:0!important;
+  }
+}

@@ -1,4 +1,4 @@
-// AGNT Campaign walkthrough 2.30.38 — pop-ups on the actual workspace templates.
+// AGNT Campaign walkthrough 2.30.39 — pop-ups on the actual workspace templates.
 import {addDays,appendHistory,applyChecklist,normaliseListing,settlementPeriodFor,transition,validateListing} from './operating-system-data.js';
 
 const DEMO_ADDRESS='18 Example Street';

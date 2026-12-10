@@ -1,3 +1,30 @@
+AGNT v2.30.39 — Field Reliability and Performance
+=================================================
+Main replacement candidate; not deployed. Base: complete verified v2.30.38.
+
+Account and imports
+- A CSV, Buyer List PDF or JSON backup read belongs to the account session that started it. A late completion cannot populate a new account's records or preview. PDF review controls also verify their originating session and clear on account reset.
+- CSV imports keep first and last names when they are supplied in separate columns.
+- Persisted Contact, Buyer, Appointment and Associate task identifiers are escaped at HTML attribute boundaries. Stored IDs and links are unchanged.
+
+Time and dates
+- A past running knocking timer stops at the next local midnight, not the next time AGNT is opened. Sundays are assigned to the end of their Monday-start reporting week.
+- Market recency follows the Sydney calendar across daylight saving. The Broadcast contact-age filter compares calendar days, including the exact chosen cutoff. No backfill to previously saved dates or totals.
+- Removed unreachable monthly-chart code; available Calendar and GCI controls remain.
+
+Campaigns and performance
+- Completing a task no longer undoes a newer scroll position or takes over a different screen. A slower Homepass review confirmation does not close a different review already opened.
+- Unchanged Campaigns navigation reuses the same visible projection. Large contact deduplication uses one pass and retains the existing first-record and maximum-size rules.
+- Market queue scores once per event while preserving order. Team GCI calculates bar maxima once without changing amounts, ranking or visuals.
+
+Interface
+- The original Contact CSV and Profile backup pickers are keyboard reachable and show focus. The full Performance tab label fits at 320 px without reducing its button area.
+- Approved Home rings, Campaigns/Tasks layouts, Buyer List call screen and Session Review retained.
+
+Changed files (functional): app.js, associate-profiles.js, design-cohesion.css, gci-view.js, operating-system.js.
+Release markers only: campaign-storage.js, campaign-walkthrough.js, index.html, operating-system-checks.mjs, operating-system-data.js, prospecting-storage.js, runtime.js and service-worker.js. This file updates release notes and preserves all preceding releases.
+No Firebase, Firestore rules/index, Apps Script, GitHub Pages, Android or PWA installation configuration changes required.
+
 AGNT 2.30.38 | Campaign Task Buyer Context | Main RC1
 
 Source: exact delivered AGNT-v2.30.37-Market-UI-Cohesion.zip
