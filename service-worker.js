@@ -1,4 +1,4 @@
-const RELEASE='2.32.0-main-ui1';
+const RELEASE='2.32.1-main-ui1';
 const APP_ROOT=new URL('./',self.location.href).pathname;
 const CACHE_PREFIX='agnt-main:'+APP_ROOT+':v';
 const CACHE=`${CACHE_PREFIX}${RELEASE}`;
@@ -16,19 +16,19 @@ self.addEventListener('install',event=>event.waitUntil((async()=>{
   await Promise.all(ASSETS.map(async path=>{
     const response=await boundedFetch(new URL(path,self.location.href).href,{cache:'reload'});
     if(path==='./index.html'&&!(await response.clone().text()).includes(`app.js?v=${RELEASE}`))throw new Error('Release HTML mismatch');
-    if(path.startsWith('./app.js?')&&!(await response.clone().text()).includes("appVersion:'2.32.0'"))throw new Error('Release script mismatch');
-    if(path.startsWith('./runtime.js?')&&!(await response.clone().text()).includes("version='2.32.0'"))throw new Error('Runtime script mismatch');
-    if(path==='./prospecting-storage.js'&&!(await response.clone().text()).includes('AGNT archive engine 2.32.0'))throw new Error('Archive engine release mismatch');
+    if(path.startsWith('./app.js?')&&!(await response.clone().text()).includes("appVersion:'2.32.1'"))throw new Error('Release script mismatch');
+    if(path.startsWith('./runtime.js?')&&!(await response.clone().text()).includes("version='2.32.1'"))throw new Error('Runtime script mismatch');
+    if(path==='./prospecting-storage.js'&&!(await response.clone().text()).includes('AGNT archive engine 2.31.8'))throw new Error('Archive engine release mismatch');
     if(['./market-retention.js','./archive-cleanup.js'].includes(path)&&!(await response.clone().text()).includes('AGNT v1.46.48'))throw new Error('Storage release mismatch');
-    if(path==='./campaign-walkthrough.js'&&!(await response.clone().text()).includes('AGNT Campaign walkthrough 2.32.0'))throw new Error('Campaign walkthrough release mismatch');
-    if(path==='./operating-system.js'&&!(await response.clone().text()).includes('AGNT Campaign workspace 2.32.0'))throw new Error('Campaign workspace release mismatch');
-    if(path==='./operating-system-data.js'&&!(await response.clone().text()).includes('AGNT Campaign data 2.32.0'))throw new Error('Campaign data release mismatch');
-    if(path==='./shared-contact-alerts.js'&&!(await response.clone().text()).includes('AGNT shared contact alerts 2.32.0'))throw new Error('Shared contact alerts release mismatch');
-    if(path==='./shared-contacts.js'&&!(await response.clone().text()).includes('AGNT shared contacts 2.32.0'))throw new Error('Shared contacts release mismatch');
-    if(path==='./private-contact-activity.js'&&!(await response.clone().text()).includes('AGNT private contact activity 2.32.0'))throw new Error('Private activity release mismatch');
-    if(path==='./sync-health.js'&&!(await response.clone().text()).includes('AGNT sync health 2.32.0'))throw new Error('Sync health release mismatch');
-    if(path==='./campaign-storage.js'&&!(await response.clone().text()).includes('AGNT Campaign storage 2.32.0'))throw new Error('Campaign storage release mismatch');
-    if(path==='./gci-view.js'&&!(await response.clone().text()).includes('AGNT GCI view 2.32.0'))throw new Error('GCI view release mismatch');
+    if(path==='./campaign-walkthrough.js'&&!(await response.clone().text()).includes('AGNT Campaign walkthrough 2.31.8'))throw new Error('Campaign walkthrough release mismatch');
+    if(path==='./operating-system.js'&&!(await response.clone().text()).includes('AGNT Campaign workspace 2.31.8'))throw new Error('Campaign workspace release mismatch');
+    if(path==='./operating-system-data.js'&&!(await response.clone().text()).includes('AGNT Campaign data 2.31.8'))throw new Error('Campaign data release mismatch');
+    if(path==='./shared-contact-alerts.js'&&!(await response.clone().text()).includes('AGNT shared contact alerts 2.31.8'))throw new Error('Shared contact alerts release mismatch');
+    if(path==='./shared-contacts.js'&&!(await response.clone().text()).includes('AGNT shared contacts 2.31.8'))throw new Error('Shared contacts release mismatch');
+    if(path==='./private-contact-activity.js'&&!(await response.clone().text()).includes('AGNT private contact activity 2.31.8'))throw new Error('Private activity release mismatch');
+    if(path==='./sync-health.js'&&!(await response.clone().text()).includes('AGNT sync health 2.31.8'))throw new Error('Sync health release mismatch');
+    if(path==='./campaign-storage.js'&&!(await response.clone().text()).includes('AGNT Campaign storage 2.31.8'))throw new Error('Campaign storage release mismatch');
+    if(path==='./gci-view.js'&&!(await response.clone().text()).includes('AGNT GCI view 2.31.8'))throw new Error('GCI view release mismatch');
     await cache.put(path,response);
   }));
   const sdkCache=await caches.open(SDK_CACHE);
