@@ -1,3 +1,11 @@
+AGNT v2.30.43 | Sold display polish (Main)
+Built on v2.30.42, keeping all prior changes, including the Home rings.
+The booking heading and Sold action read Pre-Settlement Inspection. On Sold summaries, GST-inclusive percentage fees use equal-sized figures separated by a pipe (e.g. $25,000 | 1.5%). Fixed fee labels, calculations, dates and appointment logic are unchanged.
+
+Files: app.js and operating-system.js/operating-system.css for the two display changes; index.html, runtime.js, service-worker.js, campaign-storage.js, campaign-walkthrough.js, prospecting-storage.js, operating-system-data.js, operating-system-checks.mjs and gci-view.js for release markers; MAIN-PROMOTION.txt for these notes.
+No changes required to Firebase, rules, Apps Script, Android assets or GitHub Pages settings. Not deployed.
+
+------------------------
 AGNT v2.30.42 | Call Outcomes, Contacts & Sold (Main release candidate)
 Main baseline: v2.30.39 Field Reliability and Performance.
 Cumulative build: carries forward the approved post-bars Contacts and Sold work from v2.30.41. The v2.30.40 progress lines are not included; the four Home rings, pace and metric controls remain as in .39.

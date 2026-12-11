@@ -1,4 +1,4 @@
-// AGNT Campaign workspace 2.30.42
+// AGNT Campaign workspace 2.30.43
 import {openCampaignStorage} from './campaign-storage.js';
 import {splitCampaignAddress,campaignPropertyMatches} from './campaign-contacts.js';
 import {gciPerformance} from './gci-data.js';
@@ -606,7 +606,8 @@ export function createOperatingSystem(env,practice=null){
   const isSoldCampaign=l=>['Sold','Settled'].includes(l.stage);
   const commissionMoney=new Intl.NumberFormat('en-AU',{style:'currency',currency:'AUD',minimumFractionDigits:0,maximumFractionDigits:2});
   function saleFigure(label,value,qualifier=''){
-    return `<span class="os-sale-figure"><small>${label}</small><b>${esc(value)}${qualifier?` <span class="os-sale-rate">${esc(qualifier)}</span>`: ''}</b></span>`;
+    const shownRate=typeof qualifier==='string'&&qualifier.endsWith('%');
+    return `<span class="os-sale-figure"><small>${label}</small><b>${esc(value)}${shownRate?` <span class="os-sale-percent"><span aria-hidden="true">|</span> ${esc(qualifier)}</span>`:qualifier?` <span class="os-sale-rate">${esc(qualifier)}</span>`:''}</b></span>`;
   }
   function commissionPair(l,{showRate=false}={}){
     const amounts=listingCommission(l),rate=showRate&&(l.feeType!=='fixed'&&l.feeRate>0?l.feeRate+'%':amounts&&l.feeType==='fixed'?'Fixed fee':'');
@@ -618,7 +619,7 @@ export function createOperatingSystem(env,practice=null){
     return `${commissionPair(l,{showRate:true})}<span class="os-sale-facts">${saleFigure(settled?'Settlement date':'Expected settlement',dateLabel(l.settlementDate))}${saleFigure('Referral fee payable',fee.payable?'Yes':'No')}${!compact&&fee.payable?saleFigure('Referral fee',terms+' · '+fee.recipient):''}</span>`;
   }
   function inspectionAction(l){
-    return l.stage==='Sold'&&!l.archived?'<button type="button" class="os-inspection-book" data-os="book-inspection" data-id="'+esc(l.id)+'" aria-label="Book pre-settlement inspection for '+esc(l.address)+'"><span>Pre-settlement inspection</span><span class="os-inspection-book-link">Book <i aria-hidden="true">›</i></span></button>':'';
+    return l.stage==='Sold'&&!l.archived?'<button type="button" class="os-inspection-book" data-os="book-inspection" data-id="'+esc(l.id)+'" aria-label="Book pre-settlement inspection for '+esc(l.address)+'"><span>Pre-Settlement Inspection</span><span class="os-inspection-book-link">Book <i aria-hidden="true">›</i></span></button>':'';
   }
   function listingRows(list,allCount){const today=env.today();return list.length?list.map(l=>{
     const queue=actionQueue([l],{mine:false}),overdue=queue.filter(r=>r.task.dueDate<today).length,next=queue[0]?.task,date=campaignNextDate(l,today),blocked=outbox.some(op=>op.listingId===l.id&&op.state==='blocked');

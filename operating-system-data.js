@@ -1,4 +1,4 @@
-// AGNT Campaign data 2.30.42 — pure listing, action and commission rules.
+// AGNT Campaign data 2.30.43 — pure listing, action and commission rules.
 export const STAGES=['Pitched','Pending','Listed','Live','Under Offer','Sold','Settled','Lost','Withdrawn'];
 export const CLOSED=new Set(['Settled','Lost','Withdrawn']);
 export const text=(v,max=240)=>String(v??'').trim().slice(0,max);

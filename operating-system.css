@@ -634,6 +634,7 @@ html body #app #listingsView .os-sold-list-card .os-listing-row{border-bottom:0;
 #listingsView .os-sold-list-card .os-row-end{flex-direction:row;gap:8px;flex-basis:auto;align-self:center}
 #listingsView .os-sold-list-card .os-next-line{margin:3px 0}
 #listingsView .os-sold-list-figures{gap:9px;padding:5px 0 6px}
+#listingsView .os-sale-percent{font:inherit;color:inherit;white-space:nowrap}
 #listingsView .os-sale-rate{text-transform:none!important;color:var(--ds-muted);font-size:11px;font-weight:450;white-space:nowrap}
 html body #app #listingsView .os-inspection-book{
   display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:44px;
