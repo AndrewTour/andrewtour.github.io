@@ -1,3 +1,27 @@
+AGNT v2.30.42 | Call Outcomes, Contacts & Sold (Main release candidate)
+Main baseline: v2.30.39 Field Reliability and Performance.
+Cumulative build: carries forward the approved post-bars Contacts and Sold work from v2.30.41. The v2.30.40 progress lines are not included; the four Home rings, pace and metric controls remain as in .39.
+Upload this complete package to the root of Main GitHub Pages. Leave the Android folder and neighbouring sites alone. This build was not deployed.
+
+New since Main v2.30.39
+- Call outcomes: one shared four-button pattern for contact and seller logs (including Pipeline and Market Updates), buyer calls from People and Buyer List sessions, Quick Dial, and Campaigns buyer, OFI callback and vendor logs. Connected, Voicemail, No answer, Disconnected (Bad number on narrow displays). Small widths retain finger-sized targets; where necessary, the group wraps rather than clips.
+- The less common outcomes remain under Other outcomes, including appointment handoff, SMS, Do not contact and Archive where supported. Cancel and skip remain available in their existing contexts. Forms still save only when confirmed; Quick Dial retains its existing immediate log action. Property-match decisions and appointment outcomes are not phone outcomes and were left alone.
+- Disconnected reuses the existing Wrong / disconnected value. It counts as a call attempt, not a connection. It does not send or offer an SMS by itself, mark a contact do-not-contact, or make an existing campaign follow-up complete. Existing callback requirements and draft/save paths are preserved.
+- Contacts: mobile under the name and above the address in both the list and profile.
+- Campaigns → Sold: saved GST-inclusive commission rate beside the GST-inclusive amount, ex-GST amount and settlement visible. Fixed fees display as fixed. No duplicated settlement date, suburb or vendor clutter. Book a pre-settlement inspection with the property prefilled and attending agent defaulted to Me; an available teammate can be selected.
+
+Validation
+- Mocked mobile Chromium at 320, 390 and 430 px in light and dark: outcome buttons fit, selected/required states, saved outcomes, metrics, Market Updates follow-up visibility, Buyer draft restoration, Quick Dial and vendor logging; OFI callback validation, draft retention, Save & Next/Skip, Buyer save/cancel and return. Checked sold figures, referral edits, phone hierarchy, booking cancellation and save, calendar export structure, and mocked teammate assignment.
+- Ran the built-in schedule, campaign and archive suites. Checked JS syntax, imports, 30 worker assets, manifest/icons, cache references and ZIP integrity. Tested Main worker update, cached reopening and rollback with synthetic data; Beta and other site scopes remained separate.
+- Physical iPhone / Android, live Firebase rules, live team delivery and calendar-client imports were not tested. First iPhone checks: a campaign OFI callback with the keyboard open, one buyer call, and a teammate inspection booking in the intended workspace.
+
+Files changed since Main v2.30.39
+- Function and UI: app.js, index.html, operating-system.js, operating-system.css, design-cohesion.css.
+- Version markers only: campaign-storage.js, campaign-walkthrough.js, gci-view.js, operating-system-checks.mjs, operating-system-data.js, prospecting-storage.js, runtime.js, service-worker.js.
+- Release documentation: MAIN-PROMOTION.txt, BETA-INSTALL.txt. Prior notes are retained.
+No changes required to Firebase config, Firestore paths/rules, Apps Script, Android assets, icons or GitHub Pages settings.
+
+========================
 AGNT v2.30.39 — Field Reliability and Performance
 =================================================
 Main replacement candidate; not deployed. Base: complete verified v2.30.38.

@@ -1,4 +1,4 @@
-// AGNT Campaign workspace 2.30.39
+// AGNT Campaign workspace 2.30.42
 import {openCampaignStorage} from './campaign-storage.js';
 import {splitCampaignAddress,campaignPropertyMatches} from './campaign-contacts.js';
 import {gciPerformance} from './gci-data.js';
@@ -6,6 +6,45 @@ import {gciDashboard} from './gci-view.js';
 import {collection,doc,onSnapshot,runTransaction} from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js';
 import {STAGES,CLOSED,text,validDate,SETTLEMENT_PERIODS,settlementDateFor,settlementPeriodFor,newId,normaliseListing,validateListing,applyChecklist,transition,appendHistory,actionQueue,listingGci,listingCommission,listingReferralFee,updateListingReferralFee,gciSummary,prepareOperation,mergeVisible,assertRevision,suggestedCampaignBuyers,nextCampaignStage,campaignNextDate,buyerCallBrief,campaignNextMove,ownerUpdate,ownerWhatsAppDraft,ownerWhatsAppNumber,inspectionFollowupQueue,suggestImportCampaign,importDestination,importLinkBlock,prepareImportLink} from './operating-system-data.js';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// Keep the underlying form value intact for existing drafts, analytics and validation.
+const primaryCallChoices=new Map([['Connected','Connected'],['Left voicemail','Voicemail'],['No answer','No answer'],['Wrong / disconnected','Disconnected']]);
+export function mountCallOutcome(select){
+  if(!select)return;
+  if(select.parentElement.classList.contains('call-outcome-field'))return select.parentElement.syncOutcome();
+  const label=select.closest('label'),wrap=document.createElement('div'),caption=document.createElement('div'),row=document.createElement('div'),error=document.createElement('p');
+  const more=document.createElement('details'),summary=document.createElement('summary'),extras=document.createElement('div');
+  wrap.className='call-outcome-field';caption.className='call-outcome-caption';row.className='call-outcome-row';more.className='call-outcome-more';extras.className='call-outcome-extras';error.className='call-outcome-error';error.setAttribute('role','alert');error.hidden=true;
+  caption.textContent='Call outcome';row.setAttribute('role','group');row.setAttribute('aria-label','Call outcome');
+  const options=[...select.options].filter(option=>option.value),buttons=new Map();
+  function add(option,host,label){
+    const button=document.createElement('button');button.type='button';button.dataset.callChoice=option.value;if(label==='Disconnected')button.innerHTML='<span class="call-long-label">Disconnected</span><span class="call-short-label" aria-hidden="true">Bad number</span>';
+    else button.textContent=label;
+    if(label!==option.textContent)button.setAttribute('aria-label',label==='Disconnected'?'Disconnected or bad number':option.textContent);
+    host.append(button);buttons.set(option.value,button);
+  }
+  for(const [value,short] of primaryCallChoices){const option=options.find(item=>item.value===value);if(option)add(option,row,short);}
+  for(const option of options.filter(item=>!primaryCallChoices.has(item.value)))add(option,extras,option.textContent);
+  const sync=()=>{
+    for(const [value,button] of buttons)button.setAttribute('aria-pressed',String(value===select.value));
+    const extra=options.find(option=>option.value===select.value&&!primaryCallChoices.has(option.value));
+    summary.textContent=extra?'Outcome: '+extra.textContent:'Other outcomes';
+    if(select.value)error.hidden=true;
+  };
+  wrap.addEventListener('click',event=>{
+    const button=event.target.closest('[data-call-choice]');if(!button)return;
+    select.value=button.dataset.callChoice;sync();
+    if(extras.contains(button)){more.open=false;summary.focus({preventScroll:true});}
+    select.dispatchEvent(new Event('input',{bubbles:true}));
+    select.dispatchEvent(new Event('change',{bubbles:true}));
+  });
+  select.addEventListener('invalid',event=>{
+    event.preventDefault();error.textContent='Choose a call outcome.';error.hidden=false;buttons.values().next().value?.focus();
+  });
+  wrap.syncOutcome=sync;
+  select.hidden=true;wrap.append(caption,row);if(extras.childElementCount){more.append(summary,extras);wrap.append(more);}wrap.append(select,error);
+  label.replaceWith(wrap);sync();
+}
+
 const dollars=v=>new Intl.NumberFormat('en-AU',{style:'currency',currency:'AUD',maximumFractionDigits:0}).format(v||0);
 const dateLabel=d=>validDate(d)?new Date(d+'T12:00:00Z').toLocaleDateString('en-AU',{day:'numeric',month:'short',year:'numeric'}):'Not set';
 export function createOperatingSystem(env,practice=null){
@@ -566,21 +605,27 @@ export function createOperatingSystem(env,practice=null){
   }
   const isSoldCampaign=l=>['Sold','Settled'].includes(l.stage);
   const commissionMoney=new Intl.NumberFormat('en-AU',{style:'currency',currency:'AUD',minimumFractionDigits:0,maximumFractionDigits:2});
-  function saleFigure(label,value){
-    return `<span class="os-sale-figure"><small>${label}</small><b>${esc(value)}</b></span>`;
+  function saleFigure(label,value,qualifier=''){
+    return `<span class="os-sale-figure"><small>${label}</small><b>${esc(value)}${qualifier?` <span class="os-sale-rate">${esc(qualifier)}</span>`: ''}</b></span>`;
   }
-  function commissionPair(l){
-    const amounts=listingCommission(l);
-    return `<span class="os-commission-pair">${saleFigure('Commission incl. GST',amounts?commissionMoney.format(amounts.includingGst):'Not set')}${saleFigure('Commission excl. GST',amounts?commissionMoney.format(amounts.excludingGst):'Not set')}</span>`;
+  function commissionPair(l,{showRate=false}={}){
+    const amounts=listingCommission(l),rate=showRate&&(l.feeType!=='fixed'&&l.feeRate>0?l.feeRate+'%':amounts&&l.feeType==='fixed'?'Fixed fee':'');
+    return `<span class="os-commission-pair">${saleFigure('Commission incl. GST',amounts?commissionMoney.format(amounts.includingGst):'Not set',rate)}${saleFigure('Commission excl. GST',amounts?commissionMoney.format(amounts.excludingGst):'Not set')}</span>`;
   }
   function saleSnapshot(l,{compact=false}={}){
     const fee=listingReferralFee(l),settled=l.stage==='Settled';
     const terms=fee.payable?(fee.kind==='fixed'?commissionMoney.format(fee.amount):fee.amount+'%'):'';
-    return `${commissionPair(l)}<span class="os-sale-facts">${saleFigure(settled?'Settlement date':'Expected settlement',dateLabel(l.settlementDate))}${saleFigure('Referral fee payable',fee.payable?'Yes':'No')}${!compact&&fee.payable?saleFigure('Referral fee',terms+' · '+fee.recipient):''}</span>`;
+    return `${commissionPair(l,{showRate:true})}<span class="os-sale-facts">${saleFigure(settled?'Settlement date':'Expected settlement',dateLabel(l.settlementDate))}${saleFigure('Referral fee payable',fee.payable?'Yes':'No')}${!compact&&fee.payable?saleFigure('Referral fee',terms+' · '+fee.recipient):''}</span>`;
+  }
+  function inspectionAction(l){
+    return l.stage==='Sold'&&!l.archived?'<button type="button" class="os-inspection-book" data-os="book-inspection" data-id="'+esc(l.id)+'" aria-label="Book pre-settlement inspection for '+esc(l.address)+'"><span>Pre-settlement inspection</span><span class="os-inspection-book-link">Book <i aria-hidden="true">›</i></span></button>':'';
   }
   function listingRows(list,allCount){const today=env.today();return list.length?list.map(l=>{
     const queue=actionQueue([l],{mine:false}),overdue=queue.filter(r=>r.task.dueDate<today).length,next=queue[0]?.task,date=campaignNextDate(l,today),blocked=outbox.some(op=>op.listingId===l.id&&op.state==='blocked');
-    return `<button class="os-listing-row" type="button" data-os="open" data-id="${esc(l.id)}"><span><span class="os-record-stage${overdue?' is-urgent':''}">${esc(l.archived?'Archived':l.stage)}${blocked?'<em>Review unsynced changes</em>':overdue?`<em>${overdue} overdue</em>`:''}</span><strong>${esc(l.address)}</strong><small>${esc([l.suburb,l.vendorName].filter(Boolean).join(' · '))}</small>${isSoldCampaign(l)&&['Sold','Settled'].includes(stage)?`<span class="os-sold-list-figures">${saleSnapshot(l,{compact:true})}</span>`:''}${next?`<span class="os-next-line"><i aria-hidden="true">↳</i> ${esc(next.title)}<small>${dueLabel(next.dueDate)} · ${esc(name(next.assignedToUid))}</small></span>`:date?`<span class="os-next-line">${esc(date[0])} · ${dateLabel(date[1])}</span>`:'<span class="os-next-line">No open actions</span>'}</span><span class="os-row-end"><span class="os-agent-mark" aria-label="Lead ${esc(name(l.leadUid))}">${esc(initials(name(l.leadUid)))}</span><i aria-hidden="true">›</i></span></button>`;
+    const sold=isSoldCampaign(l)&&['Sold','Settled'].includes(stage);
+    const nextLine=next?`<span class="os-next-line"><i aria-hidden="true">↳</i> ${esc(next.title)}<small>${dueLabel(next.dueDate)} · ${esc(name(next.assignedToUid))}</small></span>`:sold?'':date?`<span class="os-next-line">${esc(date[0])} · ${dateLabel(date[1])}</span>`:'<span class="os-next-line">No open actions</span>';
+    const row=`<button class="os-listing-row" type="button" data-os="open" data-id="${esc(l.id)}"><span><span class="os-record-stage${overdue?' is-urgent':''}">${esc(l.archived?'Archived':l.stage)}${blocked?'<em>Review unsynced changes</em>':overdue?`<em>${overdue} overdue</em>`:''}</span><strong>${esc(l.address)}</strong>${sold?'':`<small>${esc([l.suburb,l.vendorName].filter(Boolean).join(' · '))}</small>`}${nextLine}</span><span class="os-row-end"><span class="os-agent-mark" aria-label="Lead ${esc(name(l.leadUid))}">${esc(initials(name(l.leadUid)))}</span><i aria-hidden="true">›</i></span></button>`;
+    return sold?`<article class="os-sold-list-card">${row}<div class="os-sold-list-figures">${saleSnapshot(l,{compact:true})}</div>${inspectionAction(l)}</article>`:row;
   }).join(''):`<div class="os-empty"><span class="os-empty-mark" aria-hidden="true">↗</span><h3>${allCount?'No matching campaigns':'Your next listing starts here'}</h3><p>${allCount?'Try another address, stage or responsibility.':'Bring the vendor, team and next steps into one place. Start from a contact or add a campaign.'}</p>${allCount?'':button('Create your first campaign','new','','primary')}</div>`}
   const initials=value=>String(value).split(/\s+/).filter(Boolean).slice(0,2).map(p=>p[0]).join('').toUpperCase();
   const dueLabel=date=>date===env.today()?'Today':date<env.today()?'Overdue · '+dateLabel(date):dateLabel(date);
@@ -1049,21 +1094,22 @@ export function createOperatingSystem(env,practice=null){
       editor.nextMove=d.nextMove===true;editor.nextMoveTaskId=editor.nextMove?d.nextMoveTaskId||'':'';
       const linked=editor.nextMoveTaskId&&l.tasks.find(t=>t.id===editor.nextMoveTaskId&&t.relatedBuyerId===itemId&&t.status!=='done'&&t.assignedToUid===context.uid);
       const hasFollowup=editor.nextMove&&l.tasks.some(t=>t.relatedBuyerId===itemId&&t.status!=='done'&&validDate(t.dueDate));
-      const outcome=`<label>${inRun?'Outcome':'Call outcome'}<select name="outcome"${inRun?' required':''}>${inRun?'<option value="">Choose an outcome</option>':''}${(inRun?['Connected','No answer','Left voicemail']:['Connected','No answer','Left voicemail','Cancelled']).map(v=>`<option>${v}</option>`).join('')}</select></label>`;
+      const outcome=`<label>${inRun?'Outcome':'Call outcome'}<select name="outcome"${inRun?' required':''}>${inRun?'<option value="">Choose an outcome</option>':''}${(inRun?['Connected','No answer','Left voicemail','Wrong / disconnected']:['Connected','No answer','Left voicemail','Wrong / disconnected','Cancelled']).map(v=>`<option>${v}</option>`).join('')}</select></label>`;
       const note=`<label>${inRun?'Note':'Conversation note'}<textarea name="note" rows="${inRun?2:4}" maxlength="2000"${inRun?' placeholder="What did they say?"':''}></textarea></label>`;
       const interest=inRun?`<fieldset class="os-run-interest"><legend>Property interest</legend><div>${[['Low','Cold'],['Medium','Warm'],['High','Hot']].map(([value,label])=>`<label><input type="radio" name="interestLevel" value="${value}"${value===d.interestLevel?' checked':''}><span>${label}</span></label>`).join('')}</div></fieldset>`:`<label>Interest<select name="interestLevel">${['','Low','Medium','High'].map(v=>`<option${v===d.interestLevel?' selected':''}>${v}</option>`).join('')}</select></label>`;
       const contract=`<label class="os-checkbox-label os-run-contract"><input type="checkbox" name="contractTaken"${d.contractTaken?' checked':''}> Contract taken</label>`;
       const followup=linked?`<label>${inRun?'':'Existing follow-up · '}${esc(linked.title)}<select name="nextMoveAction" aria-label="Existing follow-up"><option value="keep">Keep ${esc(dateLabel(linked.dueDate))}</option><option value="complete">Mark complete</option><option value="move">Change date</option></select></label><div data-next-move-date hidden>${field('New follow-up date','nextMoveDate',linked.dueDate,'date','min="'+env.today()+'" disabled')}</div>`:hasFollowup?'':callTaskFields(inRun);
-      const guidance=linked?'Blank interest leaves it unchanged.':hasFollowup?'A dated follow-up is already linked. Open the buyer’s row to review it.':'No answer and voicemail need a dated callback task. Blank interest leaves it unchanged.';
+      const guidance=linked?'Blank interest leaves it unchanged.':hasFollowup?'A dated follow-up is already linked. Open the buyer’s row to review it.':'Unsuccessful attempts need a dated callback task. Blank interest leaves it unchanged.';
       fields=inRun?`${runHeader}<div class="os-run-fields">${outcome}${note}${interest}${contract}${offerSlider(l,d.offer,{callback:true})}${linked?`<details class="os-disclosure os-run-followup"><summary>Follow-up · ${esc(dateLabel(linked.dueDate))}</summary>${followup}</details>`:hasFollowup?'<small class="os-muted">Follow-up already scheduled</small>':followup}</div>`:`${runHeader}${outcome}${note}${interest}${contract}${offerSlider(l,d.offer,{callback:true})}<p class="os-muted">${guidance}</p>${followup}`;
-    }else if(kind==='vendor-call'){title='Log vendor call';fields=`<p>${esc(d.name)} · ${esc(l.address)}</p><p class="os-muted">Outcome and note are shared in campaign History.</p><label>Outcome<select name="outcome">${['Connected','No answer','Left voicemail','Cancelled'].map(x=>`<option>${x}</option>`).join('')}</select></label><label>Conversation note<textarea name="note" maxlength="2000" rows="5"></textarea></label>${callTaskFields()}`;editor.vendor=d;editor.callId=d.callId||newId();}else if(kind==='link'){title='Add campaign link';fields=field('Link label','label',d.label,'text','required maxlength="120"')+field('Web address','url',d.url,'url','required maxlength="1500" placeholder="https://"');}
+    }else if(kind==='vendor-call'){title='Log vendor call';fields=`<p>${esc(d.name)} · ${esc(l.address)}</p><p class="os-muted">Outcome and note are shared in campaign History.</p><label>Outcome<select name="outcome">${['Connected','No answer','Left voicemail','Wrong / disconnected','Cancelled'].map(x=>`<option>${x}</option>`).join('')}</select></label><label>Conversation note<textarea name="note" maxlength="2000" rows="5"></textarea></label>${callTaskFields()}`;editor.vendor=d;editor.callId=d.callId||newId();}else if(kind==='link'){title='Add campaign link';fields=field('Link label','label',d.label,'text','required maxlength="120"')+field('Web address','url',d.url,'url','required maxlength="1500" placeholder="https://"');}
     else {title='Add team update';fields=`<label>Update<textarea name="message" rows="6" maxlength="2000" required>${esc(d.message)}</textarea></label>`;}
     root().innerHTML=`<div class="os-detail-nav">${editor.followupRunId?button('‹ Pause','run-pause',l.id):button('‹ Cancel','cancel-editor')}<strong>${title}</strong></div><form id="osEditor" class="os-editor${editor.followupRunId?' agnt-session os-run-form':''}" data-kind="${kind}">${fields}<p id="osFormError" class="os-overdue" role="alert"></p><div class="os-editor-actions${editor.followupRunId?' agnt-session-primary':''}"><button type="submit" class="primary">${editor.followupRunId?'Save & next':'Save '+(kind==='listing'?'campaign':kind==='stage'?'stage':kind==='task'?'action':kind==='buyer'?'buyer':kind==='link'?'link':kind==='vendor-call'?'call':kind==='buyer-call'&&editor.nextMove?'outcome':'update')}</button>${editor.followupRunId?button('Skip buyer','run-skip',l.id):button('Cancel','cancel-editor')}</div></form>`;
     if(l&&kind==='listing')root().insertAdjacentHTML('beforeend',blockedListingMarkup(l)+archiveControl(l));
     if(draft&&kind!=='listing')fillDraft(draft);
+    if(kind==='buyer-call'||kind==='vendor-call')mountCallOutcome(root().querySelector('#osEditor [name=outcome]'));
     if(editor.followupRunId){
       const form=root().querySelector('#osEditor');
-      if(['No answer','Left voicemail'].includes(form.elements.outcome.value)||draft?.callTaskTitle||['move','complete'].includes(draft?.nextMoveAction)){
+      if(['No answer','Left voicemail','Wrong / disconnected'].includes(form.elements.outcome.value)||draft?.callTaskTitle||['move','complete'].includes(draft?.nextMoveAction)){
         const follow=form.querySelector('.os-run-followup');if(follow)follow.open=true;
       }
     }
@@ -1193,7 +1239,7 @@ export function createOperatingSystem(env,practice=null){
           if(editing.followupRunId){advanceFollowupRun(l,editing.followupRunId);return;}
           editor=null;viewDraft=null;savePlace();render();return;
         }
-        if(editing.followupRunId&&!['Connected','No answer','Left voicemail'].includes(data.outcome))throw Error('Choose the call outcome.');
+        if(editing.followupRunId&&!['Connected','No answer','Left voicemail','Wrong / disconnected'].includes(data.outcome))throw Error('Choose the call outcome.');
         if(editing.followupRunId&&!runQueue(byId(l.id)).some(row=>row.buyerId===buyer.id))throw Error('This buyer is no longer eligible. Pause or skip before continuing.');
         if(data.outcome==='Cancelled'){if(editing.nextMove){cancelEditor();return;}editor=null;viewDraft=null;savePlace();render();return;}
         const linked=editing.nextMoveTaskId&&l.tasks.find(t=>t.id===editing.nextMoveTaskId&&t.relatedBuyerId===buyer.id&&t.status!=='done'&&t.assignedToUid===context.uid);
@@ -1465,6 +1511,7 @@ export function createOperatingSystem(env,practice=null){
       }
       if(action==='checklist'){if(!l)return;const next=applyChecklist(l,env.today());if(next.tasks.length===l.tasks.length)return env.toast('This stage’s checklist is already applied.');if(await enqueue(l,appendHistory(next,context.uid,'Applied '+l.stage+' checklist')))render();return}
       if(action==='contact'){env.openContact(id);return}
+      if(action==='book-inspection'){if(l?.stage==='Sold'&&!l.archived)env.bookInspection(l);return}
       if(action==='book'){if(l)env.book(l);return}
       if(action==='chase'){open('chase');return}
       if(action==='personal-followup'){env.openFollowUp(id);return}
@@ -1578,7 +1625,7 @@ export function createOperatingSystem(env,practice=null){
       if(event.target.name==='ownerShareVariation'&&ownerVariations.some(([key])=>key===event.target.value))refreshOwnerShare(l,host,event.target.value);
       return;
     }
-    if(event.target.matches('#osEditor [name=outcome]')&&editor?.followupRunId&&['No answer','Left voicemail'].includes(event.target.value)){
+    if(event.target.matches('#osEditor [name=outcome]')&&editor?.followupRunId&&['No answer','Left voicemail','Wrong / disconnected'].includes(event.target.value)){
       const follow=event.target.form.elements.callTaskTitle?.closest('details');if(follow)follow.open=true;
     }
     if(event.target.matches('#osEditor [data-offer-range],#osEditor [name=offer]')){

@@ -1,3 +1,25 @@
+AGNT v2.30.41 | Sold Campaigns & Contact Details (Beta)
+Base: v2.30.39 Field Reliability and Performance, preserving the Home metric rings.
+Replaces the v2.30.40 metric-bars experiment. Upload the contents of this ZIP to the Beta workspace only for review. AGNT has not been deployed by this build.
+
+What changed
+- People → Contacts: the primary number (mobile preferred) displays beneath the name and above the address in the list and profile, with matching secondary typography.
+- Campaigns → Sold: the saved rate sits beside the GST-inclusive amount. The ex-GST amount, settlement date and referral-fee status stay visible; fixed-fee records are labelled without an implied rate. Vendor and suburb are removed from the list summary only, and the duplicated settlement line is gone. Existing tasks still appear.
+- Sold → Pre-settlement inspection: opens AGNT’s regular calendar date and time controls with the campaign address and Attending agent set to Me. Pick a teammate when the team roster is available. Saving returns to Campaigns; the booking is a distinct inspection in the schedule (not a listing, buyer or appraisal metric). External calendar export uses the existing optional handoff. Settled campaigns still show their settlement date, with no booking action.
+- Home metric visuals and pacing logic are unchanged from v2.30.39.
+
+Validation
+- Chromium on synthetic data: light/dark at 320, 390 and 430 px; phone order and font, booking date/time, Me default and mocked teammate assignment, back/cancel and saved booking, present/future date validation, calendar export structure, percentage/fixed fee and existing referral edit.
+- Existing schedule, campaign and archive automated suites; application syntax, assets, manifest, icons, version compatibility and complete ZIP.
+- Browser service-worker upgrade from both v2.30.39 and v2.30.40, cached offline startup, rollback to v2.30.39 and Main cache isolation. No live Firebase or physical iPhone testing. Existing server-side rules and external calendar clients were not tested.
+
+Changed files
+- Function and UI: app.js, index.html, operating-system.js, operating-system.css, design-cohesion.css.
+- Version markers only: campaign-storage.js, campaign-walkthrough.js, gci-view.js, operating-system-checks.mjs, operating-system-data.js, prospecting-storage.js, runtime.js, service-worker.js.
+- Release notes: BETA-INSTALL.txt (prior notes follow below).
+- No Firebase settings, rules, Firestore paths, Apps Script, icons, Android files or GitHub Pages settings changed or required by the package.
+
+========================
 AGNT v2.30.20 | Visible Campaign Callbacks Beta
 Built only from AGNT-v2.30.19-Open-Home-Follow-up-Beta.zip.
 Baseline ZIP SHA-256: 28338be5e626fc2c2c5597f8e6de1b73ac0b188c49f2c5edad18aeb36c8716bb

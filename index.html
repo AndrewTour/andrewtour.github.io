@@ -9,11 +9,11 @@
 <meta name="apple-mobile-web-app-title" content="AGNT">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
-<link rel="stylesheet" href="styles.css?v=2.30.39-main-rc1">
-<link rel="stylesheet" href="cleanup.css?v=2.30.39-main-rc1">
-<link rel="stylesheet" href="visual-system.css?v=2.30.39-main-rc1">
-<link rel="stylesheet" href="operating-system.css?v=2.30.39-main-rc1">
-<link rel="stylesheet" href="design-cohesion.css?v=2.30.39-main-rc1">
+<link rel="stylesheet" href="styles.css?v=2.30.42-main-rc1">
+<link rel="stylesheet" href="cleanup.css?v=2.30.42-main-rc1">
+<link rel="stylesheet" href="visual-system.css?v=2.30.42-main-rc1">
+<link rel="stylesheet" href="operating-system.css?v=2.30.42-main-rc1">
+<link rel="stylesheet" href="design-cohesion.css?v=2.30.42-main-rc1">
 <title>AGNT</title>
 </head>
 <body>
@@ -606,7 +606,7 @@
         <div id="appointmentEditHeader" class="appointment-edit-header" hidden><div><span>APPOINTMENTS</span><h2>Editing Appointment</h2></div><button id="closeAppointmentEditor" type="button" aria-label="Close appointment editor">×</button></div>
         <div id="appointmentProspectFlowHeader" class="appointment-prospect-flow hidden"><button id="cancelProspectAppointmentFlow" type="button" aria-label="Return to prospecting session">‹</button><div><span id="appointmentProspectFlowKicker">APPOINTMENT BOOKED</span><strong id="appointmentProspectFlowName"></strong><small id="appointmentProspectFlowMeta">Complete the booking to save the session outcome.</small></div></div>
         <label class="appointment-contact-picker">Contact name<div class="appointment-contact-input"><input id="appointmentContactName" type="text" placeholder="Search contacts or enter a name" autocomplete="off" autocapitalize="words" required><div id="appointmentContactSuggestions" class="appointment-contact-suggestions hidden" role="listbox"></div></div></label>
-        <label>Contact number<input id="appointmentContactNumber" type="tel" placeholder="04xx xxx xxx" autocomplete="tel" inputmode="tel" required></label>
+        <label class="appointment-contact-phone">Contact number<input id="appointmentContactNumber" type="tel" placeholder="04xx xxx xxx" autocomplete="tel" inputmode="tel" required></label>
         <label>Property address<input id="appointmentAddress" type="text" placeholder="14 Calla Grove, Pendle Hill" autocomplete="street-address" required></label>
         <input id="appointmentContext" type="hidden">
         <div class="appointment-schedule">
@@ -618,7 +618,9 @@
           <label><input type="radio" name="appointmentType" value="MAP"><span>MAP</span></label>
           <label><input type="radio" name="appointmentType" value="LAP"><span>LAP</span></label>
           <label><input type="radio" name="appointmentType" value="OFI"><span>OFI</span></label>
+          <input id="appointmentInspectionType" type="radio" name="appointmentType" value="PSI" hidden>
         </fieldset>
+        <label id="appointmentAssigneeField" class="hidden">Attending agent<select id="appointmentAssignee"><option>Me</option></select></label>
         <div id="ofiOptions" class="ofi-options hidden">
           <div class="ofi-duration-summary"><span>OPEN FOR INSPECTION</span><strong id="ofiDurationText">30 minute booking</strong><small id="ofiSchedulePreview">Select a time to preview the booking.</small></div>
           <label class="auction-toggle"><input id="appointmentAuction" type="checkbox"><span><b>Auction</b><small>OFI changes to 15 minutes and the auction starts immediately after.</small></span><i aria-hidden="true"></i></label>
@@ -1144,7 +1146,7 @@ Thanks,
         </div></details>
         <button id="signOut" class="danger">Sign out</button>
         <p id="modeNote"></p>
-        <small class="release-version">AGNT v2.30.39</small>
+        <small class="release-version">AGNT v2.30.42</small>
       </div>
     </section>
   </main>
@@ -1281,11 +1283,11 @@ Thanks,
     <div class="action-sheet-handle"></div>
     <div class="action-sheet-head"><div><small>CALL OUTCOME</small><h2 id="manualCallOutcomeTitle">How did the call go?</h2><p id="manualCallOutcomeNumber"></p></div><button id="closeManualCallOutcome" type="button" class="action-sheet-close" aria-label="Close">×</button></div>
     <div id="manualCallSavedContact" class="manual-call-saved-contact" hidden></div>
-    <div id="manualCallOutcomeOptions" class="manual-call-outcome-options">
+    <div id="manualCallOutcomeOptions" class="manual-call-outcome-options"><div class="call-outcome-row" role="group" aria-label="Call outcome">
       <button type="button" data-manual-call-outcome="Connected"><span>Connected</span></button>
-      <button type="button" data-manual-call-outcome="Left voicemail"><span>Left voicemail</span></button>
+      <button type="button" data-manual-call-outcome="Left voicemail" aria-label="Left voicemail"><span>Voicemail</span></button>
       <button type="button" data-manual-call-outcome="No answer"><span>No answer</span></button>
-      <button type="button" data-manual-call-outcome="Wrong / disconnected"><span>Wrong / disconnected</span></button>
+      <button type="button" data-manual-call-outcome="Wrong / disconnected" aria-label="Disconnected or bad number"><span class="call-long-label">Disconnected</span><span class="call-short-label" aria-hidden="true">Bad number</span></button></div>
       <button type="button" class="manual-call-cancelled" data-manual-call-outcome="Cancelled"><span>Cancelled / did not call</span></button>
     </div>
     <form id="buyerCallLogForm" class="buyer-call-log-form hidden">
@@ -1307,7 +1309,7 @@ Thanks,
 
 
 
-<script src="runtime.js?v=2.30.39-main-rc1"></script>
-<script type="module" src="app.js?v=2.30.39-main-rc1"></script>
+<script src="runtime.js?v=2.30.42-main-rc1"></script>
+<script type="module" src="app.js?v=2.30.42-main-rc1"></script>
 </body>
 </html>

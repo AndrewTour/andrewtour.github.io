@@ -535,7 +535,6 @@ html body #app #listingsView .os-run-entry button {padding-inline:0;font-size:12
 #listingsView .os-sale-summary .os-commission-pair b{font-size:19px;letter-spacing:-.02em}
 #listingsView .os-sold-list-figures{display:grid;gap:8px;padding:9px 0 3px}
 #listingsView .os-sold-list-figures .os-sale-figure small{line-height:1.25}
-#listingsView .os-listing-row:has(.os-sold-list-figures)>span:first-child{min-width:0}
 #listingsView .os-referral-editor{display:grid;gap:8px;margin-top:10px}
 #listingsView .os-referral-editor .os-form-grid>p{grid-column:1/-1;margin:0}
 #listingsView .os-referral-editor .os-checkbox-label{min-height:44px}
@@ -626,3 +625,27 @@ html body #app #listingsView .os-run-form[data-run-density=roomy] .os-editor-act
 /* Keep the Save row after the inputs when an on-screen keyboard needs room. */
 html body #app #listingsView:has(.os-run-form[data-run-keyboard]) {max-height:var(--run-keyboard-height);flex-shrink:1}
 #listingsView .os-run-form[data-run-keyboard] .os-editor-actions {position:static}
+
+/* Sold: one quiet summary and a distinct, full-width inspection action. */
+#listingsView .os-sold-list-card{border-bottom:1px solid var(--ds-rule);padding:6px 0 10px}
+html body #app #listingsView .os-sold-list-card .os-listing-row{border-bottom:0;padding:8px 0 2px;gap:8px}
+#listingsView .os-sold-list-card .os-listing-row>span:first-child{min-width:0}
+#listingsView .os-sold-list-card .os-listing-row strong{margin:4px 0 3px;font-size:17px}
+#listingsView .os-sold-list-card .os-row-end{flex-direction:row;gap:8px;flex-basis:auto;align-self:center}
+#listingsView .os-sold-list-card .os-next-line{margin:3px 0}
+#listingsView .os-sold-list-figures{gap:9px;padding:5px 0 6px}
+#listingsView .os-sale-rate{text-transform:none!important;color:var(--ds-muted);font-size:11px;font-weight:450;white-space:nowrap}
+html body #app #listingsView .os-inspection-book{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:44px;
+  padding:5px 0 0;margin-top:3px;border:0;border-top:1px solid var(--ds-rule);border-radius:0;
+  color:var(--ds-secondary);text-align:left;text-transform:none!important;font-size:12px;font-weight:500;
+}
+#listingsView .os-inspection-book-link{color:var(--ds-accent);white-space:nowrap}
+#listingsView .os-inspection-book-link i{font-style:normal;margin-left:3px}
+
+#listingsView .os-inspection-book>span:first-child{text-transform:none!important}
+
+/* Keep the short-height run on one screen: offer left, contract/follow-up right. */
+#listingsView .os-run-form[data-run-density=compact] .os-run-fields:not(:has(.os-run-followup[open],.os-offer-slider details[open]))>.os-offer-slider{grid-column:1;grid-row:3/span 2}
+#listingsView .os-run-form[data-run-density=compact] .os-run-fields:not(:has(.os-run-followup[open],.os-offer-slider details[open]))>.os-run-contract{grid-column:2;grid-row:3;align-self:end}
+#listingsView .os-run-form[data-run-density=compact] .os-run-fields:not(:has(.os-run-followup[open],.os-offer-slider details[open]))>:is(.os-run-followup,.os-muted){grid-column:2;grid-row:4;align-self:start}
