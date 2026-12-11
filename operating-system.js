@@ -1,4 +1,4 @@
-// AGNT Campaign workspace 2.31.4
+// AGNT Campaign workspace 2.31.5
 import {openCampaignStorage} from './campaign-storage.js';
 import {splitCampaignAddress,campaignPropertyMatches} from './campaign-contacts.js';
 import {gciPerformance} from './gci-data.js';

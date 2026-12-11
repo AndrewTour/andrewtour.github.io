@@ -795,3 +795,19 @@ html[data-theme=dark] .shared-inbox-panel{background:var(--ds-surface,#191919)}
 .shared-inbox-head button{min-width:44px;min-height:44px;font-size:24px}
 .shared-inbox-row{width:100%;text-align:left;padding:8px 0;border-top:1px solid var(--ds-rule);font-size:13px}
 .shared-inbox-toggle:focus-visible,.shared-inbox-head button:focus-visible,.shared-inbox-row:focus-visible{outline:2px solid var(--ds-accent);outline-offset:-2px}
+
+/* One compact trigger for the same teammate selector in each capture/profile surface. */
+.shared-pilot .shared-share-picker{padding:0;margin:6px 0;border:0}
+.shared-pilot .shared-share-picker>summary{display:flex;align-items:center;gap:9px;min-height:44px;padding:0 10px;border:1px solid var(--ds-rule);border-radius:8px;cursor:pointer;font-size:14px;font-weight:600}
+.shared-share-picker>summary::-webkit-details-marker{display:none}
+.shared-share-picker>summary>span:first-child{white-space:nowrap}
+.shared-share-picker>summary>[data-share-selection]{min-width:0;margin-inline-start:auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ds-secondary);font-size:12px;font-weight:500}
+.shared-share-picker>summary>svg{width:16px;height:16px;flex:none;margin-inline-start:auto;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.shared-share-picker>summary>[data-share-selection]:not([hidden])+svg{margin-inline-start:0}
+.shared-share-picker[open]>summary>svg{transform:rotate(180deg)}
+.shared-share-picker>summary:focus-visible{outline:2px solid var(--ds-accent);outline-offset:2px}
+.shared-share-options{padding:2px 10px 8px;border-bottom:1px solid var(--ds-rule)}
+.shared-pilot .shared-share-picker .shared-contact-member{gap:10px;margin:0;border-bottom:1px solid var(--ds-rule);font-size:14px}
+.shared-pilot .shared-share-picker .shared-contact-member input[type=checkbox]{width:17px;height:17px;flex:none;margin:0;accent-color:var(--ds-accent)}
+.shared-share-options>small{display:block;padding:8px 0;color:var(--ds-secondary);font-size:12px;line-height:1.35}
+.shared-share-options>[data-save-shared-access]{min-height:44px}

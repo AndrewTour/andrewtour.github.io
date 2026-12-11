@@ -1,4 +1,4 @@
-// AGNT shared contacts 2.31.4. The emulator is separate from the Main feature and can never select production.
+// AGNT shared contacts 2.31.5. The emulator is separate from the Main feature and can never select production.
 export const sharedEmulator=['localhost','127.0.0.1'].includes(location.hostname)&&new URLSearchParams(location.search).get('shared-contact-pilot')==='1';
 export const PILOT_PROJECT='demo-agnt-shared';
 export const sharedContactsEnabled=sharedEmulator||location.hostname==='andrewtour.github.io';
