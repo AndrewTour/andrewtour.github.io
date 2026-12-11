@@ -1,4 +1,4 @@
-// AGNT Campaign storage 2.30.43
+// AGNT Campaign storage 2.30.44
 // Per-account/workspace rows. Firestore remains the cloud source of truth.
 const databaseName='agnt-campaign-cache-v2';
 const stores=['workspace','drafts','campaigns','outbox','migration'];

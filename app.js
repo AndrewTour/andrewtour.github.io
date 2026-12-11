@@ -101,16 +101,11 @@ const operatingSystem=createOperatingSystem({
     openBuyerEditor(existing,{name:buyer.name,phone:buyer.phone},{inspectionSource:source,runReturnDepth:source.runId?workflowDetailReturns.length:null});
   },
   openContact:id=>{rememberDetailReturn();setProspectorSection('contacts',{render:false});switchView('prospectingView');renderProspectDetail(id);},
-  bookInspection:listing=>{
-    const form=$('#appointmentForm');
-    openWorkspaceRoute('new-booking');
-    form.reset();resetAppointmentContactLink();editingAppointment=null;appointmentEditReturnState=null;pendingProspectAppointmentFlow=null;
-    $('#appointmentAddress').value=[listing.address,listing.suburb].filter(Boolean).join(', ');
-    $('#appointmentDatePicker').value=todayKey();$('#appointmentTime').value='12:00';
-    $('#appointmentInspectionType').checked=true;
-    renderAppointmentAssigneePicker(uid);updateOfiFormState();renderAppointments();
-  },
-  book:(listing,buyer=null)=>{openWorkspaceRoute('new-booking');const person=buyer||{name:listing.vendorName,phone:listing.vendorPhone,contactId:listing.contactId,contactOwnerUid:listing.contactOwnerUid};const form=$('#appointmentForm');if(form){$('#appointmentContactName').value=person.name;$('#appointmentContactNumber').value=person.phone||'';$('#appointmentAddress').value=[listing.address,listing.suburb].filter(Boolean).join(', ');appointmentLinkedProspectId=person.contactOwnerUid===uid?person.contactId:'';if(buyer){const bap=$('.appointment-types input[value="BAP"]');if(bap)bap.checked=true;updateOfiFormState();}}}
+  inspectionEntries:campaignInspectionEntries,
+  exportInspection:exportCampaignInspection,
+  bookInspection:(listing,owners,key)=>openCampaignBooking(listing,{inspection:true,owners,key}),
+  book:(listing,buyer,key)=>openCampaignBooking(listing,{buyer,key})
+
 
 });
 const emailImports=createEmailImports({context:()=>({uid,email:currentUser?.email||'',teamId:accountMode==='team'?teamId:'',teamName:accountMode==='team'?teamName:''}),db:()=>db,toast});
@@ -244,7 +239,7 @@ function returnFromBooking(){
   if(pendingProspectAppointmentFlow){cancelProspectAppointmentFlow();return}
   if(editingAppointment){closeAppointmentEditor();return}
   const form=$('#appointmentForm');
-  if(bookingIsInspection()){clearInspectionBooking();}
+  clearCampaignBooking();
   if(siriAppointmentDrafts.has(form)){
     if(!confirm('Discard this appointment draft?'))return;
     form.reset();resetAppointmentContactLink();updateOfiFormState();
@@ -1611,7 +1606,7 @@ function appointmentMarketPulsePointMarkup(point={}){
   return`<div class="appointment-market-point"><span class="appointment-market-point-tag ${escapeHtml(point.kind)}">${escapeHtml(point.label)}</span><div><strong>${escapeHtml(point.address)}</strong>${meta?`<small>${escapeHtml(meta)}</small>`:''}${movement?`<em>${escapeHtml(movement)}</em>`:''}</div></div>`
 }
 function appointmentMarketPulseMarkup(a={},sourceDate=''){
-  if(isOfiAppointment(a)||appointmentLifecycle(a,sourceDate)!=='upcoming')return'';const intel=appointmentMarketPulseIntelligence(a);if(!intel)return'';
+  if(appointmentType(a)==='PSI'||a.campaignBooking||isOfiAppointment(a)||appointmentLifecycle(a,sourceDate)!=='upcoming')return'';const intel=appointmentMarketPulseIntelligence(a);if(!intel)return'';
   const activity=intel.activity.join(' · '),prices=intel.priceLabels.join(' · '),detail=[prices,intel.movement].filter(Boolean).join(' · '),exportId=calendarExportId(a,sourceDate);
   return`<button class="appointment-market-intel" type="button" data-open-market-insights="${escapeHtml(exportId)}" aria-label="Open Market Insights for ${escapeHtml(a.address||'this appointment')}"><span class="appointment-market-intel-head"><span>MARKETPULSE</span><b>${escapeHtml(intel.suburb)} · ${escapeHtml(intel.category)}</b><em>${escapeHtml(intel.recency)}</em></span><span class="appointment-market-intel-copy"><strong>${escapeHtml(activity)}</strong>${detail?`<small>${escapeHtml(detail)}</small>`:''}</span><span class="appointment-market-intel-chevron" aria-hidden="true">›</span></button>`
 }
@@ -1658,7 +1653,7 @@ function calendarExportStorageKey(){return `${storagePrefix(uid)}calendar-export
 function calendarExportIds(){try{return new Set(JSON.parse(localStorage.getItem(calendarExportStorageKey())||'[]'))}catch{return new Set()}}
 function calendarExportId(a,sourceDate=''){return String(a.id||`${sourceDate}|${appointmentType(a)}|${appointmentScheduledDate(a,sourceDate)}|${a.time||''}|${a.address||''}|${a.contactName||a.name||''}`)}
 function appointmentAddedToCalendar(a,sourceDate=''){return calendarExportIds().has(calendarExportId(a,sourceDate))}
-function markAppointmentAddedToCalendar(a,sourceDate=''){const ids=calendarExportIds();ids.add(calendarExportId(a,sourceDate));localStorage.setItem(calendarExportStorageKey(),JSON.stringify([...ids]));renderAppointments()}
+function markAppointmentAddedToCalendar(a,sourceDate=''){const ids=calendarExportIds();ids.add(calendarExportId(a,sourceDate));localStorage.setItem(calendarExportStorageKey(),JSON.stringify([...ids]));renderAppointments();operatingSystem.refreshInspectionRows()}
 function escapeIcs(value){return String(value??'').replace(/\\/g,'\\\\').replace(/\r?\n/g,'\\n').replace(/,/g,'\\,').replace(/;/g,'\\;')}
 function icsLocalDateTime(date,time){return `${String(date||'').replace(/-/g,'')}T${String(time||'00:00').replace(':','')}00`}
 function appointmentCalendarFile(a,sourceDate=''){
@@ -2775,9 +2770,62 @@ function appointmentCardMarkup(entry,{dailyLog=false,history=false}={}){
     <div class="appointment-followup-actions">${actions}</div>
   </article>`;
 }
+let campaignAppointmentDraft=null;
+function campaignBookingPerson(person){
+  const own=person?.contactOwnerUid===uid&&person.contactId?prospectById(person.contactId):null;
+  return {name:own?.name||person?.name||'',phone:(own&&primaryProspectPhone(own))||person?.phone||'',id:own?.id||''};
+}
+function applyCampaignBookingPerson(person){
+  const {name,phone,id}=campaignBookingPerson(person);
+  $('#appointmentContactName').value=name;$('#appointmentContactNumber').value=phone;appointmentLinkedProspectId=id;
+}
+function openCampaignBooking(listing,{buyer,inspection=false,owners=[],key}={}){
+  const form=$('#appointmentForm');
+  openWorkspaceRoute('new-booking');
+  form.reset();resetAppointmentContactLink();editingAppointment=null;appointmentEditReturnState=null;pendingProspectAppointmentFlow=null;
+  campaignAppointmentDraft={owner:uid,epoch:accountStateEpoch,key,people:[]};
+  $('#appointmentAddress').value=[listing.address,listing.suburb].filter(Boolean).join(', ');
+  $('#appointmentDatePicker').value=todayKey();$('#appointmentTime').value='12:00';
+  if(inspection){
+    const select=$('#appointmentCampaignContact'),buyers=listing.buyers.filter(person=>person.name&&person.status!=='Not proceeding'),successful=buyers.filter(person=>person.status==='Successful buyer');
+    const eligibleOwners=owners.filter(person=>person.name&&person.name!=='Vendor details required');
+    const people=campaignAppointmentDraft.people=[...eligibleOwners.map(person=>({...person,kind:'Vendor'})),...buyers.map(person=>({...person,kind:person.status==='Successful buyer'?'Purchaser':'Buyer'}))];
+    const defaultIndex=successful.length===1?eligibleOwners.length+buyers.indexOf(successful[0]):eligibleOwners.length?0:-1;
+    select.replaceChildren(new Option('Not set',''),...people.map((person,index)=>new Option(campaignBookingPerson(person).name+' · '+person.kind,String(index))));
+    select.value=defaultIndex<0?'':String(defaultIndex);
+    applyCampaignBookingPerson(people[defaultIndex]);
+    $('#appointmentInspectionType').checked=true;
+    renderAppointmentAssigneePicker(uid);
+  }else{
+    applyCampaignBookingPerson(buyer||{name:listing.vendorName,phone:listing.vendorPhone,contactId:listing.contactId,contactOwnerUid:listing.contactOwnerUid});
+    if(buyer)$('.appointment-types input[value="BAP"]').checked=true;
+  }
+  updateOfiFormState();renderAppointments();
+}
+function currentAppointmentCampaign(){
+  const draft=campaignAppointmentDraft,scope=accountMode==='team'?teamId:'solo';
+  return draft?.owner===uid&&draft.epoch===accountStateEpoch&&draft.key?.scope===scope&&draft.key.mode===accountMode?draft.key:null;
+}
+function campaignInspectionEntries(){
+  const exported=calendarExportIds(),entries=new Map();
+  const collect=(appointment,sourceDate,isTeam=false)=>{
+    if(appointmentType(appointment)!=='PSI')return;
+    const date=appointmentScheduledDate(appointment,sourceDate),id=calendarExportId(appointment,sourceDate);if(!validDateKey(date))return;
+    if(entries.has(id))return;
+    entries.set(id,{id,campaign:appointment.campaignBooking,address:appointment.address,date,time:appointmentTimeLabel(appointment,sourceDate),at:Number(appointment.at)||0,exported:exported.has(id),appointment,sourceDate,isTeam});
+  };
+  for(const [sourceDate,day] of Object.entries(days))for(const appointment of day.appointments||[])collect(appointment,sourceDate);
+  if(accountMode==='team'&&teamId&&subscribedAppointmentTeamId===teamId)for(const appointment of assignedTeamAppointments)if(appointment.assignedToUid===uid)collect(appointment,appointment.createdDate||todayKey(),true);
+  return [...entries.values()];
+}
+function exportCampaignInspection(id){
+  const entry=campaignInspectionEntries().find(item=>item.id===id);
+  if(!entry)return toast('Inspection could not be found.');
+  if(exportAppointmentToCalendar(entry.appointment,entry.sourceDate)&&entry.isTeam)acknowledgeTeamAppointment(entry.appointment,{calendar:true});
+}
 function bookingIsInspection(){return Boolean($('#appointmentInspectionType')?.checked)}
-function clearInspectionBooking(){
-  if(!bookingIsInspection()||editingAppointment)return;
+function clearCampaignBooking(){
+  if((!bookingIsInspection()&&!campaignAppointmentDraft)||editingAppointment)return;
   $('#appointmentForm').reset();resetAppointmentContactLink();$('#appointmentFormError').classList.add('hidden');
   updateOfiFormState();
 }
@@ -2788,6 +2836,7 @@ function updateOfiFormState(){
   $('.appointment-types').hidden=inspection;
   const newInspection=inspection&&!editingAppointment;
   $('#appointmentAssigneeField').classList.toggle('hidden',!newInspection);
+  $('#appointmentCampaignContactField').classList.toggle('hidden',!newInspection);
   for(const selector of ['.appointment-contact-picker','.appointment-contact-phone'])$('#appointmentForm').querySelector(selector).classList.toggle('hidden',newInspection);
   $('#appointmentAddress').readOnly=newInspection;
   for(const id of ['#appointmentContactName','#appointmentContactNumber'])$('#appointmentForm')?.querySelector(id)?.toggleAttribute('required',!isOfi&&!inspection);
@@ -3024,11 +3073,11 @@ function teamAppointmentSetterFirstName(name=''){const clean=String(name||'A tea
 function maybeShowTeamAppointmentNotice(){if(teamAppointmentNoticeOpen||!cloud||accountMode!=='team'||!teamId||$('#app')?.classList.contains('hidden')||!$('#returningSnapshotScreen')?.classList.contains('hidden'))return;const next=assignedTeamAppointments.filter(a=>!a.acknowledgedAt&&a.setterUid!==uid&&!dismissedTeamAppointmentNotices.has(String(a.teamAppointmentId||a.id))).sort((a,b)=>(Number(a.at)||0)-(Number(b.at)||0))[0];if(!next)return;pendingTeamAppointmentNotice=next;teamAppointmentNoticeOpen=true;const modal=$('#teamAppointmentNotice');if(!modal)return;const setter=teamAppointmentSetterFirstName(next.setterName),label=teamAppointmentConfirmationLabel(appointmentType(next));$('#teamAppointmentNoticeTitle').textContent=`${setter} booked this ${label} for you.`;$('#teamAppointmentNoticeType').textContent=appointmentType(next);$('#teamAppointmentNoticeContact').textContent=next.contactName||'Contact not recorded';$('#teamAppointmentNoticeAddress').textContent=next.address||'Address not recorded';$('#teamAppointmentNoticeWhen').textContent=`${fmtDate(appointmentScheduledDate(next,next.createdDate||todayKey()))} · ${appointmentTimeLabel(next,next.createdDate||todayKey())}`;modal.classList.remove('hidden');modal.setAttribute('aria-hidden','false');modal.style.display='grid';document.body.classList.add('team-appointment-notice-open');requestAnimationFrame(()=>$('#teamAppointmentAddCalendar')?.focus({preventScroll:true}))}
 async function acknowledgeTeamAppointment(a,{calendar=false}={}){if(!a?.teamAppointmentId||!cloud||!db||!teamId)return;try{await setDoc(doc(db,'teams',teamId,'appointments',a.teamAppointmentId),{acknowledgedAt:serverTimestamp(),calendarAddedAt:calendar?serverTimestamp():a.calendarAddedAt||null,updatedAt:serverTimestamp()},{merge:true})}catch(err){console.error('Appointment acknowledgement failed',err)}}
 function hideTeamAppointmentNotice({acknowledge=true,calendar=false}={}){const modal=$('#teamAppointmentNotice');if(!modal)return;const current=pendingTeamAppointmentNotice;if(current)dismissedTeamAppointmentNotices.add(String(current.teamAppointmentId||current.id));modal.classList.add('hidden');modal.setAttribute('aria-hidden','true');modal.style.display='none';document.body.classList.remove('team-appointment-notice-open');teamAppointmentNoticeOpen=false;pendingTeamAppointmentNotice=null;teamAppointmentNoticeReturnState=null;if(acknowledge&&current){current.acknowledgedAt=current.acknowledgedAt||Date.now();if(calendar)current.calendarAddedAt=current.calendarAddedAt||Date.now();acknowledgeTeamAppointment(current,{calendar})}}
-function subscribeTeamAppointmentLayer(){if(!cloud||accountMode!=='team'||!teamId){stopTeamAppointmentLayer();return}if(subscribedAppointmentTeamId===teamId&&unsubAppointmentAssignees&&unsubAssignedTeamAppointments&&unsubAssignedTeamTasks)return;stopTeamAppointmentLayer();subscribedAppointmentTeamId=teamId;const listeningTeamId=teamId;unsubAppointmentAssignees=onSnapshot(collection(db,'teams',listeningTeamId,'members'),{includeMetadataChanges:true},snap=>{if(teamId!==listeningTeamId)return;appointmentAssignees=snap.docs.map(item=>({...item.data(),uid:item.id}));associateProfiles.start();const preferred=editingAppointment?dayData(editingAppointment.sourceDate).appointments.find(a=>String(a.id)===String(editingAppointment.id))?.assignedToUid||uid:'';renderAppointmentAssigneePicker(preferred)},err=>console.error('Appointment team list failed',err));const assignedQuery=query(collection(db,'teams',listeningTeamId,'appointments'),where('assignedToUid','==',uid));unsubAssignedTeamAppointments=onSnapshot(assignedQuery,{includeMetadataChanges:true},snap=>{if(teamId!==listeningTeamId)return;assignedTeamAppointments=snap.docs.map(item=>normaliseAssignedTeamAppointment(item.data(),item.id)).sort((a,b)=>appointmentTimestamp(a,a.createdDate||todayKey())-appointmentTimestamp(b,b.createdDate||todayKey()));renderAppointments();renderTimeline();refreshReturningSnapshotIfVisible();maybeShowTeamAppointmentNotice()},err=>console.error('Assigned appointments failed',err));unsubAssignedTeamTasks=onSnapshot(collection(db,'teams',listeningTeamId,'tasks'),{includeMetadataChanges:true},snap=>{if(teamId!==listeningTeamId)return;assignedTeamTasks=snap.docs.map(item=>normaliseAssignedTeamTask(item.data(),item.id)).filter(task=>task.assignedToUid===uid||task.setterUid===uid).sort((a,b)=>a.scheduledAt-b.scheduledAt);renderTimeline()},err=>console.error('Assigned tasks failed',err))}
-function teamAppointmentPayload(appointment,assignedToUid){const member=appointmentAssignees.find(entry=>String(entry.uid||'')===String(assignedToUid||''));return{appointmentId:String(appointment.id),contactName:appointment.contactName||'',contactNumber:appointment.contactNumber||'',address:appointment.address||'',context:appointment.context||'',date:appointmentScheduledDate(appointment,appointment.createdDate),time:appointment.time||'12:00',type:appointmentType(appointment),auction:Boolean(appointment.auction),types:[appointmentType(appointment)],createdDate:appointmentCreatedDate(appointment,appointment.createdDate),logDate:appointmentCreatedDate(appointment,appointment.createdDate),scheduledDate:appointmentScheduledDate(appointment,appointment.createdDate),scheduledAt:Number(appointment.scheduledAt)||appointmentTimestamp(appointment,appointment.createdDate),at:Number(appointment.at)||Date.now(),setterUid:uid,setterName:displayAgentName(),assignedToUid:String(assignedToUid),assignedToName:teamAppointmentMemberName(member||{uid:assignedToUid}),updatedAt:serverTimestamp()}}
+function subscribeTeamAppointmentLayer(){if(!cloud||accountMode!=='team'||!teamId){stopTeamAppointmentLayer();return}if(subscribedAppointmentTeamId===teamId&&unsubAppointmentAssignees&&unsubAssignedTeamAppointments&&unsubAssignedTeamTasks)return;stopTeamAppointmentLayer();subscribedAppointmentTeamId=teamId;const listeningTeamId=teamId;unsubAppointmentAssignees=onSnapshot(collection(db,'teams',listeningTeamId,'members'),{includeMetadataChanges:true},snap=>{if(teamId!==listeningTeamId)return;appointmentAssignees=snap.docs.map(item=>({...item.data(),uid:item.id}));associateProfiles.start();const preferred=editingAppointment?dayData(editingAppointment.sourceDate).appointments.find(a=>String(a.id)===String(editingAppointment.id))?.assignedToUid||uid:'';renderAppointmentAssigneePicker(preferred)},err=>console.error('Appointment team list failed',err));const assignedQuery=query(collection(db,'teams',listeningTeamId,'appointments'),where('assignedToUid','==',uid));unsubAssignedTeamAppointments=onSnapshot(assignedQuery,{includeMetadataChanges:true},snap=>{if(teamId!==listeningTeamId)return;assignedTeamAppointments=snap.docs.map(item=>normaliseAssignedTeamAppointment(item.data(),item.id)).sort((a,b)=>appointmentTimestamp(a,a.createdDate||todayKey())-appointmentTimestamp(b,b.createdDate||todayKey()));renderAppointments();renderTimeline();refreshReturningSnapshotIfVisible();maybeShowTeamAppointmentNotice();operatingSystem.refreshInspectionRows()},err=>console.error('Assigned appointments failed',err));unsubAssignedTeamTasks=onSnapshot(collection(db,'teams',listeningTeamId,'tasks'),{includeMetadataChanges:true},snap=>{if(teamId!==listeningTeamId)return;assignedTeamTasks=snap.docs.map(item=>normaliseAssignedTeamTask(item.data(),item.id)).filter(task=>task.assignedToUid===uid||task.setterUid===uid).sort((a,b)=>a.scheduledAt-b.scheduledAt);renderTimeline()},err=>console.error('Assigned tasks failed',err))}
+function teamAppointmentPayload(appointment,assignedToUid){const member=appointmentAssignees.find(entry=>String(entry.uid||'')===String(assignedToUid||''));return{...(appointment.campaignBooking?{campaignBooking:appointment.campaignBooking}:{}),appointmentId:String(appointment.id),contactName:appointment.contactName||'',contactNumber:appointment.contactNumber||'',address:appointment.address||'',context:appointment.context||'',date:appointmentScheduledDate(appointment,appointment.createdDate),time:appointment.time||'12:00',type:appointmentType(appointment),auction:Boolean(appointment.auction),types:[appointmentType(appointment)],createdDate:appointmentCreatedDate(appointment,appointment.createdDate),logDate:appointmentCreatedDate(appointment,appointment.createdDate),scheduledDate:appointmentScheduledDate(appointment,appointment.createdDate),scheduledAt:Number(appointment.scheduledAt)||appointmentTimestamp(appointment,appointment.createdDate),at:Number(appointment.at)||Date.now(),setterUid:uid,setterName:displayAgentName(),assignedToUid:String(assignedToUid),assignedToName:teamAppointmentMemberName(member||{uid:assignedToUid}),updatedAt:serverTimestamp()}}
 async function syncTeamAppointmentAssignment(appointment,previousAssignedToUid=''){if(!cloud||!db||accountMode!=='team'||!teamId||!appointment?.id)return;const assignedToUid=String(appointment.assignedToUid||uid),previous=String(previousAssignedToUid||''),ref=doc(db,'teams',teamId,'appointments',String(appointment.id));if(assignedToUid===uid){if(previous&&previous!==uid){const batch=writeBatch(db);batch.delete(ref);await batch.commit()}return}const payload=teamAppointmentPayload(appointment,assignedToUid);if(!previous||previous!==assignedToUid)await setDoc(ref,{...payload,acknowledgedAt:null,calendarAddedAt:null,createdAt:serverTimestamp()});else await setDoc(ref,payload,{merge:true})}
 async function removeTeamAppointmentAssignment(appointment){if(!cloud||!db||accountMode!=='team'||!teamId||!appointment?.id||!appointment.assignedToUid||appointment.assignedToUid===uid)return;const batch=writeBatch(db);batch.delete(doc(db,'teams',teamId,'appointments',String(appointment.id)));await batch.commit()}
-async function addAppointment({contactName,contactNumber,address,context='',date,time,type,auction=false,prospectId='',assignedToUid=uid}){
+async function addAppointment({contactName,contactNumber,address,context='',date,time,type,auction=false,prospectId='',assignedToUid=uid,campaignBooking=null}){
   const savingUid=uid,savingUser=currentUser,savingEpoch=accountStateEpoch,isCurrent=()=>uid===savingUid&&currentUser===savingUser&&accountStateEpoch===savingEpoch;
   const createdDate=todayKey();
   if(isPastDate(createdDate))return lockedToast();
@@ -3047,7 +3096,7 @@ async function addAppointment({contactName,contactNumber,address,context='',date
   // Linking can yield to another local change or a snapshot. Mutate the latest day.
   const d=dayData(createdDate),duplicateAfterLink=findRecentDuplicate(d);
   if(duplicateAfterLink)return duplicateAfterLink;
-  const assignedMember=appointmentAssignees.find(entry=>String(entry.uid||'')===String(assignedToUid||''));const appointment=normaliseAppointmentRecord({id:uuid(),contactName,contactNumber,address,context,date,time,type,auction:type==='OFI'&&auction,types:[type],prospectId:linkedProspect?.id||prospectId||'',assignedToUid:String(assignedToUid||uid),assignedToName:String(assignedToUid||uid)===uid?displayAgentName():teamAppointmentMemberName(assignedMember||{uid:assignedToUid}),setterUid:uid,setterName:displayAgentName(),createdDate,logDate:createdDate,scheduledDate:date,scheduledAt,at:Date.now()},createdDate);
+  const assignedMember=appointmentAssignees.find(entry=>String(entry.uid||'')===String(assignedToUid||''));const appointment=normaliseAppointmentRecord({...(campaignBooking?{campaignBooking}:{}),id:uuid(),contactName,contactNumber,address,context,date,time,type,auction:type==='OFI'&&auction,types:[type],prospectId:linkedProspect?.id||prospectId||'',assignedToUid:String(assignedToUid||uid),assignedToName:String(assignedToUid||uid)===uid?displayAgentName():teamAppointmentMemberName(assignedMember||{uid:assignedToUid}),setterUid:uid,setterName:displayAgentName(),createdDate,logDate:createdDate,scheduledDate:date,scheduledAt,at:Date.now()},createdDate);
   d.appointments.push(appointment);
   const bookedForMeta=String(assignedToUid||uid)!==String(uid)&&appointment.assignedToName?` · Booked for ${teamAppointmentSetterFirstName(appointment.assignedToName)}`:'';addEvent(d,'appointment',`${type} · ${contactName} · ${address} · booked for ${date} ${time}${bookedForMeta}`);
   days[createdDate]=d;
@@ -3090,6 +3139,10 @@ async function editAppointment({contactName,contactNumber,address,context='',dat
   const {day:d,index,appointment:existing}=latest,prospectId=linked?.id||existing.prospectId||'';
   const previousAssignedToUid=String(existing.assignedToUid||uid),assignedMember=appointmentAssignees.find(entry=>String(entry.uid||'')===String(assignedToUid||''));
   const appointment=normaliseAppointmentRecord({...existing,contactName,contactNumber,address,context,date,scheduledDate:date,time,type,auction:type==='OFI'&&auction,types:[type],scheduledAt,prospectId,assignedToUid:String(assignedToUid||uid),assignedToName:String(assignedToUid||uid)===uid?displayAgentName():teamAppointmentMemberName(assignedMember||{uid:assignedToUid}),setterUid:existing.setterUid||uid,setterName:existing.setterName||displayAgentName(),updatedAt:Date.now()},sourceDate);
+  if(type==='PSI'&&(appointment.scheduledDate!==existing.scheduledDate||appointment.time!==existing.time)){
+    const ids=calendarExportIds(),id=calendarExportId(existing,sourceDate);
+    if(ids.delete(id))try{localStorage.setItem(calendarExportStorageKey(),JSON.stringify([...ids]));}catch{}
+  }
   d.appointments[index]=appointment;addEvent(d,'appointment',`${type} · ${contactName} · appointment updated for ${date} ${time}`);days[sourceDate]=d;await saveDay(sourceDate,{awaitCloud:false});
   if(!isCurrent())return appointment;
   syncTeamAppointmentAssignment(appointment,previousAssignedToUid).catch(err=>{if(isCurrent()){console.error('Team appointment update failed',err);toast('Appointment updated. Team assignment needs sync.')}});
@@ -6808,6 +6861,7 @@ function renderDayViews({changedMetric=''}={}){
     else renderTimeline();
   }
   else if(view==='appointmentsView')renderAppointments();
+  else if(view==='listingsView')operatingSystem.refreshInspectionRows();
   else if(view==='insightsView')renderLeaderboard();
   else if(view==='settingsView')renderSettings();
 }
@@ -7346,7 +7400,7 @@ function applyWorkspaceRoute(route,entry=captureWorkflowPlace()){
   }
 }
 
-function switchView(id,{bookingMode='editor',visitListings=true}={}){if(activeViewId()==='appointmentsView'&&id!=='appointmentsView')clearInspectionBooking();if(activeViewId()==='listingsView'&&id!=='listingsView')operatingSystem.leaving();if(activeViewId()!==id)cancelWorkspaceMotion();if(!workspaceNavigationDepth){cancelPendingWorkspaceRoute();releaseInactiveWorkspaceLists(id==='prospectingView'?(prospectSection==='market'?(marketPageMode==='hub'?'market':marketPageMode):prospectSection):id);}if(id==='appointmentsView')workspaceBookingEditor=bookingMode!=='browse';if(!document.getElementById(id)?.classList.contains('view'))id='todayView';$$('.view').forEach(v=>setWorkspaceClass(v,'active',v.id===id));updateTopbar(id);updateBackTodayVisibility(id);if(id==='todayView')renderToday();if(id==='scheduleView'){setTodayPage(todayPage);if(todayPage==='overview')renderTimeline();}if(id==='appointmentsView'){$('#appointmentMainContent')?.classList.toggle('hidden',Boolean(appointmentHistoryMode));$('#appointmentHistoryScreen')?.classList.toggle('hidden',!appointmentHistoryMode);renderAppointments()}if(id==='prospectingView')renderProspecting();if(id==='insightsView')renderLeaderboard();if(id==='settingsView')renderSettings();if(id==='listingsView'&&visitListings)operatingSystem.visit();syncWorkspaceChrome(id)}
+function switchView(id,{bookingMode='editor',visitListings=true}={}){if(activeViewId()==='appointmentsView'&&id!=='appointmentsView')clearCampaignBooking();if(activeViewId()==='listingsView'&&id!=='listingsView')operatingSystem.leaving();if(activeViewId()!==id)cancelWorkspaceMotion();if(!workspaceNavigationDepth){cancelPendingWorkspaceRoute();releaseInactiveWorkspaceLists(id==='prospectingView'?(prospectSection==='market'?(marketPageMode==='hub'?'market':marketPageMode):prospectSection):id);}if(id==='appointmentsView')workspaceBookingEditor=bookingMode!=='browse';if(!document.getElementById(id)?.classList.contains('view'))id='todayView';$$('.view').forEach(v=>setWorkspaceClass(v,'active',v.id===id));updateTopbar(id);updateBackTodayVisibility(id);if(id==='todayView')renderToday();if(id==='scheduleView'){setTodayPage(todayPage);if(todayPage==='overview')renderTimeline();}if(id==='appointmentsView'){$('#appointmentMainContent')?.classList.toggle('hidden',Boolean(appointmentHistoryMode));$('#appointmentHistoryScreen')?.classList.toggle('hidden',!appointmentHistoryMode);renderAppointments()}if(id==='prospectingView')renderProspecting();if(id==='insightsView')renderLeaderboard();if(id==='settingsView')renderSettings();if(id==='listingsView'&&visitListings)operatingSystem.visit();syncWorkspaceChrome(id)}
 function returnToActiveTabRoot(id){
   if(id==='prospectingView'){
     const detail=$('#prospectDetail'),form=detail?.classList.contains('hidden')?null:detail?.querySelector('form');
@@ -7591,6 +7645,11 @@ $('#weekNext').onclick=()=>{if(leaderboardWeekOffset<0)leaderboardWeekOffset++;r
 $('#weekLast').onclick=()=>{leaderboardWeekOffset=0;renderUnifiedLeaderboard()};
 $('#scorecardPrev').onclick=()=>{scorecardWeekOffset--;renderScorecard()};$('#scorecardNext').onclick=()=>{if(scorecardWeekOffset<0)scorecardWeekOffset++;renderScorecard()};
 $('#appointmentDatePicker').onchange=()=>{};
+$('#appointmentCampaignContact').onchange=e=>{
+  if(bookingIsInspection()&&currentAppointmentCampaign()){
+    const index=e.currentTarget.value;applyCampaignBookingPerson(index===''?null:campaignAppointmentDraft.people[Number(index)]);
+  }
+};
 $('.appointment-types').onchange=updateOfiFormState;$('#appointmentTime').addEventListener('input',updateOfiFormState);$('#appointmentAuction').addEventListener('change',updateOfiFormState);
 $('#appointmentContactName').addEventListener('input',e=>{const selected=appointmentLinkedProspectId?prospectById(appointmentLinkedProspectId):null;if(selected&&e.target.value.trim()!==selected.name)appointmentLinkedProspectId='';renderAppointmentContactSuggestions()});$('#appointmentContactName').addEventListener('focus',renderAppointmentContactSuggestions);$('#appointmentContactSuggestions').addEventListener('click',e=>{const b=e.target.closest('[data-appointment-contact]');if(!b)return;selectAppointmentContact(b.dataset.appointmentContact)});$('#cancelProspectAppointmentFlow').onclick=cancelProspectAppointmentFlow;document.addEventListener('pointerdown',e=>{if(!e.target.closest('.appointment-contact-picker'))hideAppointmentContactSuggestions()});
 document.querySelector('.appointment-destination-grid').onclick=e=>{const b=e.target.closest('[data-open-appointment-history]');if(!b)return;appointmentQuickReturnHome=false;setAppointmentHistoryScreen(b.dataset.openAppointmentHistory)};
@@ -7600,10 +7659,11 @@ async function finishAppointmentFormSubmission(context,assignedToUid=uid){
   const ownsAccount=()=>context.navigationOwner===uid&&context.accountEpoch===accountStateEpoch;
   const canReturn=()=>ownsAccount()&&context.navigationEpoch===workflowEpoch&&activeViewId()==='appointmentsView'&&editingAppointment===context.editing&&(pendingProspectAppointmentFlow===context.prospectFlow||wasProspectFlow&&pendingProspectAppointmentFlow===null);
   if(!ownsAccount())return;
+  if(context.campaignBooking&&currentAppointmentCampaign()!==context.campaignBooking){toast('Campaign workspace changed. Reopen the campaign to book.');return}
   if(form.dataset.submitting==='1')return;
   const submit=$('#appointmentSubmitButton');form.dataset.submitting='1';form.setAttribute('aria-busy','true');if(submit){submit.disabled=true;submit.textContent='Saving…'}
   try{
-  const appointment=wasEditing?await editAppointment({contactName,contactNumber,address,context:appointmentContext,date,time,type,auction,assignedToUid}):await addAppointment({contactName,contactNumber,address,context:appointmentContext,date,time,type,auction,assignedToUid,prospectId:context.linkedProspectId});
+  const appointment=wasEditing?await editAppointment({contactName,contactNumber,address,context:appointmentContext,date,time,type,auction,assignedToUid}):await addAppointment({contactName,contactNumber,address,context:appointmentContext,date,time,type,auction,assignedToUid,prospectId:context.linkedProspectId,campaignBooking:context.campaignBooking});
   if(!appointment)return;
   if(!ownsAccount())return;
   if(wasProspectFlow){
@@ -7614,7 +7674,7 @@ async function finishAppointmentFormSubmission(context,assignedToUid=uid){
     return;
   }
   if(!canReturn())return;
-  if(!wasEditing&&confirm(`Add to ${calendarPreference==='apple'?'Apple':'Outlook'} Calendar?`))exportAppointmentToCalendar(appointment,appointment.createdDate);
+  if(!wasEditing&&type!=='PSI'&&confirm(`Add to ${calendarPreference==='apple'?'Apple':'Outlook'} Calendar?`))exportAppointmentToCalendar(appointment,appointment.createdDate);
   form.reset();editingAppointment=null;appointmentEditReturnState=null;appointmentLinkedProspectId='';hideAppointmentContactSuggestions();
   if(wasEditing&&returnState){appointmentDate=returnState.date;appointmentHistoryMode=returnState.historyMode;$('#appointmentMainContent')?.classList.toggle('hidden',Boolean(appointmentHistoryMode));$('#appointmentHistoryScreen')?.classList.toggle('hidden',!appointmentHistoryMode);}else{appointmentDate=viewedDate;}
   $('#appointmentDatePicker').value=appointmentDate;$('#appointmentTime').value='12:00';$('#appointmentAuction').checked=false;updateOfiFormState();workspaceBookingEditor=false;renderAppointments();updateTopbar('appointmentsView');if(workflowEntries.booking){returnWorkflowEntry('booking')}else if(wasEditing)requestAnimationFrame(()=>window.scrollTo({top:returnState?.scrollY||0,behavior:'auto'}));
@@ -7626,12 +7686,13 @@ $('#appointmentForm').onsubmit=async e=>{
   if(e.target.dataset.submitting==='1'||pendingAppointmentAssignment)return;
   const viewedDate=appointmentDate,returnState=appointmentEditReturnState;
   const contactName=$('#appointmentContactName').value.trim(),contactNumber=$('#appointmentContactNumber').value.trim(),address=$('#appointmentAddress').value.trim(),appointmentContext=cleanText($('#appointmentContext').value,1000),date=$('#appointmentDatePicker').value,time=$('#appointmentTime').value,type=$('.appointment-types input:checked')?.value||'',auction=type==='OFI'&&$('#appointmentAuction').checked,error=$('#appointmentFormError');
+  if(campaignAppointmentDraft&&!currentAppointmentCampaign()){error.textContent='Campaign workspace changed. Reopen the campaign to book.';error.classList.remove('hidden');return}
   const missing=[];if(!['OFI','PSI'].includes(type)&&!contactName)missing.push('contact name');if(!['OFI','PSI'].includes(type)&&!contactNumber)missing.push('contact number');if(!address)missing.push('property address');if(!date)missing.push('booking date');if(!time)missing.push('booking time');if(!type)missing.push('appointment type');
   if(missing.length){error.textContent=`Add ${missing.join(', ')}`;error.classList.remove('hidden');return}
   error.textContent='';error.classList.add('hidden');
   const wasEditing=Boolean(editingAppointment),wasProspectFlow=Boolean(pendingProspectAppointmentFlow);
   const existingAssignedToUid=wasEditing?String(dayData(editingAppointment.sourceDate).appointments.find(a=>String(a.id)===String(editingAppointment.id))?.assignedToUid||uid):uid;
-  const context={form:e.target,viewedDate,returnState,contactName,contactNumber,address,appointmentContext,date,time,type,auction,wasEditing,wasProspectFlow,navigationOwner:uid,accountEpoch:accountStateEpoch,navigationEpoch:workflowEpoch,editing:editingAppointment,linkedProspectId:appointmentLinkedProspectId,prospectFlow:pendingProspectAppointmentFlow};
+  const context={form:e.target,viewedDate,returnState,contactName,contactNumber,address,appointmentContext,date,time,type,auction,wasEditing,wasProspectFlow,navigationOwner:uid,accountEpoch:accountStateEpoch,navigationEpoch:workflowEpoch,editing:editingAppointment,linkedProspectId:appointmentLinkedProspectId,campaignBooking:currentAppointmentCampaign(),prospectFlow:pendingProspectAppointmentFlow};
   if(type==='PSI'){
     const attendee=wasEditing?existingAssignedToUid:($('#appointmentAssignee').value||uid);
     if(!wasEditing&&date<todayKey()){error.textContent='Choose today or a future date.';error.classList.remove('hidden');return}
@@ -8044,7 +8105,7 @@ $('#settingsView').addEventListener('change',event=>{const field=event.target;if
 $('#saveSettings').onclick=async()=>{const fields=['callsTarget','connectsTarget','dataTarget','weeklyKnockTarget'];const invalid=fields.find(id=>{const value=Number($('#'+id).value);return !Number.isSafeInteger(value)||value<=0});if(invalid){toast('Enter a whole number greater than zero for every target.');$('#'+invalid).focus();return}const savingOwner=uid,savingEpoch=accountStateEpoch;const selectedWorkDays=normaliseWorkDays($$('[name=workDay]:checked').map(el=>Number(el.value)));if(!selectedWorkDays.length)return toast('Choose at least one tracking day');agentName=$('#agentName').value.trim()||displayAgentName();agentMobile=cleanText($('#agentMobile').value,50);targets={calls:+$('#callsTarget').value||50,connects:+$('#connectsTarget').value||25,data:+$('#dataTarget').value||10,weeklyKnock:+$('#weeklyKnockTarget').value||240};workDays=selectedWorkDays;calendarPreference=$('[name=calendarPreference]:checked')?.value==='apple'?'apple':'outlook';appearancePreference=normaliseAppearance($('[name=appearancePreference]:checked')?.value);applyAppearance(appearancePreference);settingsDraftFields.clear();await saveTargets();if(uid!==savingOwner||accountStateEpoch!==savingEpoch)return;if(cloud&&accountMode==='team'&&teamId&&uid){try{await setDoc(doc(db,'teams',teamId,'members',uid),{name:agentName,updatedAt:serverTimestamp()},{merge:true})}catch(err){console.error('Team profile name sync failed',err)}}renderAll();toast('Settings saved')};
 $('#signOut').onclick=async()=>{clearActiveSession();await stopPhoneNotifications().catch(()=>{});if(auth?.currentUser)await firebaseSignOut(auth);location.reload()};
 function mergeBackupRecords(current=[],incoming=[]){const byId=new Map();[...(Array.isArray(current)?current:[]),...(Array.isArray(incoming)?incoming:[])].forEach((item,index)=>{if(!item||typeof item!=='object')return;const id=cleanText(item.id,180)||`backup-record-${index}`;byId.set(id,item)});return[...byId.values()]}
-function completeBackupPayload(){return{schemaVersion:2,appVersion:'2.30.43',exportedAt:new Date().toISOString(),targets,workDays,agentName,agentMobile,calendarPreference,appearancePreference,days:normaliseDaysMap(days),prospects:normaliseProspects(prospects),prospectInteractions:normaliseProspectInteractions(prospectInteractions),marketPulseEvents:normaliseMarketPulseEvents(marketPulseEvents),marketPulseHistory:normaliseMarketPulseHistory(marketPulseHistory),marketPulseLedger:normaliseLedger(marketPulseLedger),campaignHistory:[...campaignHistory],bulkSmsTestLaunches:[...bulkSmsTestLaunches],buyerSession:{...buyerSession,contacts:[...(buyerSession.contacts||[])]}}}
+function completeBackupPayload(){return{schemaVersion:2,appVersion:'2.30.44',exportedAt:new Date().toISOString(),targets,workDays,agentName,agentMobile,calendarPreference,appearancePreference,days:normaliseDaysMap(days),prospects:normaliseProspects(prospects),prospectInteractions:normaliseProspectInteractions(prospectInteractions),marketPulseEvents:normaliseMarketPulseEvents(marketPulseEvents),marketPulseHistory:normaliseMarketPulseHistory(marketPulseHistory),marketPulseLedger:normaliseLedger(marketPulseLedger),campaignHistory:[...campaignHistory],bulkSmsTestLaunches:[...bulkSmsTestLaunches],buyerSession:{...buyerSession,contacts:[...(buyerSession.contacts||[])]}}}
 function restoreBuyerSessionBackup(value){if(!value||!Array.isArray(value.contacts))return false;buyerSession={contacts:value.contacts.map((contact,index)=>({id:cleanText(contact.id,80)||`buyer_${index}`,name:cleanText(contact.name,120)||'Unknown buyer',phone:normaliseDialNumber(contact.phone),address:cleanText(contact.address,240),doNotSms:Boolean(contact.doNotSms),status:cleanText(contact.status,40)})).filter(contact=>contact.phone),index:Math.max(0,Number(value.index)||0),active:Boolean(value.active),visible:false,fileName:cleanText(value.fileName,160),importedAt:Number(value.importedAt)||0};buyerSession.index=Math.min(buyerSession.index,buyerSession.contacts.length);return saveBuyerSession()}
 function syncImportedBackup(dayKeys=[],prospectingIncluded=false){if(!cloud)return;saveTargets().catch(err=>console.error('Imported settings sync failed',err));dayKeys.forEach(key=>saveDay(key,{quiet:true,awaitCloud:false,render:false}).catch?.(err=>console.error('Imported day sync failed',err)));if(prospectingIncluded)saveProspecting({render:false,awaitCloud:false}).catch(err=>console.error('Imported prospecting sync failed',err))}
 function missingMarketRecoveryRows(rows){
@@ -8162,7 +8223,7 @@ async function checkCloudSync(){
 $('#checkCloudSync')?.addEventListener('click',checkCloudSync);
 $('#exportDiagnostics')?.addEventListener('click',()=>{
   let runtimeEvents=[];try{runtimeEvents=JSON.parse(window.agntRuntime?.export?.()||'[]')}catch{}
-  const data=JSON.stringify({schemaVersion:2,appVersion:'2.30.43',exportedAt:new Date().toISOString(),runtimeEvents,deviceStorage:deviceStorageDiagnostics(),sync:syncHealth.snapshot(syncDiagnosticContext())},null,2),blob=new Blob([data],{type:'application/json'}),link=document.createElement('a');link.href=URL.createObjectURL(blob);link.download='AGNT-runtime-diagnostics.json';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000)
+  const data=JSON.stringify({schemaVersion:2,appVersion:'2.30.44',exportedAt:new Date().toISOString(),runtimeEvents,deviceStorage:deviceStorageDiagnostics(),sync:syncHealth.snapshot(syncDiagnosticContext())},null,2),blob=new Blob([data],{type:'application/json'}),link=document.createElement('a');link.href=URL.createObjectURL(blob);link.download='AGNT-runtime-diagnostics.json';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000)
 });
 $('#exportData').onclick=()=>{const blob=new Blob([JSON.stringify(completeBackupPayload(),null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`agnt-complete-backup-${todayKey()}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),0)};
 $('#importData').onchange=async e=>{const file=e.target.files?.[0];e.target.value='';if(!file)return;const isCurrent=captureAccountScope();try{const json=await file.text();if(!isCurrent())return;const raw=JSON.parse(json);if(!raw||typeof raw!=='object'||Array.isArray(raw))throw new Error('Invalid backup');if(!confirm('Import this AGNT backup?\n\nExisting records with the same date or ID may be updated.'))return;const importedDays=normaliseDaysMap(raw.days||{}),dayKeys=Object.keys(importedDays),prospectingIncluded=Array.isArray(raw.prospects)||Array.isArray(raw.prospectInteractions)||Array.isArray(raw.marketPulseEvents)||Array.isArray(raw.marketPulseHistory)||Array.isArray(raw.marketPulseLedger);if(raw.targets&&typeof raw.targets==='object')targets=normaliseTargets(raw.targets);if(Array.isArray(raw.workDays)&&raw.workDays.length)workDays=normaliseWorkDays(raw.workDays);if(typeof raw.agentName==='string'&&raw.agentName.trim())agentName=cleanText(raw.agentName,120);if(typeof raw.agentMobile==='string')agentMobile=cleanText(raw.agentMobile,50);if(raw.calendarPreference==='apple'||raw.calendarPreference==='outlook')calendarPreference=raw.calendarPreference;if(['system','light','dark'].includes(raw.appearancePreference))applyAppearance(raw.appearancePreference);days={...days,...importedDays};if(Array.isArray(raw.prospects))prospects=normaliseProspects(mergeBackupRecords(prospects,raw.prospects));if(Array.isArray(raw.prospectInteractions))prospectInteractions=normaliseProspectInteractions(mergeBackupRecords(prospectInteractions,raw.prospectInteractions));if(Array.isArray(raw.marketPulseEvents))marketPulseEvents=normaliseMarketPulseEvents(mergeBackupRecords(marketPulseEvents,raw.marketPulseEvents));if(Array.isArray(raw.marketPulseLedger))marketPulseLedger=normaliseLedger([...marketPulseLedger,...raw.marketPulseLedger]);if(Array.isArray(raw.marketPulseHistory))marketPulseHistory=normaliseMarketPulseHistory(mergeBackupRecords(marketPulseHistory,raw.marketPulseHistory));if(Array.isArray(raw.campaignHistory))campaignHistory=mergeBackupRecords(campaignHistory,raw.campaignHistory).sort((a,b)=>(Number(b.createdAt)||0)-(Number(a.createdAt)||0)).slice(0,20);if(Array.isArray(raw.bulkSmsTestLaunches))bulkSmsTestLaunches=mergeBackupRecords(bulkSmsTestLaunches,raw.bulkSmsTestLaunches).sort((a,b)=>(Number(b.createdAt)||0)-(Number(a.createdAt)||0)).slice(0,10);saveLocal();restoreBuyerSessionBackup(raw.buyerSession);renderAll();syncImportedBackup(dayKeys,prospectingIncluded);toast('Backup restored · cloud sync running')}catch(err){if(isCurrent()){console.error('Backup import failed',err);toast('Backup could not be read')}}};
@@ -8188,7 +8249,7 @@ const siriAppointmentDrafts=new WeakMap();
 const siriViewRoutes=new Set(['today','schedule','followups','pipeline','buyers','marketpulse','bookings','performance']);
 let lastOpenedSiriRequest='';
 $('#appointmentForm')?.addEventListener('reset',e=>{
-  siriAppointmentDrafts.delete(e.currentTarget);
+  siriAppointmentDrafts.delete(e.currentTarget);campaignAppointmentDraft=null;
   const hint=$('#siriBookingHint');
   if(hint){hint.hidden=true;hint.textContent=''}
 });

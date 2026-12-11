@@ -1,3 +1,15 @@
+AGNT v2.30.44 | Campaign inspection booking and calendar (Main)
+Cumulative Main build on v2.30.43.
+
+- Campaigns → Sold: once an inspection is booked, the original Book action is replaced with the booked date and time and an Add to Calendar icon. The tick records an export opened on this device, not confirmation that it was saved in Apple Calendar or Outlook. Tap the tick to export again. AGNT no longer asks to export immediately after booking a pre-settlement inspection. A scheduled date/time change made on this device clears its export tick without modifying the external event.
+- Pre-Settlement Inspection includes a Booked for selector using the campaign’s vendors and buyers. It defaults to the sole successful buyer when identified, otherwise the primary vendor. Contact details follow the selected person; Attending agent stays independent and defaults to Me.
+- Bookings made from a campaign use the linked contact details and omit MarketPulse price panels. Unrelated appointments retain their normal views, and earlier pre-settlement inspections omit the market panel too.
+- New campaign bookings retain the campaign and workspace link on the existing appointment record. Older inspections without a link can be shown if their full property address matches one visible sold/settled campaign unambiguously. Only appointments the user’s existing schedule can read are shown, not every teammate’s private appointments.
+
+Changed functionality files: app.js, index.html, operating-system.js, operating-system.css. Version only: runtime.js, service-worker.js, campaign-storage.js, campaign-walkthrough.js, gci-view.js, operating-system-checks.mjs, operating-system-data.js, prospecting-storage.js. Release notes: MAIN-PROMOTION.txt.
+No new Firebase paths, rules, permissions, settings or deployment changes. Not deployed. Native calendar import and physical iPhone behaviour still require a field check.
+
+------------------------
 AGNT v2.30.43 | Sold display polish (Main)
 Built on v2.30.42, keeping all prior changes, including the Home rings.
 The booking heading and Sold action read Pre-Settlement Inspection. On Sold summaries, GST-inclusive percentage fees use equal-sized figures separated by a pipe (e.g. $25,000 | 1.5%). Fixed fee labels, calculations, dates and appointment logic are unchanged.

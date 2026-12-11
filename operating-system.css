@@ -650,3 +650,11 @@ html body #app #listingsView .os-inspection-book{
 #listingsView .os-run-form[data-run-density=compact] .os-run-fields:not(:has(.os-run-followup[open],.os-offer-slider details[open]))>.os-offer-slider{grid-column:1;grid-row:3/span 2}
 #listingsView .os-run-form[data-run-density=compact] .os-run-fields:not(:has(.os-run-followup[open],.os-offer-slider details[open]))>.os-run-contract{grid-column:2;grid-row:3;align-self:end}
 #listingsView .os-run-form[data-run-density=compact] .os-run-fields:not(:has(.os-run-followup[open],.os-offer-slider details[open]))>:is(.os-run-followup,.os-muted){grid-column:2;grid-row:4;align-self:start}
+
+/* Appointment information replaces the unbooked action without shifting the figures. */
+#listingsView .os-inspection-booked{display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid var(--ds-rule);margin-top:3px;padding-top:4px}
+#listingsView .os-inspection-booked-copy{display:grid;gap:2px;min-width:0;line-height:1.35;color:var(--ds-secondary);font-size:12px;font-weight:500}
+#listingsView .os-inspection-booked-copy small{color:var(--ds-ink);font-size:12px;font-weight:550}
+html body #app #listingsView .os-inspection-calendar{display:grid;place-items:center;flex:none;width:44px;min-height:44px;padding:0;border-radius:6px;color:var(--ds-accent)}
+html body #app #listingsView .os-inspection-calendar.is-exported{color:var(--ds-success)}
+#listingsView .os-inspection-calendar svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
