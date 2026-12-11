@@ -1,4 +1,4 @@
-// AGNT GCI view 2.31.7
+// AGNT GCI view 2.31.8
 let currencyFormatter,compactFormatter;
 const money=n=>(currencyFormatter??=new Intl.NumberFormat('en-AU',{style:'currency',currency:'AUD',maximumFractionDigits:0})).format(n||0);
 const compact=n=>(compactFormatter??=new Intl.NumberFormat('en-AU',{style:'currency',currency:'AUD',notation:'compact',maximumFractionDigits:1})).format(n||0);

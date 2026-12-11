@@ -1,3 +1,4 @@
+// AGNT sync health 2.31.8
 // AGNT v1.46.48 — diagnostic state only; no record data or Firebase access.
 const CHANNELS=new Set(['days','profile','prospecting','leaderboard','team-leaderboard','other']);
 const CODES=new Set(['Error','TypeError','ReferenceError','RangeError','SyntaxError','SecurityError','QuotaExceededError','AbortError','permission-denied','unavailable','failed-precondition','resource-exhausted','aborted','deadline-exceeded','unauthenticated','invalid-argument','cancelled','not-found','already-exists','internal','data-loss','unimplemented','unknown']);
@@ -40,4 +41,41 @@ export function createSyncHealth({now=()=>Date.now(),limit=160}={}){
    return{status,context:{signedIn:Boolean(context.signedIn),online:Boolean(context.online),pendingOperations:Number(context.pendingOperations)||0,pendingDays:Number(context.pendingDays)||0,prospectingDirty:Boolean(context.prospectingDirty),prospectingQueued:Boolean(context.prospectingQueued),archiveReady:Boolean(context.archiveReady),deviceSaveIssue:Boolean(context.deviceSaveIssue),syncError:Boolean(context.syncError)},channels:structuredClone(channels),activeOperations:active,lastCheck:lastCheck?{...lastCheck}:null,events:events.map(row=>({...row}))};
   }
  };
+}
+
+// First confirmed edit gets a short coalescing window. A burst cannot keep
+// pushing the deadline out or create overlapping publishes for the same scope.
+export function createLeaderboardPublishQueue({scope,publish,onError=()=>{},now=()=>performance.now(),setTimer=setTimeout,clearTimer=clearTimeout}){
+  const FAST=35,INTERVAL=180;
+  let slot=null;
+  function reset(){
+    if(slot&&slot.timer!==null)clearTimer(slot.timer);
+    slot=null;
+  }
+  function schedule(state){
+    if(state!==slot||state.running||state.due===Infinity)return;
+    const at=Math.max(state.due,state.next);
+    if(state.timer!==null&&state.wake<=at)return;
+    if(state.timer!==null)clearTimer(state.timer);
+    state.wake=at;
+    state.timer=setTimer(()=>flush(state),Math.max(0,at-now()));
+  }
+  async function flush(state){
+    state.timer=null;
+    if(state!==slot||scope()!==state.key)return;
+    state.due=Infinity;state.next=now()+INTERVAL;state.running=true;
+    try{await publish()}catch(error){if(state===slot&&scope()===state.key)onError(error)}
+    finally{
+      state.running=false;
+      if(state===slot&&scope()===state.key)schedule(state);
+    }
+  }
+  function request({committed=false}={}){
+    const key=scope();
+    if(!key){reset();return}
+    if(slot?.key!==key){reset();slot={key,due:Infinity,next:0,wake:Infinity,timer:null,running:false}}
+    slot.due=Math.min(slot.due,now()+(committed?FAST:INTERVAL));
+    schedule(slot);
+  }
+  return {request,reset};
 }
