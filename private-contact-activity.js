@@ -1,4 +1,4 @@
-// AGNT private contact activity 2.31.5. Private to the acting agent. No data is written back into the team contact.
+// AGNT private contact activity 2.31.6. Private to the acting agent. No data is written back into the team contact.
 const dateValid=date=>typeof date==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(date);
 export const PRIVATE_CALL_OUTCOMES=Object.freeze(['Connected','Left voicemail','No answer','Wrong / disconnected']);
 export function createPrivateContactActivity(sdk,context,changed=()=>{}){

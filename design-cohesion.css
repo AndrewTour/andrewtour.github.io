@@ -811,3 +811,19 @@ html[data-theme=dark] .shared-inbox-panel{background:var(--ds-surface,#191919)}
 .shared-pilot .shared-share-picker .shared-contact-member input[type=checkbox]{width:17px;height:17px;flex:none;margin:0;accent-color:var(--ds-accent)}
 .shared-share-options>small{display:block;padding:8px 0;color:var(--ds-secondary);font-size:12px;line-height:1.35}
 .shared-share-options>[data-save-shared-access]{min-height:44px}
+
+/* Brief, decorative feedback. Existing content and controls remain usable. */
+.os-inspection-booked-copy{position:relative}
+.agnt-field-accent{position:absolute;pointer-events:none;opacity:0;z-index:1}
+.agnt-field-accent[data-field-accent="session"]{
+  inset:0 auto auto 0;width:58px;height:3px;border-radius:50%;
+  background:linear-gradient(90deg,transparent,var(--ds-accent),transparent)
+}
+.agnt-field-accent[data-field-accent="inspection"]{
+  inset:auto 0 -3px;height:2px;border-radius:2px;transform-origin:left;
+  background:linear-gradient(90deg,var(--ds-accent),transparent)
+}
+.agnt-field-accent[data-field-accent="metric"]{
+  inset:0;border:2px solid var(--ds-accent);border-radius:50%
+}
+@media (prefers-reduced-motion:reduce){.agnt-field-accent{display:none!important}}

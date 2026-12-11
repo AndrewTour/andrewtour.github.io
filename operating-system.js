@@ -1,4 +1,4 @@
-// AGNT Campaign workspace 2.31.5
+// AGNT Campaign workspace 2.31.6
 import {openCampaignStorage} from './campaign-storage.js';
 import {splitCampaignAddress,campaignPropertyMatches} from './campaign-contacts.js';
 import {gciPerformance} from './gci-data.js';
@@ -655,6 +655,17 @@ export function createOperatingSystem(env,practice=null){
       row.innerHTML=markup;row._inspectionMarkup=markup;
       if(action)row.querySelector('button')?.focus({preventScroll:true});
     }
+  }
+  function highlightInspectionBooking(campaignId,bookingId){
+    const host=root();
+    if(!host?.classList.contains('active')||!['Sold','Settled'].includes(stage)||!env.highlightInspection)return;
+    const row=[...host.querySelectorAll('[data-os-inspection]')].find(item=>item.dataset.osInspection===campaignId);
+    const copy=row?.querySelector('.os-inspection-booked-copy');
+    if(!copy)return;
+    const booking=inspectionBookings().get(campaignId),listing=byId(campaignId);
+    if(!listing||booking?.id!==bookingId)return;
+    row._inspectionMarkup=inspectionAction(listing,booking);
+    env.highlightInspection(copy);
   }
   function listingRows(list,allCount){const today=env.today(),inspections=['Sold','Settled'].includes(stage)&&list.length?inspectionBookings():null;return list.length?list.map(l=>{
     const queue=actionQueue([l],{mine:false}),overdue=queue.filter(r=>r.task.dueDate<today).length,next=queue[0]?.task,date=campaignNextDate(l,today),blocked=outbox.some(op=>op.listingId===l.id&&op.state==='blocked');
@@ -1706,7 +1717,7 @@ export function createOperatingSystem(env,practice=null){
     return button('‹ Campaigns','back')+`<section class="os-section"><h3>${esc(p.name)}</h3><p>Choose a property or open an existing campaign.</p><div class="os-contact-campaigns">${linked.map(l=>button(l.address,'open',l.id)).join('')}</div>${button('Create campaign','create-from-contact',id)}<label>Find an existing campaign<input type="search" data-link-campaign-contact="${esc(id)}" placeholder="Search property address"></label><div id="osLinkCampaignResults" class="os-lookup-results"></div></section>`;
   }
   function scheduleDate(){const date=env.viewDate?.();return validDate(date)?date:env.today();}
-  return {refreshInspectionRows,offerWalkthrough:startWalkthrough,openScheduledTasks(){const scroll=document.getElementById('scheduleView')?.scrollTop||0,date=scheduleDate();open('chase','',()=>{returnToday=true;todayScroll=scroll;todayDate=date;mine=!todayTeam;chaseDue=true;});},scheduleWorkload,vendorLogOptions,saveContactCallCampaigns,propertyHistory,linkVisitor,returnFromRunBuyer,syncContext,stop,open,visit,leaving,restore,renderSchedule,render,fromContact(id){
+  return {refreshInspectionRows,highlightInspectionBooking,offerWalkthrough:startWalkthrough,openScheduledTasks(){const scroll=document.getElementById('scheduleView')?.scrollTop||0,date=scheduleDate();open('chase','',()=>{returnToday=true;todayScroll=scroll;todayDate=date;mine=!todayTeam;chaseDue=true;});},scheduleWorkload,vendorLogOptions,saveContactCallCampaigns,propertyHistory,linkVisitor,returnFromRunBuyer,syncContext,stop,open,visit,leaving,restore,renderSchedule,render,fromContact(id){
     open('listings');if(!context){env.toast('Choose Solo or a team in Profile first.');return}
     if(!env.contacts().some(p=>p.id===id))return;
     contactEntryId=id;render();
