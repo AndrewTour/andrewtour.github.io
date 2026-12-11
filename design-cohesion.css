@@ -823,7 +823,13 @@ html[data-theme=dark] .shared-inbox-panel{background:var(--ds-surface,#191919)}
   inset:auto 0 -3px;height:2px;border-radius:2px;transform-origin:left;
   background:linear-gradient(90deg,var(--ds-accent),transparent)
 }
-.agnt-field-accent[data-field-accent="metric"]{
-  inset:0;border:2px solid var(--ds-accent);border-radius:50%
-}
 @media (prefers-reduced-motion:reduce){.agnt-field-accent{display:none!important}}
+
+/* Same feedback surface, without an extra modal or a hold on the next action. */
+#toast[data-field-receipt]{width:max-content;max-width:calc(100% - 32px);white-space:normal;text-align:center;overflow-wrap:anywhere}
+#toast .agnt-receipt-check,#toast .agnt-receipt-recipient{color:#ffab86}
+.agnt-review-fade{position:fixed;z-index:4;pointer-events:none;opacity:0;line-height:1.2}
+@media (prefers-reduced-motion:reduce){
+  #toast[data-field-receipt]{transition:none}
+  .agnt-review-fade{display:none!important}
+}

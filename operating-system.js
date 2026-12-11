@@ -1,4 +1,4 @@
-// AGNT Campaign workspace 2.31.6
+// AGNT Campaign workspace 2.31.7
 import {openCampaignStorage} from './campaign-storage.js';
 import {splitCampaignAddress,campaignPropertyMatches} from './campaign-contacts.js';
 import {gciPerformance} from './gci-data.js';
@@ -314,12 +314,25 @@ export function createOperatingSystem(env,practice=null){
   }
   async function updateListing(l,change,label){const next=appendHistory({...l,...change},context.uid,label);const saved=await enqueue(l,next);if(saved)render();return saved;}
   const quotaError=error=>['QuotaExceededError','NS_ERROR_DOM_QUOTA_REACHED'].includes(error?.name);
+  function lastImportBadgeFade(){
+    const host=root(),token=generation;
+    const review=host?.querySelector('.os-campaign-tools .os-import-review');
+    if(!review||review.querySelectorAll('[data-import-row]').length!==1)return ()=>{};
+    const focusWasInReview=review.contains(document.activeElement);
+    const fade=env.prepareReviewFade?.(review.querySelector('.os-import-alert>strong'));
+    return ()=>{
+      if(!same(token)||host!==root()||!host.classList.contains('active')||selected||editor||page!=='listings'||
+        !host.querySelector('.os-campaign-tools')||host.querySelector('.os-import-review'))return;
+      if(focusWasInReview&&document.activeElement===document.body)host.querySelector('.os-stage-buttons [aria-pressed="true"]')?.focus({preventScroll:true});
+      fade?.(host);
+    };
+  }
   async function changeReviewState(listing,complete,button){
     const id=listing.id;
     if(reviewCloudWrites.has(id)||listing.reviewCompleted===complete)return;
     if(listing.archived||['Lost','Withdrawn'].includes(listing.stage))throw Error('This campaign is no longer open for review.');
     if(complete&&listing.importDraft)throw Error('Complete the imported campaign details before closing its review.');
-    const sourceEditor=editor,sourceDraft=viewDraft;
+    const sourceEditor=editor,sourceDraft=viewDraft,fade=complete?lastImportBadgeFade():null;
     const closeOriginalEditor=()=>{
       if(sourceEditor?.listingId===id&&editor===sourceEditor&&viewDraft===sourceDraft){editor=null;viewDraft=null;return true;}
       return false;
@@ -330,7 +343,7 @@ export function createOperatingSystem(env,practice=null){
     try{
       if(!await enqueue(listing,next))return;
       if(closeOriginalEditor())savePlace();
-      render();return;
+      render();fade?.();return;
     }catch(error){if(!quotaError(error))throw error;}
 
     // The local queue stores the cached workspace plus a second, pending copy
@@ -367,7 +380,7 @@ export function createOperatingSystem(env,practice=null){
       if(!existing||existing.revision<=saved.revision)records=[...records.filter(item=>item.id!==id),saved];
       closeOriginalEditor();
       try{await storage.modify({records:[saved]});if(!same(token))return;message='';storageIssue='';}catch{if(!same(token))return;storageIssue='Review synced. Device storage could not update.';}
-      render();renderSchedule();env.scheduleChanged?.();
+      render();fade?.();renderSchedule();env.scheduleChanged?.();
       env.toast(complete?'Review completed in the cloud.':'Review reopened in the cloud.');
     }catch(error){
       if(!same(token))return;
@@ -474,7 +487,7 @@ export function createOperatingSystem(env,practice=null){
       importConfirmation=null;render();throw Error('A campaign changed. Open the match again before linking.');
     }
     const token=generation,{uid,scope}=context,database=env.db(),from=ref(source.id),to=ref(target.id),today=env.today();
-    const operationIds=Array.from({length:4},()=>newId());
+    const operationIds=Array.from({length:4},()=>newId()),fade=lastImportBadgeFade();
     ids.forEach(id=>reviewCloudWrites.add(id));button.blur();render();
     try{
       const saved=await runTransaction(database,async tx=>{
@@ -503,7 +516,7 @@ export function createOperatingSystem(env,practice=null){
       expanded.delete('import-row:'+source.id);
       try{await storage.modify({records:receipts});}catch{if(same(token))storageIssue='Import linked in the cloud. The device cache could not update.';}
       if(!same(token))return;
-      renderImportReceipt(wasReviewingThisImport);
+      renderImportReceipt(wasReviewingThisImport);fade();
       env.scheduleChanged?.();
       env.toast('Import linked to '+saved.next.address+'.');
     }catch(error){
@@ -917,7 +930,7 @@ export function createOperatingSystem(env,practice=null){
     return `<div class="os-run-entry">${enabled?button(title,'run-start',l.id):`<button type="button" data-os="run-start" data-id="${esc(l.id)}" disabled>${title}</button>`}${help?`<small>${esc(help)}</small>`:''}</div>`;
   }
   const runCallId=run=>'oh_'+run.id+'_'+run.index;
-  function enterFollowupRun(l){
+  function enterFollowupRun(l,receipt){
     if(!l||!storage||denied||l.archived||l.importDraft||!['Listed','Live','Under Offer'].includes(l.stage)||outbox.some(o=>o.listingId===l.id&&o.state==='blocked')){
       editor=null;savePlace();render();return env.toast('This callback run is unavailable. Check the campaign’s sync status.');
     }
@@ -926,7 +939,7 @@ export function createOperatingSystem(env,practice=null){
     while(run.index<run.buyers.length&&(!candidates.has(run.buyers[run.index])||l.history.some(h=>h.sourceCallId===runCallId(run))))run.index++;
     if(run.index>=run.buyers.length){
       if(activeRunDraft(viewDraft)&&viewDraft.listingId===l.id)viewDraft=null;
-      editor=null;followupRuns.delete(l.id);detailTab='buyers';render();focusCallbackReturn();savePlace();return env.toast('Callback run finished. Skipped buyers and open tasks remain in Campaigns.');
+      editor=null;followupRuns.delete(l.id);detailTab='buyers';render();focusCallbackReturn();savePlace();return receipt?env.callReceipt?.(receipt,{finished:true,offline:!navigator.onLine}):env.toast('Callback run finished. Skipped buyers and open tasks remain in Campaigns.');
     }
     selected=l.id;detailTab='buyers';resume=true;
     const id=run.buyers[run.index],buyer=l.buyers.find(b=>b.id===id),entry=candidates.get(id),callId=runCallId(run);
@@ -943,6 +956,7 @@ export function createOperatingSystem(env,practice=null){
     }
     showEditor('buyer-call',l,id,draft);
     root()?.querySelector('[data-run-title]')?.focus({preventScroll:true});
+    if(receipt)env.callReceipt?.(receipt,{offline:!navigator.onLine});
   }
   function focusCallbackReturn(preferResume=false,reveal=true){
     const view=root(),fallback=view?.querySelector('[data-run-return]');
@@ -955,9 +969,9 @@ export function createOperatingSystem(env,practice=null){
     if(!editor?.followupRunId||root()?.querySelector('#osEditor')?.dataset.saving)return;
     saveEditorDraft();editor=null;detailTab='buyers';render();focusCallbackReturn(true);savePlace();
   }
-  function advanceFollowupRun(l,runId){
+  function advanceFollowupRun(l,runId,receipt){
     const run=followupRuns.get(l.id);if(run?.id!==runId)return;
-    run.index++;editor=null;viewDraft=null;savePlace();enterFollowupRun(byId(l.id)||l);
+    run.index++;editor=null;viewDraft=null;savePlace();enterFollowupRun(byId(l.id)||l,receipt);
   }
   function runBuyerAlreadySaved(b){
     return Boolean(b.contactId&&b.contactOwnerUid===context.uid&&env.contacts().some(p=>p.id===b.contactId&&!p.archived&&!p.buyerProfileArchived&&(p.buyerProfileActive||p.recordType==='buyer')));
@@ -1304,11 +1318,11 @@ export function createOperatingSystem(env,practice=null){
         const task=!linked&&title?{id:'buyer_call_'+editing.callId,title,assignedToUid:data.callTaskUid,dueDate:data.callTaskDate,kind:'Buyer',relatedBuyerId:buyer.id,status:'open',note:text(data.note,2000)}:null;
         next=appendHistory({...l,buyers:l.buyers.map(b=>b.id===buyer.id?updated:b),tasks:task?[...l.tasks,task]:mode==='move'||mode==='complete'?l.tasks.map(t=>t.id!==linked.id?t:mode==='move'?{...t,dueDate:data.nextMoveDate}:{...t,status:'done',completedAt:at,completedBy:context.uid}):l.tasks},context.uid,'Buyer call · '+String(buyer.name||'').replace(/[\r\n]+/g,' ')+' · '+data.outcome+(mode==='move'?' · Follow-up moved to '+dateLabel(data.nextMoveDate):mode==='complete'?' · Follow-up completed':'')+(data.note?'\n'+text(data.note,2000):''));
         Object.assign(next.history[next.history.length-1],{type:'buyer-call',buyerId:buyer.id,buyerName:buyer.name,outcome:data.outcome,sourceCallId:editing.callId,at});if(!await enqueue(l,next)||!same(token))return;env.vendorOutcome?.({id:editing.callId,name:buyer.name,contactId:buyer.contactOwnerUid===context.uid?buyer.contactId:'',at,outcome:data.outcome,note:[l.address,data.note].filter(Boolean).join(' · ')});
-        if(editor!==editing)return;if(editing.followupRunId){advanceFollowupRun(l,editing.followupRunId);return;}editor=null;viewDraft=null;detailTab='buyers';if(editing.nextMove)nextMoveTarget=null;savePlace();render();if(editing.nextMove)focusNextMoveBuyer(buyer.id);return;
+        if(editor!==editing)return;if(editing.followupRunId){advanceFollowupRun(l,editing.followupRunId,data.outcome);return;}editor=null;viewDraft=null;detailTab='buyers';if(editing.nextMove)nextMoveTarget=null;savePlace();render();if(editing.nextMove)focusNextMoveBuyer(buyer.id);env.callReceipt?.(data.outcome,{offline:!navigator.onLine});return;
       }else if(editing.kind==='vendor-call'){
         const call={id:editing.callId,name:editing.vendor.name,outcome:data.outcome,note:text(data.note,2000),at:Date.now(),task:{title:data.callTaskTitle,uid:data.callTaskUid,date:data.callTaskDate},contactId:editing.vendor.contactOwnerUid===context.uid?editing.vendor.contactId:''};
         if(call.outcome!=='Cancelled'){await recordVendorCall(l.id,call);if(!same(token))return;env.vendorOutcome?.(call);}
-        if(editor!==editing)return;editor=null;viewDraft=null;selected=l.id;detailTab='activity';savePlace();render();return;
+        if(editor!==editing)return;editor=null;viewDraft=null;selected=l.id;detailTab='activity';savePlace();render();env.callReceipt?.(call.outcome,{offline:!navigator.onLine});return;
       }else if(editing.kind==='stage'){
         const clean=normaliseListing({...l,...data,splits:l.splits});
         next=transition({...clean,stage:l.stage},data.stage,env.today(),context.uid);

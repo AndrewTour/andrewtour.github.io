@@ -1,4 +1,4 @@
-// AGNT shared contact alerts 2.31.6. Recipients store read receipts in their own account.
+// AGNT shared contact alerts 2.31.7. Recipients store read receipts in their own account.
 export function createSharedContactAlerts(sdk,context,changed=()=>{}){
   let scoped=null,stopListening=null,reads=null,pending=new Map(),confirmed=new Set();
   const same=(a,b)=>Boolean(a&&b&&a.uid===b.uid&&a.teamId===b.teamId&&a.db===b.db);
