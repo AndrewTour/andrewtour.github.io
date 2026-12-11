@@ -833,3 +833,164 @@ html[data-theme=dark] .shared-inbox-panel{background:var(--ds-surface,#191919)}
   #toast[data-field-receipt]{transition:none}
   .agnt-review-fade{display:none!important}
 }
+
+/* 2.32.0 — Focus, navigation and record hierarchy.
+   Layered priorities keep these component adjustments independent of the
+   legacy screen-specific selectors. Layout shells and visibility stay native. */
+@layer fieldUI {
+  :root {
+    --ds-ink:#16191f!important; --ds-secondary:#454e5a!important; --ds-muted:#626b78!important;
+    --ds-soft:#f2f4f7!important; --ds-rule:#e3e7ec!important; --ds-accent:#ba400f!important;
+    --field-orange:#ee5924; --field-contrast:white;
+    --field-edge:#ced5df;
+  }
+  html[data-theme="dark"] {
+    --ds-ink:#f6f7fa!important; --ds-secondary:#d4dae2!important; --ds-muted:#abb4c1!important;
+    --ds-soft:#202329!important; --ds-rule:#303640!important; --ds-accent:#ff9969!important;
+    --field-orange:#ff8650; --field-contrast:#1b120d;
+    --field-edge:#444c59;
+  }
+  #viewTitle {font-weight:700!important;letter-spacing:-.035em!important}
+  #viewSubtitle,.os-list-caption,.people-record-copy>small,.os-listing-row>span>small {
+    color:var(--ds-muted)!important;letter-spacing:0!important
+  }
+  #workspaceProfile,.prospecting-call-button {
+    background:var(--ds-soft)!important;border-color:transparent!important;color:var(--ds-ink)!important
+  }
+  #workspaceToolbar button,.os-root-tabs button,.market-collection-tabs button,.os-stage-buttons button {
+    color:var(--ds-muted)!important;font-weight:500!important;letter-spacing:0!important
+  }
+  #workspaceToolbar button.active,.os-root-tabs button.active,.market-collection-tabs button.active,
+  .os-stage-buttons button[aria-pressed=true],.leaderboard-mode-tabs button.active {
+    color:var(--ds-ink)!important;font-weight:650!important;
+    box-shadow:inset 0 -2px var(--field-orange)!important;border-bottom-color:transparent!important
+  }
+  #workspaceToolbar button.active::after,.os-root-tabs button.active::after,
+  #leaderboardPeriodIndicator {background:var(--field-orange)!important}
+  #app:not([data-workspace-screen="insightsView"]) #workspaceToolbar button {
+    min-width:44px!important;font-size:clamp(12px,3.4vw,14px)!important
+  }
+  .workspace-navigation button {color:var(--ds-muted)!important;opacity:1!important}
+  .workspace-navigation button :is(.tab-icon,svg,span){color:inherit!important;opacity:1!important}
+  .workspace-navigation button.active {color:var(--ds-ink)!important}
+  .workspace-navigation button.active span {font-weight:650!important}
+  .workspace-navigation button.active .tab-icon {color:var(--ds-accent)!important}
+  .workspace-navigation button.active svg {stroke-width:2!important}
+  .workspace-navigation button.active::before {
+    content:""!important;position:absolute!important;top:0!important;left:50%!important;
+    width:26px!important;height:3px!important;margin-left:-13px!important;
+    border-radius:0 0 3px 3px!important;background:var(--field-orange)!important;pointer-events:none
+  }
+  .workspace-navigation button {position:relative!important;padding-inline:1px!important}
+  @media(max-width:390px){
+    .workspace-navigation button[data-workspace-area="performance"] span {letter-spacing:-.025em!important;font-size:clamp(9px,2.72vw,10.5px)!important}
+  }
+  .knock-actions {grid-template-columns:46px 56px 44px!important;width:158px!important;min-width:158px!important}
+  .knock-actions #timerButton {width:56px!important}
+  .buyer-quick-filters,.pipeline-temperature-filter {gap:10px!important}
+  :is(.buyer-quick-filters,.pipeline-temperature-filter) button {
+    min-width:44px!important;min-height:44px!important;text-align:center!important
+  }
+  :is(.buyer-quick-filters,.pipeline-temperature-filter,.gci-segments) button.active {
+    box-shadow:inset 0 -2px var(--field-orange)!important;border-bottom-color:transparent!important;
+    font-weight:600!important;color:var(--ds-ink)!important
+  }
+  .gci-agent-select select,.pipeline-controls select,.auth-gate input {
+    border-color:var(--field-edge)!important;border-radius:10px!important
+  }
+  :is(.timeline-command-action,.timeline-plan-action,.schedule-add-task,.os-search-toggle,.prospecting-add) {
+    border-radius:10px!important;font-weight:600!important
+  }
+  .timeline-plan-action {border-color:var(--field-edge)!important;background:var(--ds-soft)!important;color:var(--ds-ink)!important}
+  .timeline-command-action {background:var(--ds-ink)!important;color:var(--ds-canvas)!important}
+  .action-sheet-handle {background:var(--field-edge)!important}
+  .action-sheet-head small,.team-onboarding-kicker {font-weight:650!important;letter-spacing:.08em!important}
+  /* Keep the compact and short-screen metric grids intact. */
+  #todayView :is(#dailyScore,#leaderboardPosition,.metric-copy strong,.metric-ring),
+  .my-market-counts strong,.leaderboard-summary-line strong,.os-command-summary strong,
+  .gci-rank strong,.gci-hero-copy h3,.gci-totals strong {font-variant-numeric:tabular-nums!important;font-weight:650!important}
+  #dailyScore {letter-spacing:-.045em!important}
+  #welcomeMessage,.scheduled-leaderboard-summary>span,#leaderboardHeroLabel {
+    font-weight:650!important;letter-spacing:.075em!important
+  }
+  #welcomeMessage.track-on {color:var(--ds-success)!important}
+  #welcomeMessage.track-risk {color:var(--ds-accent)!important}
+  #welcomeMessage.track-off {color:var(--ds-danger)!important}
+  .score-week>.bar {border-radius:3px!important}
+  .scheduled-day-quick-menu {background:var(--ds-soft)!important;border-radius:12px!important}
+  .scheduled-day-quick-menu button {color:var(--ds-ink)!important}
+  .metric-copy>span {color:var(--ds-ink)!important;font-weight:650!important;letter-spacing:.055em!important}
+  .metric-copy strong>i {font-weight:inherit!important}
+  .metric-copy strong>small {font-weight:500!important;color:var(--ds-muted)!important;margin-left:2px!important}
+  @media(min-height:790px) and (min-width:365px) {
+    #todayView:not([data-focus-density="compact"],[data-focus-density="tight"],.off-day-opportunity-mode) .metric-copy {
+      display:flex!important;flex-direction:column!important;align-items:flex-start!important;gap:3px!important
+    }
+    #todayView:not([data-focus-density="compact"],[data-focus-density="tight"],.off-day-opportunity-mode) .metric-copy>* {
+      margin:0!important;max-width:100%!important
+    }
+    .metric-copy>span{order:-2!important}
+    .metric-copy>strong{order:-1!important}
+    .score-week>.bar {height:4px!important}
+  }
+  .metric .actions button {border-radius:12px!important}
+  .metric [data-action="minus"] {color:var(--ds-secondary)!important;background:var(--ds-soft)!important;border-color:transparent!important}
+  .metric [data-action="plus"],.metric #timerButton:not(.running) {
+    color:var(--ds-canvas)!important;background:var(--ds-ink)!important;border-color:transparent!important
+  }
+  .metric [data-action] {font-size:21px!important;font-weight:500!important}
+  /* Text leads on records. Leave state labels, warnings and overdue colours alone. */
+  .people-record-copy>strong,.buyer-row-identity strong,.os-listing-row>span>strong,
+  .my-market-property strong,.appointment-card-premium strong,.pipeline-seller-card strong {
+    font-weight:650!important;letter-spacing:-.018em!important
+  }
+  .people-record-copy>strong {font-size:16px!important}
+  .people-record-timing-wrap small {color:var(--ds-muted)!important}
+  .people-record-disclosure,.os-row-end>i {color:var(--ds-muted)!important}
+  .os-agent-mark {background:var(--ds-soft)!important;color:var(--ds-secondary)!important;font-weight:650!important}
+  .os-next-line {font-weight:550!important}
+  .os-next-line small {font-weight:400!important}
+  .os-section-head h3,.market-overview-title,.prospecting-section-head h3,
+  .leaderboard-hero-copy h3,.action-sheet-head h2,.auth-gate h1 {
+    font-weight:650!important;letter-spacing:-.025em!important
+  }
+  .prospecting-search-wrap,.os-browse-filters select,.os-search-toggle {
+    background:var(--ds-soft)!important;border-color:transparent!important;border-radius:10px!important
+  }
+  .prospecting-search-wrap #prospectSearch {background:transparent!important}
+  .prospecting-search-wrap:focus-within {border-color:var(--ds-focus)!important}
+  #app button.primary:not(.danger,.destructive,[disabled]),#addProspectButton,.auth-gate button.primary {
+    background:var(--ds-accent)!important;color:var(--field-contrast)!important;
+    border-color:transparent!important;font-weight:600!important
+  }
+  :is(button,a,summary,[role=button]):focus-visible {
+    outline:2px solid var(--ds-focus)!important;outline-offset:-2px!important
+  }
+  :is(input,textarea,select):focus-visible {border-color:var(--ds-focus)!important}
+  @media(prefers-reduced-motion:no-preference) {
+    .workspace-navigation .tab-icon,.scheduled-day-quick-menu button,
+    .metric .actions button,.prospecting-add,.os-new-campaign {
+      transition:scale 120ms ease-out,background-color 140ms ease-out,color 140ms ease-out!important
+    }
+    .workspace-navigation button:active .tab-icon,
+    :is(.scheduled-day-quick-menu button,.metric .actions button,.prospecting-add,.os-new-campaign):enabled:active {
+      scale:.94!important;transition-duration:60ms!important
+    }
+    #scoreBar {transition:width 200ms ease-out!important}
+  }
+  :is(.people-record-row,.os-listing-row,.buyer-card,.scheduled-day-quick-menu button):active {
+    background-color:var(--ds-soft)!important
+  }
+  @media(prefers-reduced-motion:reduce) {
+    #scoreBar,.metric .actions button,.workspace-navigation .tab-icon,.scheduled-day-quick-menu button,
+    .prospecting-add,.os-new-campaign {transition:none!important;animation:none!important}
+  }
+}
+@layer fieldUI {
+  .person-profile-head h2 {letter-spacing:-.03em!important;font-weight:650!important}
+  .person-profile-actions :is(a,button),.contact-tools-row button {
+    border-radius:10px!important;font-weight:600!important
+  }
+  .prospect-profile-grid span {color:var(--ds-muted)!important;font-size:clamp(9px,2.65vw,11px)!important}
+  .prospect-profile-grid strong {font-variant-numeric:tabular-nums!important}
+}

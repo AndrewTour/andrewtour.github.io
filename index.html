@@ -9,11 +9,11 @@
 <meta name="apple-mobile-web-app-title" content="AGNT">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
-<link rel="stylesheet" href="styles.css?v=2.31.8-main-sync1">
-<link rel="stylesheet" href="cleanup.css?v=2.31.8-main-sync1">
-<link rel="stylesheet" href="visual-system.css?v=2.31.8-main-sync1">
-<link rel="stylesheet" href="operating-system.css?v=2.31.8-main-sync1">
-<link rel="stylesheet" href="design-cohesion.css?v=2.31.8-main-sync1">
+<link rel="stylesheet" href="styles.css?v=2.32.0-main-ui1">
+<link rel="stylesheet" href="cleanup.css?v=2.32.0-main-ui1">
+<link rel="stylesheet" href="visual-system.css?v=2.32.0-main-ui1">
+<link rel="stylesheet" href="operating-system.css?v=2.32.0-main-ui1">
+<link rel="stylesheet" href="design-cohesion.css?v=2.32.0-main-ui1">
 <title>AGNT</title>
 </head>
 <body>
@@ -396,15 +396,15 @@
       <section class="metrics glass">
         <article class="metric" data-metric="calls">
           <div class="metric-copy"><span>CALLS</span><small id="callsTargetText">50 Remaining</small><em id="callsPace">Start at 9:00am</em><strong><i id="callsValue">0</i><small id="callsTargetLabel">/50</small></strong></div>
-          <div class="actions"><button data-action="minus" data-metric="calls">−</button><div id="callsPercent" class="metric-percent">0%</div><button data-action="plus" data-metric="calls">+</button></div>
+          <div class="actions"><button data-action="minus" data-metric="calls" aria-label="calls minus one">−</button><div id="callsPercent" class="metric-percent">0%</div><button data-action="plus" data-metric="calls" aria-label="calls plus one">+</button></div>
         </article>
         <article class="metric" data-metric="connects">
           <div class="metric-copy"><span>CONNECTS</span><small id="connectsTargetText">25 Remaining</small><em id="connectsPace">Start at 9:00am</em><strong><i id="connectsValue">0</i><small id="connectsTargetLabel">/25</small></strong></div>
-          <div class="actions"><button data-action="minus" data-metric="connects">−</button><div id="connectsPercent" class="metric-percent">0%</div><button data-action="plus" data-metric="connects">+</button></div>
+          <div class="actions"><button data-action="minus" data-metric="connects" aria-label="connects minus one">−</button><div id="connectsPercent" class="metric-percent">0%</div><button data-action="plus" data-metric="connects" aria-label="connects plus one">+</button></div>
         </article>
         <article class="metric" data-metric="data">
           <div class="metric-copy"><span>DATA</span><small id="dataTargetText">10 Remaining</small><em id="dataPace">Start at 9:00am</em><strong><i id="dataValue">0</i><small id="dataTargetLabel">/10</small></strong></div>
-          <div class="actions"><button data-action="minus" data-metric="data">−</button><div id="dataPercent" class="metric-percent">0%</div><button data-action="plus" data-metric="data">+</button></div>
+          <div class="actions"><button data-action="minus" data-metric="data" aria-label="data minus one">−</button><div id="dataPercent" class="metric-percent">0%</div><button data-action="plus" data-metric="data" aria-label="data plus one">+</button></div>
         </article>
         <article id="knockingMetricCard" class="metric knock" role="button" tabindex="0" aria-label="Open knocking progress and session history">
           <div class="metric-copy"><span>KNOCKING</span><small id="knockTargetText">60 Min Remaining Today</small><em id="knockRemaining">Start at 9:00am</em><strong id="knockValue">00:00</strong></div>
@@ -1154,7 +1154,7 @@ Thanks,
         </div></details>
         <button id="signOut" class="danger">Sign out</button>
         <p id="modeNote"></p>
-        <small class="release-version">AGNT v2.31.8</small>
+        <small class="release-version">AGNT v2.32.0</small>
       </div>
     </section>
   </main>
@@ -1317,7 +1317,7 @@ Thanks,
 
 
 
-<script src="runtime.js?v=2.31.8-main-sync1"></script>
-<script type="module" src="app.js?v=2.31.8-main-sync1"></script>
+<script src="runtime.js?v=2.32.0-main-ui1"></script>
+<script type="module" src="app.js?v=2.32.0-main-ui1"></script>
 </body>
 </html>
