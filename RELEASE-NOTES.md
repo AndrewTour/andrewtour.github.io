@@ -1,3 +1,28 @@
+# AGNT v2.32.2 | Main · Reliability test release
+
+Based on AGNT-v2.32.1-Main-Full-Replacement.zip. Deploy the contents at the same GitHub Pages root. No build step or changes to Firebase settings, rules, indexes, credentials or data schemas. No deployment was performed during packaging.
+
+## Changes
+
+- app.js keeps the outgoing user for notification cleanup, hides the workspace immediately and limits the wait for cleanup to 4.5 seconds. An offline device may still need server-side verification. Explicitly disabling alerts clears topic preferences. Sign-out keeps account-specific preferences but requests subscription removal.
+- service-worker.js forwards sourceDate and recognises an existing index.html or root window in the same app scope. For older undated follow-up alerts the app accepts a unique appointment ID match only.
+- Daily activity still checkpoints each tap. Superseded queued metric saves are skipped, awaited saves are retained and pending local snapshots no longer mark changes as confirmed by the server. Empty decrements no longer create activity. Invalid day JSON falls back to the same user's backup without promoting the broken primary to backup. Backups can be one checkpoint behind and are not automatically sent as pending edits.
+- campaign-contacts.js caches derived search text by weak object identity, checks mutable fields and keeps the best eight results. operating-system.js skips short queries and redundant hidden schedule updates. Campaign retry delays increase from 15 to 120 seconds and reset on successful sync, reconnect or account change.
+- runtime.js adds elapsed milliseconds and navigation, recovery and cleanup events to local diagnostics. The shell-ready marker records a frame after opening the app. It does not guarantee all remote data has arrived. Global error logs use error names. Ten unused functions were removed from app.js.
+- index.html and worker release identifiers updated. Stylesheets, GCI calculation definitions, existing record limits, Firebase configuration and permission rules unchanged.
+
+## Checks before rollout
+
+Run `node qa/check.mjs` using Node 24 from this directory. This optional test file is outside the runtime and worker cache. Tests use synthetic data, mock Firestore calls and mock browser APIs. No production credentials are required. They do not certify server permissions or mobile rendering.
+
+1. On the installed iPhone PWA, close old windows and reopen. Confirm v2.32.2 in Settings. Use test accounts. Time three cold and warm launches, then switch through Today, People, Market, Campaigns and Performance. Export diagnostics and compare elapsedMs within each boot. Check dark and light modes, keyboard, back navigation and draft restoration.
+2. With a test user, log ten calls quickly. Check the counter and log, then reopen after sync and compare on a second device. Repeat through a network interruption. Verify leaderboard and appointments after reconnect. Check zero cannot decrement.
+3. Open a dated follow-up from an alert with AGNT closed, open and backgrounded. Confirm the day and appointment. Check sign-out online and offline, then switch users and verify previous alerts, drafts and private activity do not appear. Check for push-cleanup-error. Re-enable alerts as needed when returning to the first account.
+4. Using test team data, remove a member and confirm shared contacts, campaigns and edits are denied. Independently verify deployed rules in the Firebase emulator. Check simultaneous campaign edits on two devices, recovery of unsynced drafts and no duplicate submissions. Recheck Homepass buyer links, vendor calls, GCI period totals and settlement tasks.
+5. Check Android property search, bulk SMS setup and pause/resume. Trial low-storage recovery on a disposable test profile. Archive tests cover 50,000 synthetic interactions at the storage layer only. The existing working data normaliser takes the latest 20,000 interactions and up to 10,000 unique prospects.
+
+If critical checks fail, pause rollout. Keep unsynced device data intact. Restore the complete v2.32.1 release at the same root, close old windows and verify the installed version after reopening. Do not clear site storage to force an update.
+
 # AGNT v2.32.1 | Main
 
 Restores the v2.31.8 appearance across the app, including text weights, metric layout, navigation, colours and control dimensions. Retains metric accessibility labels, keyboard focus, press feedback, progress animation and reduced motion support.

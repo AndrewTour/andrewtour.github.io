@@ -1,4 +1,4 @@
-// AGNT Campaign workspace 2.31.8
+// AGNT Campaign workspace 2.32.2
 import {openCampaignStorage} from './campaign-storage.js';
 import {splitCampaignAddress,campaignPropertyMatches} from './campaign-contacts.js';
 import {gciPerformance} from './gci-data.js';
@@ -48,7 +48,7 @@ export function mountCallOutcome(select){
 const dollars=v=>new Intl.NumberFormat('en-AU',{style:'currency',currency:'AUD',maximumFractionDigits:0}).format(v||0);
 const dateLabel=d=>validDate(d)?new Date(d+'T12:00:00Z').toLocaleDateString('en-AU',{day:'numeric',month:'short',year:'numeric'}):'Not set';
 export function createOperatingSystem(env,practice=null){
-  let context=null,key='',generation=0,unsubscribe=null,records=[],outbox=[],ready=false,denied=false,message='',busy=false,retryTimer=0;
+  let context=null,key='',generation=0,unsubscribe=null,records=[],outbox=[],ready=false,denied=false,message='',busy=false,retryTimer=0,retryDelay=15000;
   const reviewCloudWrites=new Set(),editLocks=new Set();
   let storage=null,storageOpening=null,storageIssue='',savedView='',savedDraft,placeWrite=0,loadingRoute=null,loadingVisit=false;
   let expanded=new Set(),listScroll=0,resumeScroll=0,searchOpen=false,gciView='team',gciAgent='';
@@ -182,7 +182,7 @@ export function createOperatingSystem(env,practice=null){
     closeWalkthrough();
     stopCampaignLoading();
     storage=null;storageOpening=null;loadingRoute=null;loadingVisit=false;storageIssue='';savedView='';savedDraft=undefined;placeWrite++;
-    editLocks.clear();reviewCloudWrites.clear();planPreferences={};todayTeam=false;returnToday=false;todayScroll=0;todayDate='';contactEntryId='';generation++;unsubscribe?.();unsubscribe=null;clearTimeout(retryTimer);retryTimer=0;context=null;key='';expanded.clear();listScroll=resumeScroll=0;chaseDue=false;searchOpen=false;gciView='team';gciAgent='';env.goals?.stop();records=[];outbox=[];ready=false;denied=false;busy=false;message='';editor=null;viewDraft=null;selected='';page='listings';resume=false;restorePending=false;
+    editLocks.clear();reviewCloudWrites.clear();planPreferences={};todayTeam=false;returnToday=false;todayScroll=0;todayDate='';contactEntryId='';generation++;unsubscribe?.();unsubscribe=null;clearTimeout(retryTimer);retryTimer=0;retryDelay=15000;context=null;key='';expanded.clear();listScroll=resumeScroll=0;chaseDue=false;searchOpen=false;gciView='team';gciAgent='';env.goals?.stop();records=[];outbox=[];ready=false;denied=false;busy=false;message='';editor=null;viewDraft=null;selected='';page='listings';resume=false;restorePending=false;
     if(root())root().replaceChildren();const schedule=document.getElementById('osSchedule');if(schedule){schedule.replaceChildren();schedule.hidden=true;}
   }
   function applyCachedWorkspace(c,scope,{view:cached,draft,records:stored,outbox:queued}){
@@ -260,7 +260,13 @@ export function createOperatingSystem(env,practice=null){
     return storageOpening;
   }
   function status(){return denied?message:storageIssue||(root()?.hasAttribute('data-preparing-campaigns')?'Preparing Campaigns…':!navigator.onLine?'Offline · changes saved on this device':outbox.some(o=>o.state==='blocked')?'Some changes need review':outbox.length?`${outbox.length} change${outbox.length===1?'':'s'} waiting to sync`:!ready?'Connecting to campaigns…':message||'Campaigns up to date')}
-  function later(){clearTimeout(retryTimer);retryTimer=setTimeout(()=>{if(context)flush()},15000)}
+  function resetRetry(){clearTimeout(retryTimer);retryTimer=0;retryDelay=15000}
+  function later(){
+    clearTimeout(retryTimer);
+    const token=generation;
+    retryTimer=setTimeout(()=>{retryTimer=0;if(same(token))flush()},retryDelay);
+    retryDelay=Math.min(120000,retryDelay*2);
+  }
   async function flush(){
     if(busy||!context||!storage||denied||!navigator.onLine||!outbox.some(op=>op.state==='pending'))return;busy=true;const token=generation;
     try{for(;;){
@@ -276,7 +282,7 @@ export function createOperatingSystem(env,practice=null){
         if(!same(token))return;
         const latest=records.find(r=>r.id===op.listingId);
         if(!latest||latest.revision<op.record.revision)records=[...records.filter(r=>r.id!==op.listingId),op.record];
-        outbox=outbox.filter(o=>o.id!==op.id);message='';storageIssue='';
+        outbox=outbox.filter(o=>o.id!==op.id);resetRetry();message='';storageIssue='';
       }catch(error){
         if(!same(token))return;
         if(['os/conflict','permission-denied','invalid-argument'].includes(error.code)){
@@ -1046,7 +1052,7 @@ export function createOperatingSystem(env,practice=null){
   }
   function renderPropertyMatches(value){
     const host=root()?.querySelector('#osPropertyResults');if(!host)return;
-    const rows=campaignPropertyMatches(env.contacts(),value);
+    const rows=value.trim().length<2?[]:campaignPropertyMatches(env.contacts(),value);
     host.innerHTML=rows.map((row,index)=>`<button type="button" data-os="choose-property" data-index="${index}"><strong>${esc(row.address)}</strong><small>${esc([row.suburb,row.contact.name].filter(Boolean).join(' · '))}</small></button>`).join('');
     editor.propertyMatches=rows;
   }
@@ -1353,7 +1359,7 @@ export function createOperatingSystem(env,practice=null){
     const pref=planPreferences[date]||{},duration=[15,30,45,60,90].includes(Number(pref.duration))?Number(pref.duration):30;
     return {id:'campaign-work',workloadId:'campaign-work',kind:'campaign-work',title:'Campaign work',dueCount:tasks.length,meta:`${tasks.length} due tasks · ${buyers} buyer callbacks · ${dates} dates today`,kicker:'CAMPAIGNS',duration,requestedTime:/^(?:0[9]|1[0-7]):[0-5]\d$/.test(pref.time||'')?pref.time:'',rank:tasks.some(r=>r.task.dueDate<date)?-80:0,minimumSegment:duration,completed:false,actionable:false,action:'',label:''};
   }
-  function renderSchedule(){const host=document.getElementById('osSchedule');if(host){host.hidden=true;host.replaceChildren();}}
+  function renderSchedule(){const host=document.getElementById('osSchedule');if(host){if(!host.hidden)host.hidden=true;if(host.firstChild)host.replaceChildren();}}
   async function handle(event){
     const b=event.target.closest('[data-os]');if(!b)return;if(b.closest('#osSchedule')&&!['today-scope','toggle-task'].includes(b.dataset.os)){returnToday=true;todayScroll=document.getElementById('scheduleView')?.scrollTop||0;todayDate=scheduleDate();}const action=b.dataset.os,id=b.dataset.id,l=byId(id);try{
       if(action==='today-scope'){todayTeam=!todayTeam;savePlace();renderSchedule();env.scheduleChanged?.();return;}
@@ -1716,7 +1722,7 @@ export function createOperatingSystem(env,practice=null){
     const filter=event.target.dataset.osFilter;if(filter){if(filter==='stage')stage=event.target.value;if(filter==='mine'){mine=event.target.value==='mine';if(document.activeElement?.id==='osSearch')document.activeElement.blur();}if(filter==='period')period=event.target.value;if(filter==='chase')chaseDue=event.target.value==='due';savePlace();render();}
     if(event.target.matches('[data-os-contact]')){const p=env.contacts().find(p=>p.id===event.target.value),form=root()?.querySelector('#osEditor');if(p&&form){const listing=editor.kind==='listing';form.elements.namedItem(listing?'vendorName':'name').value=p.name;form.elements.namedItem(listing?'vendorPhone':'phone').value=env.phone(p);if(listing&&!editor.base){form.elements.namedItem('address').value=p.address||'';form.elements.namedItem('suburb').value=p.suburb||'';}}saveEditorDraft();}
   });
-  window.addEventListener('online',()=>{message='';syncContext();flush();render()});
+  window.addEventListener('online',()=>{resetRetry();message='';syncContext();flush();render()});
   document.addEventListener('visibilitychange',()=>{if(document.hidden){if(editor)saveEditorDraft()}else{syncContext();flush();renderSchedule();}});
   async function linkVisitor(source,id,canReturn=()=>true){
     if(!context||context.uid!==source.uid||context.scope!==source.scope)throw Error('Workspace changed');
