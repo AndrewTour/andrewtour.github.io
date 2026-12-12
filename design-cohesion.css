@@ -85,14 +85,16 @@ html[data-theme] body #app #prospectDetail .contact-compact .person-profile-head
 html[data-theme] body #app #prospectDetail .contact-compact .person-profile-head h2{margin:5px 0!important;font-size:24px!important;line-height:1.25!important}
 html[data-theme] body #app #prospectDetail .contact-compact .prospect-profile-grid{padding:8px 0!important}
 html[data-theme] body #app #prospectDetail .contact-compact .prospect-profile-grid span{min-height:16px!important;font-size:9px!important;text-transform:none!important}
-html[data-theme] body #app #prospectDetail .contact-compact .contact-tools-row{display:flex!important;gap:10px;padding:8px 0!important;align-items:flex-start}
-html[data-theme] body #app #prospectDetail .contact-compact .contact-tools-row>button{flex:1}
-html[data-theme] body #app #prospectDetail .contact-compact .profile-more{flex:1;min-width:0}
-html[data-theme] body #app #prospectDetail .contact-compact .profile-more>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;justify-content:center;font-size:12px;border:1px solid var(--ds-rule);border-radius:8px;color:var(--ds-secondary);list-style:none}
-html body #app #prospectDetail .profile-more>summary::-webkit-details-marker{display:none}
-html body #app #prospectDetail .profile-more>summary::after{content:'⌄';margin-left:8px}
-html body #app #prospectDetail .profile-more[open]>summary::after{content:'⌃'}
-html body #app #prospectDetail .profile-more-actions{display:flex;flex-direction:column;gap:6px;padding-top:6px}
+html[data-theme] body #app #prospectDetail .contact-compact .contact-tools-row{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px 10px;padding:8px 0!important}
+html body #app #prospectDetail .profile-more::after{content:'';width:6px;height:6px;margin:0 0 3px 5px;border:solid currentColor;border-width:0 1px 1px 0;transform:rotate(45deg)}
+html body #app #prospectDetail .profile-more[aria-expanded="true"]::after{transform:rotate(225deg);margin-bottom:-3px}
+html body #app #prospectDetail .profile-more-actions{display:grid;grid-column:1/-1;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px 10px}
+html body #app #prospectDetail :is(.profile-more-actions,.profile-share-management)[hidden]{display:none!important}
+html[data-theme] body #app #prospectDetail .contact-compact .profile-share-select{appearance:auto!important;width:100%;min-width:0;min-height:44px;border:1px solid var(--ds-rule);border-radius:8px;padding:6px;background:var(--ds-canvas);color:var(--ds-secondary);font:inherit;font-size:12px;text-align:center;text-align-last:center;color-scheme:light}
+html[data-theme] body #app #prospectDetail .contact-compact :is(.profile-more,.profile-share-select):focus-visible{outline:2px solid var(--ds-accent);outline-offset:1px}
+html[data-theme] body #app #prospectDetail .contact-compact .profile-share-select:disabled{opacity:.55}
+html[data-theme="dark"] body #app #prospectDetail .contact-compact .profile-share-select{color-scheme:dark}
+
 html[data-theme] body #app #prospectDetail .contact-compact .profile-add-property{display:block;width:auto;min-height:44px;background:transparent!important;border:0!important;padding:8px 0!important;font-size:12px;color:var(--ds-secondary)!important}
 html body #app #prospectDetail .profile-add-property small,html body #app #prospectDetail .profile-add-property b{display:none!important}
 html[data-theme] body #app #prospectDetail .contact-compact .contact-property-summary{padding:8px 0!important;margin-bottom:8px!important}

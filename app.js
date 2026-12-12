@@ -5891,7 +5891,9 @@ function refreshPilotShareForms(){
   }
 }
 function refreshPilotAccessPanels(){
-  if(!sharedContactsEnabled||!sharedContacts.ready())return;
+  if(!sharedContactsEnabled)return;
+  for(const picker of $$('[data-profile-share]'))refreshProfileSharePicker(picker);
+  if(!sharedContacts.ready())return;
   for(const box of $$('[data-shared-access]')){
     const id=box.dataset.shareOriginal;if(!id||box._dirty)continue;
     const person=prospectById(id)||(sharedContacts.get(uid+'~'+id)?{id}:null);if(!person)continue;
@@ -5977,6 +5979,49 @@ function showShareReceipt(names,{captured=false,id='',recipients=[]}={}){
     if(!name?.animate)continue;
     try{name.animate([{color:'var(--ds-accent)'},{color:'var(--ds-accent)',offset:.55},{color:getComputedStyle(name).color}],{duration:500});}catch{}
   }
+}
+function refreshProfileSharePicker(picker){
+  const row=sharedContacts.get(uid+'~'+picker.dataset.profileShare);
+  const ready=sharedContacts.ready(),context=currentShareContext(),members=ready?pilotMembers():[],grants=row?.grants||[];
+  const options=members.filter(member=>!grants.some(grant=>grant.uid===member.uid&&grantStamp(grant.joinedAt)===grantStamp(member.joinedAt)));
+  const choices=options.map(member=>[member.uid,member.name,grantStamp(member.joinedAt)]);
+  const status=ready&&(members.length||grants.length)?'':context?'Verify team connection to share':'Team sharing is unavailable';
+  const signature=JSON.stringify([context,status,choices,grants.length]);
+  picker._context=context;
+  picker.disabled=Boolean(status||picker._saving);
+  picker.title=status;
+  if(picker._signature===signature)return;
+  picker._signature=signature;
+  picker.replaceChildren(new Option('Share Contact',''));
+  picker.options[0].disabled=true;
+  for(const [id,name,epoch] of choices){
+    const option=new Option(name,id);option.dataset.membershipEpoch=epoch;picker.add(option);
+  }
+  if(grants.length){
+    const option=new Option('Manage access…','');option.dataset.manageAccess='1';picker.add(option);
+  }
+  picker.selectedIndex=0;
+}
+async function addProfileShare(picker,option){
+  const contactId=picker.dataset.profileShare,person=prospectById(contactId),sourceContext=picker._context;
+  if(!person||picker.disabled||!sharedContacts.ready()||sourceContext!==currentShareContext())return toast('Reopen the contact to manage current team access.');
+  const roster=pilotMembers(),epochs=Object.fromEntries(roster.map(member=>[member.uid,grantStamp(member.joinedAt)]));
+  const member=roster.find(member=>member.uid===option.value&&epochs[member.uid]===option.dataset.membershipEpoch);
+  if(!member)return toast('Team membership changed. Select the teammate again.');
+  const prior=sharedContacts.get(uid+'~'+contactId)?.grants||[];
+  if(prior.some(grant=>grant.uid===member.uid&&epochs[grant.uid]===grantStamp(grant.joinedAt)))return;
+  if(prior.some(grant=>!Object.hasOwn(epochs,grant.uid)||epochs[grant.uid]!==grantStamp(grant.joinedAt)))return toast('Review previous team access in Manage access before sharing.');
+  if(!confirm('Share this contact with '+member.name+'? It stays in your Contacts, and your notes and history stay private.'))return;
+  const inAccount=captureAccountScope(),scope=teamId;
+  picker._saving=true;picker.disabled=true;
+  try{
+    const added=[...prior.map(grant=>grant.uid),member.uid];
+    await sharedContacts.grant(contactId,person,added,roster.map(member=>member.uid),prior,epochs);
+    if(!inAccount()||sourceContext!==currentShareContext())return;
+    setPrivateSharedPointer(contactId,scope);
+    if(picker.isConnected){refreshPilotAccessPanels();showShareReceipt([member.name],{id:contactId,recipients:[member.uid]});}
+  }catch(err){if(picker.isConnected&&inAccount())toast(err.message||'Team access was not saved.');}
+  finally{picker._saving=false;if(picker.isConnected)refreshProfileSharePicker(picker);}
 }
 function sharedAccessMarkup(person=null){
   if(!sharedContacts.ready())return currentShareContext()?'<p class="shared-pilot-note">Team sharing needs a verified connection.</p>':'';
@@ -6190,15 +6235,31 @@ function compactContactProfile(p){
  root.querySelector('.prospect-profile-grid')?.after(tools);if(bundle.childElementCount)tools.after(bundle);
  const role=root.querySelector('.prospect-buyer-role');if(role&&!role.querySelector('button'))role.remove();
  const properties=root.querySelector('.contact-properties');if(properties){properties.querySelector('.contact-primary-address')?.remove();if(!properties.querySelector('[data-edit-additional-property]'))properties.remove();}
- const more=document.createElement('details');more.className='profile-more';more.innerHTML='<summary>More</summary><div class="profile-more-actions"></div>';
+ const more=document.createElement('button');more.type='button';more.className='profile-more';
+ more.textContent='More';more.setAttribute('aria-expanded','false');more.setAttribute('aria-controls','profileMoreActions');
+ const extras=document.createElement('div');extras.id='profileMoreActions';extras.className='profile-more-actions';extras.hidden=true;
+ let management;
+ more.addEventListener('click',()=>{extras.hidden=!extras.hidden;more.setAttribute('aria-expanded',String(!extras.hidden));if(extras.hidden&&management)management.hidden=true;});
  const campaign=tools.querySelector('[data-add-contact-campaign]'),add=tools.querySelector('[data-add-additional-property]');
  if(knownOwnerSharedRow(p))campaign?.remove();
- for(const button of [...tools.querySelectorAll('button')])if(button!==campaign&&button!==add)more.querySelector('div').append(button);
- if(sharedContactsEnabled){const native=more.querySelector('[data-export-device-contact]');if(native){
-   tools.insertAdjacentHTML('afterend',sharedAccessMarkup(p)+sharedDuplicateMarkup(p));
-   const access=root.querySelector('[data-shared-access]');if(access){access._seenReaders=sharedContacts.get(uid+'~'+p.id)?.grants;access._context=currentShareContext();}
- }}
- if(more.querySelector('button'))tools.append(more);
+ for(const button of [...tools.querySelectorAll('button')])if(button!==campaign&&button!==add)extras.append(button);
+ if(sharedContactsEnabled&&currentShareContext()&&extras.querySelector('[data-export-device-contact]')){
+   const picker=document.createElement('select');picker.className='profile-share-select';picker.dataset.profileShare=p.id;picker.setAttribute('aria-label','Share Contact');
+   refreshProfileSharePicker(picker);extras.append(picker);
+   management=document.createElement('div');management.className='profile-share-management';management.hidden=true;
+   tools.after(management);
+   management.insertAdjacentHTML('afterend',sharedDuplicateMarkup(p));
+   picker.addEventListener('change',()=>{
+     const option=picker.selectedOptions[0];picker.selectedIndex=0;
+     if(!option)return;
+     if(option.dataset.manageAccess){
+       management.innerHTML=sharedAccessMarkup(p);management.hidden=false;
+       const access=management.querySelector('[data-shared-access]');
+       if(access){access.open=true;access._seenReaders=sharedContacts.get(uid+'~'+p.id)?.grants;access._context=currentShareContext();access.querySelector('summary')?.focus();}
+     }else if(option.value){management.hidden=true;void addProfileShare(picker,option);}
+   });
+ }
+ if(extras.childElementCount)tools.append(more,extras);
  if(add){let propertySection=root.querySelector('.contact-property-summary');if(!propertySection){propertySection=document.createElement('section');propertySection.className='contact-property-summary';tools.after(propertySection);}add.classList.add('profile-add-property');propertySection.append(add);}
  const history=$('#prospectDetail>.prospecting-section .prospecting-section-head');if(history){history.querySelector('span')?.remove();const h=history.querySelector('h3');if(h)h.textContent='Conversation history';}
  $('#prospectDetail').classList.add('profile-refined');
@@ -8591,7 +8652,7 @@ $('#signOut').onclick=async()=>{
   location.reload();
 };
 function mergeBackupRecords(current=[],incoming=[]){const byId=new Map();[...(Array.isArray(current)?current:[]),...(Array.isArray(incoming)?incoming:[])].forEach((item,index)=>{if(!item||typeof item!=='object')return;const id=cleanText(item.id,180)||`backup-record-${index}`;byId.set(id,item)});return[...byId.values()]}
-function completeBackupPayload(){return{schemaVersion:2,appVersion:'2.32.3',exportedAt:new Date().toISOString(),targets,workDays,agentName,agentMobile,calendarPreference,appearancePreference,days:normaliseDaysMap(days),prospects:normaliseProspects(prospects),prospectInteractions:normaliseProspectInteractions(prospectInteractions),marketPulseEvents:normaliseMarketPulseEvents(marketPulseEvents),marketPulseHistory:normaliseMarketPulseHistory(marketPulseHistory),marketPulseLedger:normaliseLedger(marketPulseLedger),campaignHistory:[...campaignHistory],bulkSmsTestLaunches:[...bulkSmsTestLaunches],buyerSession:{...buyerSession,contacts:[...(buyerSession.contacts||[])]}}}
+function completeBackupPayload(){return{schemaVersion:2,appVersion:'2.32.4',exportedAt:new Date().toISOString(),targets,workDays,agentName,agentMobile,calendarPreference,appearancePreference,days:normaliseDaysMap(days),prospects:normaliseProspects(prospects),prospectInteractions:normaliseProspectInteractions(prospectInteractions),marketPulseEvents:normaliseMarketPulseEvents(marketPulseEvents),marketPulseHistory:normaliseMarketPulseHistory(marketPulseHistory),marketPulseLedger:normaliseLedger(marketPulseLedger),campaignHistory:[...campaignHistory],bulkSmsTestLaunches:[...bulkSmsTestLaunches],buyerSession:{...buyerSession,contacts:[...(buyerSession.contacts||[])]}}}
 function restoreBuyerSessionBackup(value){if(!value||!Array.isArray(value.contacts))return false;buyerSession={contacts:value.contacts.map((contact,index)=>({id:cleanText(contact.id,80)||`buyer_${index}`,name:cleanText(contact.name,120)||'Unknown buyer',phone:normaliseDialNumber(contact.phone),address:cleanText(contact.address,240),doNotSms:Boolean(contact.doNotSms),status:cleanText(contact.status,40)})).filter(contact=>contact.phone),index:Math.max(0,Number(value.index)||0),active:Boolean(value.active),visible:false,fileName:cleanText(value.fileName,160),importedAt:Number(value.importedAt)||0};buyerSession.index=Math.min(buyerSession.index,buyerSession.contacts.length);return saveBuyerSession()}
 function syncImportedBackup(dayKeys=[],prospectingIncluded=false){if(!cloud)return;saveTargets().catch(err=>console.error('Imported settings sync failed',err));dayKeys.forEach(key=>saveDay(key,{quiet:true,awaitCloud:false,render:false}).catch?.(err=>console.error('Imported day sync failed',err)));if(prospectingIncluded)saveProspecting({render:false,awaitCloud:false}).catch(err=>console.error('Imported prospecting sync failed',err))}
 function missingMarketRecoveryRows(rows){
@@ -8709,7 +8770,7 @@ async function checkCloudSync(){
 $('#checkCloudSync')?.addEventListener('click',checkCloudSync);
 $('#exportDiagnostics')?.addEventListener('click',()=>{
   let runtimeEvents=[];try{runtimeEvents=JSON.parse(window.agntRuntime?.export?.()||'[]')}catch{}
-  const data=JSON.stringify({schemaVersion:2,appVersion:'2.32.3',exportedAt:new Date().toISOString(),runtimeEvents,deviceStorage:deviceStorageDiagnostics(),sync:syncHealth.snapshot(syncDiagnosticContext())},null,2),blob=new Blob([data],{type:'application/json'}),link=document.createElement('a');link.href=URL.createObjectURL(blob);link.download='AGNT-runtime-diagnostics.json';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000)
+  const data=JSON.stringify({schemaVersion:2,appVersion:'2.32.4',exportedAt:new Date().toISOString(),runtimeEvents,deviceStorage:deviceStorageDiagnostics(),sync:syncHealth.snapshot(syncDiagnosticContext())},null,2),blob=new Blob([data],{type:'application/json'}),link=document.createElement('a');link.href=URL.createObjectURL(blob);link.download='AGNT-runtime-diagnostics.json';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000)
 });
 $('#exportData').onclick=()=>{const blob=new Blob([JSON.stringify(completeBackupPayload(),null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`agnt-complete-backup-${todayKey()}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),0)};
 $('#importData').onchange=async e=>{const file=e.target.files?.[0];e.target.value='';if(!file)return;const isCurrent=captureAccountScope();try{const json=await file.text();if(!isCurrent())return;const raw=JSON.parse(json);if(!raw||typeof raw!=='object'||Array.isArray(raw))throw new Error('Invalid backup');if(!confirm('Import this AGNT backup?\n\nExisting records with the same date or ID may be updated.'))return;const importedDays=normaliseDaysMap(raw.days||{}),dayKeys=Object.keys(importedDays),prospectingIncluded=Array.isArray(raw.prospects)||Array.isArray(raw.prospectInteractions)||Array.isArray(raw.marketPulseEvents)||Array.isArray(raw.marketPulseHistory)||Array.isArray(raw.marketPulseLedger);if(raw.targets&&typeof raw.targets==='object')targets=normaliseTargets(raw.targets);if(Array.isArray(raw.workDays)&&raw.workDays.length)workDays=normaliseWorkDays(raw.workDays);if(typeof raw.agentName==='string'&&raw.agentName.trim())agentName=cleanText(raw.agentName,120);if(typeof raw.agentMobile==='string')agentMobile=cleanText(raw.agentMobile,50);if(raw.calendarPreference==='apple'||raw.calendarPreference==='outlook')calendarPreference=raw.calendarPreference;if(['system','light','dark'].includes(raw.appearancePreference))applyAppearance(raw.appearancePreference);days={...days,...importedDays};if(Array.isArray(raw.prospects))prospects=normaliseProspects(mergeBackupRecords(prospects,raw.prospects));if(Array.isArray(raw.prospectInteractions))prospectInteractions=normaliseProspectInteractions(mergeBackupRecords(prospectInteractions,raw.prospectInteractions));if(Array.isArray(raw.marketPulseEvents))marketPulseEvents=normaliseMarketPulseEvents(mergeBackupRecords(marketPulseEvents,raw.marketPulseEvents));if(Array.isArray(raw.marketPulseLedger))marketPulseLedger=normaliseLedger([...marketPulseLedger,...raw.marketPulseLedger]);if(Array.isArray(raw.marketPulseHistory))marketPulseHistory=normaliseMarketPulseHistory(mergeBackupRecords(marketPulseHistory,raw.marketPulseHistory));if(Array.isArray(raw.campaignHistory))campaignHistory=mergeBackupRecords(campaignHistory,raw.campaignHistory).sort((a,b)=>(Number(b.createdAt)||0)-(Number(a.createdAt)||0)).slice(0,20);if(Array.isArray(raw.bulkSmsTestLaunches))bulkSmsTestLaunches=mergeBackupRecords(bulkSmsTestLaunches,raw.bulkSmsTestLaunches).sort((a,b)=>(Number(b.createdAt)||0)-(Number(a.createdAt)||0)).slice(0,10);saveLocal();restoreBuyerSessionBackup(raw.buyerSession);renderAll();syncImportedBackup(dayKeys,prospectingIncluded);toast('Backup restored · cloud sync running')}catch(err){if(isCurrent()){console.error('Backup import failed',err);toast('Backup could not be read')}}};

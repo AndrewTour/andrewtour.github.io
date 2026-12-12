@@ -1,3 +1,9 @@
+# AGNT v2.32.4 | Main · Contact actions
+
+Based on v2.32.3 Main (65f2e3e). Open People → Contacts → a contact → More. Existing actions fill two equal columns beneath Add to campaigns and More. Share Contact uses the device's native select to choose a verified teammate, then asks for confirmation. Sharing keeps your contact, private notes and history, and existing recipients. Use Manage access in the picker to remove a teammate. Availability depends on verified team access; verification and recipient membership are checked before saving. The existing code still controls which actions appear per profile.
+
+No Firebase, Apps Script, account, data or permission changes. Upload the ZIP contents at the same GitHub Pages root, keeping the icons and android folders intact. Nothing was deployed. The separate backend audit findings are unchanged.
+
 # AGNT v2.32.3 | Main · Release packaging repair
 
 Based on AGNT v2.32.2 Main, commit 849d0d3. Restores the icon and Android setup folders at the paths the app and service worker expect. Icon artwork and the Android Tasker profile are unchanged. Root-level paths are retained for compatibility. The release and service worker version are updated together.
