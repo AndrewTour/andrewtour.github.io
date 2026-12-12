@@ -1,3 +1,9 @@
+# AGNT v2.32.3 | Main · Release packaging repair
+
+Based on AGNT v2.32.2 Main, commit 849d0d3. Restores the icon and Android setup folders at the paths the app and service worker expect. Icon artwork and the Android Tasker profile are unchanged. Root-level paths are retained for compatibility. The release and service worker version are updated together.
+
+This ZIP contains only GitHub Pages app files and release notes. It does not update Firebase configuration, rules, Functions, Apps Script or stored data. Do not remove other environments or backend files from the repository when uploading. Confirm that Settings shows v2.32.3 and check that the installed app opens offline after its new service worker has installed. Do not clear website data to force an update.
+
 # AGNT v2.32.2 | Main · Reliability test release
 
 Based on AGNT-v2.32.1-Main-Full-Replacement.zip. Deploy the contents at the same GitHub Pages root. No build step or changes to Firebase settings, rules, indexes, credentials or data schemas. No deployment was performed during packaging.

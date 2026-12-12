@@ -12,7 +12,7 @@ export function splitCampaignAddress(address,suburb=''){
   if(known&&known.toLowerCase()!==inferred.toLowerCase())return {address:value,suburb:known};
   return {address:parts.slice(0,-1).join(', '),suburb:known||inferred};
 }
-// AGNT property search 2.32.2. Only currently supplied contacts are eligible.
+// AGNT property search 2.32.3. Only currently supplied contacts are eligible.
 // Weak keys let removed records be collected. Recheck every mutable input.
 const searchRows=new WeakMap();
 function propertyRow(contact,property,address){
