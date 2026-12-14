@@ -1,3 +1,11 @@
+# AGNT v2.32.5 | Main · Leaderboard on open
+
+Based on Main v2.32.4 (c634f90). Signed-in agents can register on their leaderboard on open, including at zero, without logging a metric. The authenticated startup now starts both private contact metric listeners independently of incidental screen renders. The existing publish queue is triggered by the first confirmed daily data read and by the private metric readiness callbacks, including empty results. A day write awaiting acknowledgement is not advertised as a synced summary. Foreground resume requests an update through the same queue. Existing team membership, score, metric, workday and history rules are unchanged. Opening the app does not write a new personal day record or create a metric/event.
+
+Includes the earlier Pages asset hotfix: the manifest, worker, app icons and Android setup use the existing root files, which avoids a folder-upload mismatch on GitHub. Android and icon file bytes are unchanged. Firebase settings, security rules, auth, collection paths, deployment workflow and private contact data are unchanged. No deployment performed.
+
+Extract this app-only ZIP and upload the contents at the root of Main. Do not delete other environments or replace backend files. Do not clear website data. After Pages completes, close and reopen AGNT on a tracking day and confirm the agent appears without tapping +. Check the row from another eligible team account, then log a legitimate metric and confirm it appears once.
+
 # AGNT v2.32.4 | Main · Contact actions
 
 Based on v2.32.3 Main (65f2e3e). Open People → Contacts → a contact → More. Existing actions fill two equal columns beneath Add to campaigns and More. Share Contact uses the device's native select to choose a verified teammate, then asks for confirmation. Sharing keeps your contact, private notes and history, and existing recipients. Use Manage access in the picker to remove a teammate. Availability depends on verified team access; verification and recipient membership are checked before saving. The existing code still controls which actions appear per profile.

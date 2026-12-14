@@ -1,11 +1,11 @@
-const RELEASE='2.32.4-contact-actions1';
+const RELEASE='2.32.5-leaderboard1';
 const APP_ROOT=new URL('./',self.location.href).pathname;
 const CACHE_PREFIX='agnt-main:'+APP_ROOT+':v';
 const CACHE=`${CACHE_PREFIX}${RELEASE}`;
 const SDK_CACHE='agnt-sdk-11.10.0';
 const SDK_BASE='https://www.gstatic.com/firebasejs/11.10.0/';
 const SDK=['firebase-app.js','firebase-auth.js','firebase-firestore.js'].map(name=>SDK_BASE+name);
-const ASSETS=['./shared-contact-alerts.js','./private-contact-activity.js','./shared-contacts.js',`./design-cohesion.css?v=${RELEASE}`,'./campaign-contacts.js','./campaign-walkthrough.js','./gci-data.js','./gci-view.js','./gci-goals.js','./email-imports.js','./operating-system.js','./campaign-storage.js','./operating-system-data.js',`./operating-system.css?v=${RELEASE}`,'./siri-booking.js?v=1.46.65','./associate-profiles.js','./associate-firestore.js','./associate-task-data.js','./snapshot-compare.js','./sync-health.js','./archive-cleanup.js','./market-retention.js','./prospecting-storage.js','./index.html',`./styles.css?v=${RELEASE}`,`./cleanup.css?v=${RELEASE}`,`./visual-system.css?v=${RELEASE}`,`./app.js?v=${RELEASE}`,`./runtime.js?v=${RELEASE}`,'./firebase-config.js','./manifest.json','./icons/icon-192.png','./icons/icon-512.png'];
+const ASSETS=['./shared-contact-alerts.js','./private-contact-activity.js','./shared-contacts.js',`./design-cohesion.css?v=${RELEASE}`,'./campaign-contacts.js','./campaign-walkthrough.js','./gci-data.js','./gci-view.js','./gci-goals.js','./email-imports.js','./operating-system.js','./campaign-storage.js','./operating-system-data.js',`./operating-system.css?v=${RELEASE}`,'./siri-booking.js?v=1.46.65','./associate-profiles.js','./associate-firestore.js','./associate-task-data.js','./snapshot-compare.js','./sync-health.js','./archive-cleanup.js','./market-retention.js','./prospecting-storage.js','./index.html',`./styles.css?v=${RELEASE}`,`./cleanup.css?v=${RELEASE}`,`./visual-system.css?v=${RELEASE}`,`./app.js?v=${RELEASE}`,`./runtime.js?v=${RELEASE}`,'./firebase-config.js','./manifest.json','./icon-192.png','./icon-512.png'];
 async function boundedFetch(request,options={}){
   const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),15000);
   try{const response=await fetch(request,{...options,signal:controller.signal});if(!response.ok)throw new Error('Asset request failed');return response}finally{clearTimeout(timeout)}
@@ -16,12 +16,12 @@ self.addEventListener('install',event=>event.waitUntil((async()=>{
   await Promise.all(ASSETS.map(async path=>{
     const response=await boundedFetch(new URL(path,self.location.href).href,{cache:'reload'});
     if(path==='./index.html'&&!(await response.clone().text()).includes(`app.js?v=${RELEASE}`))throw new Error('Release HTML mismatch');
-    if(path.startsWith('./app.js?')&&!(await response.clone().text()).includes("appVersion:'2.32.4'"))throw new Error('Release script mismatch');
-    if(path.startsWith('./runtime.js?')&&!(await response.clone().text()).includes("version='2.32.4'"))throw new Error('Runtime script mismatch');
+    if(path.startsWith('./app.js?')&&!(await response.clone().text()).includes("appVersion:'2.32.5'"))throw new Error('Release script mismatch');
+    if(path.startsWith('./runtime.js?')&&!(await response.clone().text()).includes("version='2.32.5'"))throw new Error('Runtime script mismatch');
     if(path==='./prospecting-storage.js'&&!(await response.clone().text()).includes('AGNT archive engine 2.31.8'))throw new Error('Archive engine release mismatch');
     if(['./market-retention.js','./archive-cleanup.js'].includes(path)&&!(await response.clone().text()).includes('AGNT v1.46.48'))throw new Error('Storage release mismatch');
     if(path==='./campaign-walkthrough.js'&&!(await response.clone().text()).includes('AGNT Campaign walkthrough 2.31.8'))throw new Error('Campaign walkthrough release mismatch');
-    if(path==='./operating-system.js'&&!(await response.clone().text()).includes('AGNT Campaign workspace 2.32.4'))throw new Error('Campaign workspace release mismatch');
+    if(path==='./operating-system.js'&&!(await response.clone().text()).includes('AGNT Campaign workspace 2.32.5'))throw new Error('Campaign workspace release mismatch');
     if(path==='./operating-system-data.js'&&!(await response.clone().text()).includes('AGNT Campaign data 2.31.8'))throw new Error('Campaign data release mismatch');
     if(path==='./shared-contact-alerts.js'&&!(await response.clone().text()).includes('AGNT shared contact alerts 2.31.8'))throw new Error('Shared contact alerts release mismatch');
     if(path==='./shared-contacts.js'&&!(await response.clone().text()).includes('AGNT shared contacts 2.31.8'))throw new Error('Shared contacts release mismatch');
@@ -29,7 +29,7 @@ self.addEventListener('install',event=>event.waitUntil((async()=>{
     if(path==='./sync-health.js'&&!(await response.clone().text()).includes('AGNT sync health 2.31.8'))throw new Error('Sync health release mismatch');
     if(path==='./campaign-storage.js'&&!(await response.clone().text()).includes('AGNT Campaign storage 2.31.8'))throw new Error('Campaign storage release mismatch');
     if(path==='./gci-view.js'&&!(await response.clone().text()).includes('AGNT GCI view 2.31.8'))throw new Error('GCI view release mismatch');
-    if(path==='./campaign-contacts.js'&&!(await response.clone().text()).includes('AGNT property search 2.32.4'))throw new Error('Property search release mismatch');
+    if(path==='./campaign-contacts.js'&&!(await response.clone().text()).includes('AGNT property search 2.32.5'))throw new Error('Property search release mismatch');
     await cache.put(path,response);
   }));
   const sdkCache=await caches.open(SDK_CACHE);
@@ -72,7 +72,7 @@ self.addEventListener('push',event=>{
   const {owner,route,id,team,sourceDate,tag}=push;
   event.waitUntil(self.registration.showNotification(typeof push.title==='string'?push.title:'AGNT update',{
     body:typeof push.body==='string'?push.body:'Open AGNT to review.',
-    icon:'./icons/icon-192.png',tag,data:{owner,route,id,team,sourceDate}
+    icon:'./icon-192.png',tag,data:{owner,route,id,team,sourceDate}
   }));
 });
 self.addEventListener('notificationclick',event=>{
