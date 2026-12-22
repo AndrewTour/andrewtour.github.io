@@ -90,6 +90,17 @@ html body #app #prospectDetail .profile-more::after{content:'';width:6px;height:
 html body #app #prospectDetail .profile-more[aria-expanded="true"]::after{transform:rotate(225deg);margin-bottom:-3px}
 html body #app #prospectDetail .profile-more-actions{display:grid;grid-column:1/-1;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px 10px}
 html body #app #prospectDetail :is(.profile-more-actions,.profile-share-management)[hidden]{display:none!important}
+/* The More grid takes its final space immediately; only the revealed actions move. */
+@media (prefers-reduced-motion:no-preference){
+  #prospectDetail .contact-compact .profile-more-actions:not([hidden]){
+    animation:agnt-profile-actions-reveal 130ms cubic-bezier(.2,.75,.3,1) both;
+  }
+  @keyframes agnt-profile-actions-reveal{
+    from{transform:translateY(-4px);opacity:.85}
+    to{transform:translateY(0);opacity:1}
+  }
+}
+
 html[data-theme] body #app #prospectDetail .contact-compact .profile-share-select{appearance:auto!important;width:100%;min-width:0;min-height:44px;border:1px solid var(--ds-rule);border-radius:8px;padding:6px;background:var(--ds-canvas);color:var(--ds-secondary);font:inherit;font-size:12px;text-align:center;text-align-last:center;color-scheme:light}
 html[data-theme] body #app #prospectDetail .contact-compact :is(.profile-more,.profile-share-select):focus-visible{outline:2px solid var(--ds-accent);outline-offset:1px}
 html[data-theme] body #app #prospectDetail .contact-compact .profile-share-select:disabled{opacity:.55}
@@ -857,3 +868,52 @@ html[data-theme=dark] .shared-inbox-panel{background:var(--ds-surface,#191919)}
     .prospecting-add,.os-new-campaign {transition:none!important;animation:none!important}
   }
 }
+
+/* Match the review row rhythm while the initial server read is pending. */
+#marketReviewList .market-review-placeholder .market-collection-row-copy{width:min(100%,22rem)}
+#marketReviewList .market-review-placeholder i{display:block;height:12px;background:var(--ds-rule);border-radius:2px}
+#marketReviewList .market-review-placeholder i:nth-child(1){width:25%}
+#marketReviewList .market-review-placeholder i:nth-child(2){width:78%;height:24px}
+#marketReviewList .market-review-placeholder i:nth-child(3){width:51%;height:17px}
+#marketReviewList .market-review-placeholder i:nth-child(4){width:40%;height:20px}
+#marketReviewList .market-review-placeholder i:nth-child(5){width:65%;height:16px}
+
+
+/* AGNT field tools 3.0.0-rc.3. A focused, native dialog over the current workspace. */
+html[data-theme] body dialog.agnt-field {
+  position:fixed; inset:var(--field-top,0) 0 auto; margin:max(10px,env(safe-area-inset-top)) auto 0;
+  width:min(480px,calc(100vw - 24px)); max-width:calc(100vw - 24px);
+  max-height:calc(var(--field-height,100dvh) - max(10px,env(safe-area-inset-top)) - max(10px,env(safe-area-inset-bottom)));
+  padding:0 18px 18px; border:0; border-radius:var(--ds-sheet-radius); background:var(--ds-surface);
+  color:var(--ds-ink); box-shadow:var(--ds-overlay-shadow); overflow:auto; overscroll-behavior:contain;
+  font-size:15px; line-height:1.42; text-align:left; overflow-wrap:anywhere; box-sizing:border-box;
+}
+dialog.agnt-field::backdrop{background:rgb(8 10 14 / .52)}
+html[data-theme] body dialog.agnt-field header{display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid var(--ds-rule);margin:0 0 14px;padding:12px 0;background:var(--ds-surface)}
+html[data-theme] body dialog.agnt-field h2{font-size:20px;line-height:1.2;letter-spacing:-.025em;font-weight:600;margin:2px 0;color:var(--ds-ink)}
+html[data-theme] body dialog.agnt-field :is(p,small){display:block;color:var(--ds-secondary);margin:4px 0 10px;line-height:1.45;font-size:13px;white-space:pre-line}
+html[data-theme] body dialog.agnt-field header small{font-size:11px;font-weight:550;color:var(--ds-info);margin:0}
+html[data-theme] body dialog.agnt-field :is(label,.field-recipient,.field-actions,.field-record){display:grid;gap:5px;margin-top:12px;color:var(--ds-ink);font-size:14px;min-width:0}
+html[data-theme] body dialog.agnt-field :is(.field-recipient,.field-record){border-top:1px solid var(--ds-rule);padding:12px 0 0}
+html[data-theme] body dialog.agnt-field :is(select,textarea,input,button,summary),html[data-theme] body #app button.agnt-review{font:inherit;letter-spacing:inherit;min-height:44px;min-width:0;max-width:100%;border-radius:8px;box-shadow:none;white-space:normal;box-sizing:border-box}
+html[data-theme] body dialog.agnt-field :is(select,textarea,input){display:block;width:100%;background:var(--ds-soft);color:var(--ds-ink);font-size:16px;border:1px solid var(--ds-rule);padding:9px}
+html[data-theme] body dialog.agnt-field label.field-check{display:flex;align-items:center;gap:10px;padding:6px 0;min-height:44px}
+html[data-theme] body dialog.agnt-field input[type=checkbox]{appearance:auto;accent-color:var(--ds-info);min-height:20px;width:20px;flex:none}
+html[data-theme] body dialog.agnt-field :is(button,summary),html[data-theme] body #app button.agnt-review{color:var(--ds-info);background:none;font-size:14px;font-weight:550;padding:8px 4px;min-width:44px;border:0}
+html[data-theme] body dialog.agnt-field button.field-record{border-radius:0;border-top:1px solid var(--ds-rule);text-align:left;display:block;width:100%;color:var(--ds-ink)}
+html[data-theme] body dialog.agnt-field button.field-primary{background:var(--ds-ink);color:var(--ds-canvas);width:100%;margin-top:10px}
+html[data-theme] body dialog.agnt-field :is(.field-error,.field-warning){color:var(--ds-danger);font-weight:550}
+html[data-theme] body dialog.agnt-field [hidden],html[data-theme] body #app button.agnt-review[hidden]{display:none!important}
+html[data-theme] body dialog.agnt-field :focus-visible:not(h2),html[data-theme] body #app .agnt-review:focus-visible{outline:2px solid var(--ds-focus);outline-offset:2px}
+html[data-theme] body dialog.agnt-field :disabled{opacity:.6}
+@media(max-width:350px){html[data-theme] body dialog.agnt-field{padding:0 14px 14px}}
+
+.agnt-permission{display:flex;align-items:center;gap:10px;font-size:14px;line-height:1.45;padding:12px 0}.agnt-permission input{width:22px;height:22px;flex:none}
+
+#app #contactPages:not([hidden]){display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;font-size:13px;padding:8px 24px 18px 0}
+#app #contactPages[hidden]{display:none!important}
+#app #contactPages button:disabled{opacity:.55}
+html[data-theme] body dialog.agnt-field :is(.field-body,.field-recipient,.field-record,.field-actions,label){grid-template-columns:minmax(0,1fr);max-width:100%}
+html[data-theme] body dialog.agnt-field :is(button,b,strong,small,p,header>div){min-width:0;max-width:100%;overflow-wrap:anywhere;white-space:normal;height:auto;box-sizing:border-box}
+html[data-theme] body dialog.agnt-field :is(small,p){white-space:pre-line}
+html[data-theme] body dialog.agnt-field header button{flex:none}

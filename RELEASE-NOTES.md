@@ -1,3 +1,42 @@
+# AGNT OS v3.0.0-rc.3 | Staging release candidate
+
+- In Bulk SMS, Review messages opens the only outstanding batch directly. Back returns to history. You still choose which messages you sent.
+- Personal SMS reviews stay available offline. Team campaigns pause until access is verified again. Keep this device and its storage until pending decisions are resolved.
+- Search reuses text in the sorted contact list and checks fields after edits.
+- Physical phone, two-agent and production permissions checks remain required before rollout.
+
+# AGNT OS v3.0.0-rc.2 | Cumulative field acceptance build
+
+- Schedule now breaks equal seller priorities consistently and rechecks contact activity before suggesting a call.
+- Team campaigns pause until AGNT verifies your current membership and retrieves fresh listings. Reconnect to resume. Your saved local drafts and queued changes stay on the device.
+- On devices with Web Locks, AGNT coordinates message handoffs and confirmations across tabs. Test batches also appear in message review. Check Messages before retrying, especially when switching devices.
+- Contacts keeps search and multi-select across pages. The browser starts loading the four field modules earlier.
+- Hold public rollout for production permission review and two-agent testing on actual devices. No backend changes are included.
+
+# AGNT OS v3.0.0-rc.1 | Field acceptance candidate
+
+Built on the validated v2.32.6 app files and Main ee1c9c5f704555d8c3f60f59e0f7ee6d53865394. No backend change. Verify on devices before rollout.
+
+- Review SMS before handoff. In Broadcast, use Review messages to confirm individual outcomes. An unknown result stays pending on the device. Check the phone before retrying. Confirmation records the agent’s report and cannot prove delivery.
+- Open Schedule → Review today’s priorities. Defer a suggestion with a date and reason on this device. Existing commitments keep their dates.
+- Campaigns → Overview → Review plan previews deadlines and NSW contract readiness. Private targets stay on the current device. Open or create a task explicitly to share work.
+- Contacts pages show up to 160 people at a time. Search and alphabet navigation use all contacts. Review duplicate numbers and open the existing profile to add another role.
+- Keep this installation and its browser storage until pending decisions have been reconciled. A backup does not transfer private device preferences or the new handoff journal.
+
+# AGNT v2.32.6 | Main · Field feedback
+
+Based on Main v2.32.5 (`ee1c9c5f704555d8c3f60f59e0f7ee6d53865394`).
+
+- **People → Contacts → More:** The action grid reveals itself with a short upward-to-rest transition. Width, spacing, touch targets, native Share Contact picker and sharing behaviour are unchanged. Closing is immediate; Reduce Motion disables the reveal.
+- **Hotspotting → Save & Next:** The session still advances without waiting for Firebase. “Saving call outcome…” only appears if the device write is still pending after 180 ms. AGNT confirms a device save only after the local checkpoint succeeds, and warns if it cannot confirm the save. This is not a cloud sync receipt. Existing recovery and retry behaviour are unchanged; failed outcomes are not restored to an editor and there is no new manual resubmission.
+- **MarketPulse:** A static placeholder appears only while the initial read is in progress with no rows to show. Unverified totals display a dash rather than zero. Cached updates stay visible, existing filters and report details are preserved, and offline, slow and failed reads show distinct messages rather than a spinner or a false empty state.
+
+**Changed files:** `app.js`, `design-cohesion.css`, `index.html`, `service-worker.js`, `runtime.js`, `campaign-contacts.js`, `operating-system.js`, `RELEASE-NOTES.md`. The Campaigns and campaign contacts JS changes are release markers only. Home metric rings, Campaigns and Tasks layouts, Buyer List Call Sessions and Session Review are unchanged.
+
+**Verification:** JavaScript syntax, local assets and imports, manifest icon sizes, and simulated service-worker install, notification routing, same-release offline cache and Main/Beta isolation passed. Focused fixtures passed for rapid and slow call checkpoints, rejection and account change; MarketPulse first load, populated and cached rows, filters, offline, timeout, error and verified empty state. Chromium with synthetic data passed mobile-width tests at 320, 390 and 430 px in light and dark, with and without Reduce Motion, including keyboard operation, the native select element and sharing actions. Archive and schedule checks passed. The leaderboard fixture confirmed that opening the app publishes a zero-stat row without a personal day write on both versions. The teammate display check timed out on both versions, so cross-account rendering was not re-verified. Several older repository scripts still fail identically on baseline and candidate: an obsolete worker version assertion in the operating-system script, plus stale fixture dependencies in the runtime, cleanup, priority and stability scripts. No live-account, deployed Pages or physical iPhone testing.
+
+**Upload:** Extract this ZIP and upload its contents to the existing Main GitHub Pages root. It contains the app files and release notes, not backend files or test fixtures. No Firebase configuration, rules, Apps Script, auth, storage or deployment settings changes required. Nothing was deployed. On the installed iPhone PWA, check Contacts → More, one real Hotspotting Save & Next and MarketPulse on a cold open after Pages updates.
+
 # AGNT v2.32.5 | Main · Leaderboard on open
 
 Based on Main v2.32.4 (c634f90). Signed-in agents can register on their leaderboard on open, including at zero, without logging a metric. The authenticated startup now starts both private contact metric listeners independently of incidental screen renders. The existing publish queue is triggered by the first confirmed daily data read and by the private metric readiness callbacks, including empty results. A day write awaiting acknowledgement is not advertised as a synced summary. Foreground resume requests an update through the same queue. Existing team membership, score, metric, workday and history rules are unchanged. Opening the app does not write a new personal day record or create a metric/event.

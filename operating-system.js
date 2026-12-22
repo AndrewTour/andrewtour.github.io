@@ -1,4 +1,7 @@
-// AGNT Campaign workspace 2.32.5
+import {phoneKey} from './outreach.js';
+import {campaignPlan,vendorOutstanding} from './readiness.js';
+import {fieldDialog} from './field-dialog.js';
+// AGNT Campaign workspace 3.0.0-rc.3
 import {openCampaignStorage} from './campaign-storage.js';
 import {splitCampaignAddress,campaignPropertyMatches} from './campaign-contacts.js';
 import {gciPerformance} from './gci-data.js';
@@ -49,6 +52,7 @@ const dollars=v=>new Intl.NumberFormat('en-AU',{style:'currency',currency:'AUD',
 const dateLabel=d=>validDate(d)?new Date(d+'T12:00:00Z').toLocaleDateString('en-AU',{day:'numeric',month:'short',year:'numeric'}):'Not set';
 export function createOperatingSystem(env,practice=null){
   let context=null,key='',generation=0,unsubscribe=null,records=[],outbox=[],ready=false,denied=false,message='',busy=false,retryTimer=0,retryDelay=15000;
+  let verifiedCampaigns=false;
   const reviewCloudWrites=new Set(),editLocks=new Set();
   let storage=null,storageOpening=null,storageIssue='',savedView='',savedDraft,placeWrite=0,loadingRoute=null,loadingVisit=false;
   let expanded=new Set(),listScroll=0,resumeScroll=0,searchOpen=false,gciView='team',gciAgent='';
@@ -113,8 +117,18 @@ export function createOperatingSystem(env,practice=null){
     }
     return visibleCache;
   }
-  const visible=()=>denied?[]:visibleProjection().list;
-  const byId=id=>denied?undefined:visibleProjection().byId.get(id);
+  let stream=0;
+  const teamLocked=()=>context?.mode==='team'&&!practice&&(!verifiedCampaigns||!env.teamAvailable()||denied);
+  function closeCampaignFields(){
+    document.querySelectorAll('dialog[data-priority-review],dialog[data-campaign-plan],dialog[data-restricted]').forEach(d=>d.close());
+    document.querySelectorAll('[data-property-history]').forEach(el=>el.replaceChildren());
+  }
+  function accessChanged(){
+    if(context?.mode!=='team'||practice)return;
+    render();renderSchedule();env.scheduleChanged?.();flush();
+  }
+  const visible=()=>denied||teamLocked()?[]:visibleProjection().list;
+  const byId=id=>denied||teamLocked()?undefined:visibleProjection().byId.get(id);
   const members=()=>{const list=env.members().map(m=>({uid:m.uid,name:m.name||m.email?.split('@')[0]||'Agent'}));if(context&&!list.some(m=>m.uid===context.uid))list.push({uid:context.uid,name:env.name()});return list};
   const name=uid=>members().find(m=>m.uid===uid)?.name||(uid?'Former team member':'Unassigned');
   const ref=id=>context.mode==='team'?doc(env.db(),'teams',context.scope,'listings',id):doc(env.db(),'users',context.uid,'listings',id);
@@ -174,7 +188,7 @@ export function createOperatingSystem(env,practice=null){
       render();
     },500);
   }
-  function stop(){
+  function stop(){stream++;if(context?.mode==='team')closeCampaignFields();verifiedCampaigns=false;
     flushPlace();searchIndex=shownSearch=visibleCache=null;searchRefreshPending=false;
     releaseCallbackViewport();callbackViewportWidth=callbackViewportHeight=0;
     importChoice='';importConfirmation=null;
@@ -208,13 +222,21 @@ export function createOperatingSystem(env,practice=null){
   }
   function subscribeCampaigns(c,scope,token){
     const collectionRef=c.mode==='team'?collection(env.db(),'teams',scope,'listings'):collection(env.db(),'users',c.uid,'listings');
+    const ticket=++stream;
     let confirmedSnapshot=false;
     unsubscribe=onSnapshot(collectionRef,{includeMetadataChanges:true},snap=>{
-      if(!same(token))return;
+      if(!same(token)||ticket!==stream)return;
       const changes=typeof snap.docChanges==='function'?snap.docChanges():null;
       const fromCache=snap.metadata?.fromCache===true||snap.metadata?.hasPendingWrites===true;
+      const verificationChanged=verifiedCampaigns===fromCache;
+      verifiedCampaigns=!fromCache;
+      if(context.mode==='team'&&(fromCache||changes?.some(x=>x.type==='removed'))){
+        closeCampaignFields();
+      }
+      const fullCache=fromCache&&context.mode==='team';
+      if(fullCache){confirmedSnapshot=false;accessChanged();return;}
       const full=!ready||denied||!changes||(!fromCache&&!confirmedSnapshot);
-      if(!full&&changes.length===0){flush();return;}
+      if(!full&&changes.length===0){if(verificationChanged&&context.mode==='team'){render();renderSchedule();env.scheduleChanged?.()}flush();return;}
       if(!fromCache)confirmedSnapshot=true;
       const before=new Map(records.map(r=>[r.id,r])),next=new Map(before),changed=[],removed=[];
       if(full){
@@ -225,15 +247,21 @@ export function createOperatingSystem(env,practice=null){
         const id=change.doc.id,prior=before.get(id);
         if(change.type==='removed'){if(!fromCache&&next.delete(id))removed.push(id);continue;}
         const listing=normaliseListing({...change.doc.data(),id});
-        if(prior&&(prior.revision>listing.revision||JSON.stringify(prior)===JSON.stringify(listing)))continue;
+        if(prior&&((context.mode!=='team'&&prior.revision>listing.revision)||JSON.stringify(prior)===JSON.stringify(listing)))continue;
         next.set(id,listing);changed.push(listing);
       }
       records=[...next.values()];ready=true;denied=false;message='';
       storage?.modify({records:changed,removeRecords:removed}).catch(()=>{
-        if(!same(token))return;storageIssue='Cloud campaigns loaded. The device cache could not update.';render();
+        if(!same(token)||ticket!==stream)return;storageIssue='Cloud campaigns loaded. The device cache could not update.';render();
       });
       render();renderSchedule();env.scheduleChanged?.();flush();
-    },error=>{if(!same(token))return;ready=true;denied=error.code==='permission-denied';message=denied?'Listing access is unavailable. Check team membership and campaign permissions.':'Listing sync is unavailable. Saved work remains on this device.';render();renderSchedule()});
+    },error=>{if(!same(token)||ticket!==stream)return;
+      verifiedCampaigns=false;
+      if(context.mode==='team'){
+        closeCampaignFields();
+        env.scheduleChanged?.();
+      }
+      ready=true;denied=error.code==='permission-denied';message=denied?'Listing access is unavailable. Check team membership and campaign permissions.':'Listing sync is unavailable. Saved work remains on this device.';render();renderSchedule()});
   }
   function syncContext(){
     const c=env.context(),scope=c.mode==='team'?c.teamId:c.mode==='solo'?'solo':'';
@@ -268,12 +296,12 @@ export function createOperatingSystem(env,practice=null){
     retryDelay=Math.min(120000,retryDelay*2);
   }
   async function flush(){
-    if(busy||!context||!storage||denied||!navigator.onLine||!outbox.some(op=>op.state==='pending'))return;busy=true;const token=generation;
+    if(busy||!context||!storage||denied||teamLocked()||!navigator.onLine||!outbox.some(op=>op.state==='pending'))return;busy=true;const token=generation;
     try{for(;;){
-      if(!same(token))return;const op=outbox.find(o=>o.state==='pending');if(!op)break;
+      if(!same(token)||teamLocked())return;const op=outbox.find(o=>o.state==='pending');if(!op)break;
       try{
         const target=ref(op.listingId),actor=context.uid;
-        await runTransaction(env.db(),async tx=>{const snapshot=await tx.get(target);if(!same(token))throw Error('Campaign workspace changed.');if(snapshot.exists()&&snapshot.data().lastOperationId===op.id)return;assertRevision(snapshot.exists()?Number(snapshot.data().revision)||0:0,op.expectedRevision);tx.set(target,{...op.record,updatedBy:actor});});
+        await runTransaction(env.db(),async tx=>{const snapshot=await tx.get(target);if(!same(token)||teamLocked())throw Error('Campaign workspace changed.');if(snapshot.exists()&&snapshot.data().lastOperationId===op.id)return;assertRevision(snapshot.exists()?Number(snapshot.data().revision)||0:0,op.expectedRevision);tx.set(target,{...op.record,updatedBy:actor});});
         if(!same(token))return;
         // Retire the outbox row and cache its receipt in the same device transaction.
         const existing=records.find(r=>r.id===op.listingId),receipt=(!existing||existing.revision<op.record.revision)?op.record:null;
@@ -303,7 +331,7 @@ export function createOperatingSystem(env,practice=null){
     }}finally{if(same(token)){busy=false;render();renderSchedule()}}
   }
   async function enqueue(base,next){
-    if(!context||denied)throw Error('Listing access must be available before editing.');
+    if(!context||denied||teamLocked())throw Error('Listing access must be available before editing.');
     if(!storage)throw Error('Campaign device storage is not ready. Retry before saving.');
     if(reviewCloudWrites.has(next.id)||editLocks.has(next.id))throw Error('This campaign is saving. Try again in a moment.');
     if(outbox.some(o=>o.listingId===next.id&&o.state==='blocked'))throw Error('Review this workspace’s unsynced changes first.');
@@ -366,7 +394,7 @@ export function createOperatingSystem(env,practice=null){
     try{
       const saved=await runTransaction(database,async tx=>{
         const snapshot=await tx.get(target);
-        if(!same(token))throw Error('Campaign workspace changed.');
+        if(!same(token)||teamLocked())throw Error('Campaign workspace changed.');
         if(!snapshot.exists())throw Error('The campaign no longer exists. Refresh and check its review.');
         const raw=snapshot.data(),current=normaliseListing({...raw,id});
         if(current.lastOperationId===operationId)return current;
@@ -414,6 +442,13 @@ export function createOperatingSystem(env,practice=null){
   }
   function workspaceTabs(){return `<div class="os-tabs os-root-tabs" aria-label="Campaign views">${['listings','chase','gci'].map(p=>`<button type="button" data-os="page" data-id="${p}" class="${page===p?'active':''}"${page===p?' aria-current="page"':''}>${p==='listings'?'Campaigns':p==='chase'?'Tasks':'GCI'}</button>`).join('')}</div>`}
   function render(){
+    if(teamLocked()){
+      if(editor&&root()?.querySelector('#osEditor'))saveEditorDraft();
+      editor=null;ownerShare=null;nextMoveTarget=null;importConfirmation=null;runHandoff=null;
+      closeCampaignFields();releaseCallbackViewport();
+      if(root())root().innerHTML='<div role="status" class="os-empty"><h2>Team campaigns paused</h2><p>'+esc(message||'Connect to verify membership and refresh campaigns. Saved work remains on this device. You can still use personal contacts and log activity offline.')+'</p></div>';
+      return;
+    }
     refreshPropertyHistory();
     if(!root()||!root().classList.contains('active')||root().hasAttribute('data-campaign-practice'))return;
     if(document.activeElement?.id==='osSearch'){searchRefreshPending=true;return;} // Apply deferred list chrome on blur without stealing focus.
@@ -498,7 +533,7 @@ export function createOperatingSystem(env,practice=null){
     try{
       const saved=await runTransaction(database,async tx=>{
         const [a,b]=await Promise.all([tx.get(from),tx.get(to)]);
-        if(!same(token))throw Error('Campaign workspace changed.');
+        if(!same(token)||teamLocked())throw Error('Campaign workspace changed.');
         if(!a.exists()||!b.exists())throw Error('A campaign is no longer available. Nothing was linked.');
         const rawA=a.data(),rawB=b.data(),currentA=normaliseListing({...rawA,id:source.id}),currentB=normaliseListing({...rawB,id:target.id});
         if(currentA.lastOperationId===operationIds[1]&&currentB.lastOperationId===operationIds[3])return {previous:currentA,next:currentB};
@@ -551,11 +586,12 @@ export function createOperatingSystem(env,practice=null){
     return [attendance,contract,offer,b.interestLevel?'Interest · '+b.interestLevel:'Interest unrecorded'];
   }
   function propertyHistory(personId){
-    if(!context||denied)return '';
+    if(!context||denied||!same(generation)||context.mode==='team'&&(!verifiedCampaigns||!env.teamAvailable()))return '';
     const rows=[];
     for(const l of visible()){
       for(const b of l.buyers){
         const exact=b.contactOwnerUid===context.uid&&b.contactId;
+        if(b.contactId&&!exact)continue;
         const matches=exact?[]:matchingContacts(b);
         if(exact?b.contactId!==personId:matches.length!==1||matches[0].id!==personId)continue;
         rows.push(`<div><strong>${esc([l.address,l.suburb].filter(Boolean).join(', '))}</strong><p>${esc(propertyFacts(b).join(' · '))}</p></div>`);
@@ -569,9 +605,8 @@ export function createOperatingSystem(env,practice=null){
     if(host.innerHTML!==content){host.innerHTML=content;if(expanded&&host.firstElementChild)host.firstElementChild.open=true;}
   }}
   function matchingContacts(b){
-    const mobile=v=>String(v||'').replace(/\D/g,'').replace(/^61(?=\d{9}$)/,'0');
-    return env.contacts().filter(p=>!p.archived&&p.name?.trim().toLowerCase()===b.name.trim().toLowerCase()&&
-      ((b.phone&&mobile(env.phone(p))===mobile(b.phone))||(b.email&&p.email?.toLowerCase()===b.email.toLowerCase())));
+    const key=phoneKey(b.phone);
+    return key?env.contacts().filter(p=>!p.archived&&phoneKey(env.phone(p))===key):[];
   }
   function segmentGci(rows){return rows.reduce((total,l)=>total+listingGci(l)*(mine?l.splits.filter(s=>s.uid===context.uid).reduce((n,s)=>n+s.percent/100,0):1),0);}
   function segmentGciMarkup(rows){return ['Pitched','Pending','Listed','Live','Under Offer','Sold','Settled'].includes(stage)?`<span id="osSegmentGci" class="os-segment-gci" title="${mine?'Your allocated':'Team'} GCI excluding GST for the filtered campaigns"><small>GCI</small><strong>${dollars(segmentGci(rows))}</strong></span>`:'';}
@@ -740,7 +775,7 @@ export function createOperatingSystem(env,practice=null){
   const iconsCanLog=()=>!practice&&storage&&!viewDraft;
   function contactIcons(dial,callAttrs,logAttrs,label){
     if(practice)return '';
-    return `${dial?`<a href="tel:${esc(dial)}" ${callAttrs} aria-label="Call ${esc(label)}" title="Call ${esc(label)}">${env.contactActionIcon('call')}</a><a href="sms:${esc(dial)}" aria-label="SMS ${esc(label)}" title="SMS ${esc(label)}">${env.contactActionIcon('sms')}</a>`:''}${logAttrs?`<button type="button" ${logAttrs} aria-label="Log ${esc(label)} call" title="Log ${esc(label)} call">${logCallIcon}</button>`:''}`;
+    return `${dial?`<a href="tel:${esc(dial)}" ${callAttrs} aria-label="Call ${esc(label)}" title="Call ${esc(label)}">${env.contactActionIcon('call')}</a><a href="sms:${esc(dial)}" data-os-sms="1" ${callAttrs.replace(/data-os="[^"]*"/,'')} aria-label="SMS ${esc(label)}" title="SMS ${esc(label)}">${env.contactActionIcon('sms')}</a>`:''}${logAttrs?`<button type="button" ${logAttrs} aria-label="Log ${esc(label)} call" title="Log ${esc(label)} call">${logCallIcon}</button>`:''}`;
   }
   function callbackContactIcons(listingId,buyer){
     if(!dialNumber(buyer.phone))return '<small>No mobile recorded</small>';
@@ -797,7 +832,9 @@ export function createOperatingSystem(env,practice=null){
   }
   function newOwnerDraft(l,variation){
     const summary=ownerUpdate(l,{today:env.today(),now:Date.now()});
-    return ownerWhatsAppDraft({address:l.address,summary,variation});
+    const draft=ownerWhatsAppDraft({address:l.address,summary,variation}),outstanding=vendorOutstanding(l);
+    const extra=outstanding.length?'\n\nStill to confirm\n'+outstanding.map(t=>'• '+t).join('\n'):'';
+    return (draft+extra).length<=1800?draft+extra:draft;
   }
   function prepareOwnerShare(l){
     if(ownerShare?.listingId===l.id)return;
@@ -875,6 +912,52 @@ export function createOperatingSystem(env,practice=null){
     (row?.querySelector('[data-os="buyer-call"],[data-os="next-move-log"]')||row?.querySelector('summary'))?.focus({preventScroll:true});
     row?.scrollIntoView({block:'center'});
   }
+  const planKey=l=>'agnt:targets-v1:'+JSON.stringify([context.uid,context.scope,l.id]);
+  function targetsFor(l){
+    if(practice)return {};
+    try{return JSON.parse(localStorage.getItem(planKey(l))||'{}')||{}}catch{return {}}
+  }
+  const planning=l=>l&&!l.archived&&!l.importDraft&&!['Withdrawn','Lost','Settled'].includes(l.stage);
+  function planSummary(l){
+    if(!planning(l))return '';
+    const model=campaignPlan(l,targetsFor(l),env.today());
+    const status=model.contract?'Launch blocked · NSW contract unconfirmed':model.blockers.length?model.blockers.length+' launch checks open':'Dates and milestones';
+    return `<div class="os-section-head"><div><h3>${esc(status)}</h3><p class="os-muted">${model.missed?'Target missed · revise the plan':model.dates.launch?'Launch · '+esc(model.dates.launch):'Review the proposed schedule'}</p></div>${button('Review plan','review-plan',l.id)}</div>`;
+  }
+  function reviewPlan(l){
+    const token=generation;
+    const accessible=()=>same(token)&&!denied&&planning(byId(l.id))&&byId(l.id).revision===l.revision&&env.teamAvailable()&&(context.mode!=='team'||verifiedCampaigns);
+    if(!accessible()||practice)return env.toast('Check campaign access before planning.');
+    let targets=targetsFor(l),plan;
+    const keys=['launch','auction','settlement'];
+    const form=fieldDialog({title:'Campaign readiness',eyebrow:l.address,body:`<p>Targets are private to this device. The shared campaign and its existing tasks keep their dates. Suggested dates use calendar days.</p>
+      ${keys.map(key=>`<label>Target ${key}<input type="date" data-target="${key}" value="${esc(targets[key]||'')}" ${(key==='launch'&&['Live','Under Offer','Sold'].includes(l.stage)||key==='auction'&&l.stage==='Sold')?'disabled':''}></label><small>Campaign date · ${esc(l[key+'Date']||'None')}</small>`).join('')}
+      <button type="button" class="field-primary" data-save-targets>Save targets on this device</button><p role="status" data-impact></p><div data-plan></div>`});
+    form.dataset.campaignPlan='1';
+    const status=form.querySelector('[data-impact]');
+    function preview(){
+      targets=Object.fromEntries([...form.querySelectorAll('input[data-target]')].map(i=>[i.dataset.target,i.value]));
+      plan=campaignPlan(l,targets,env.today());
+      const drift=plan.rows.filter(r=>r.task&&!r.done&&r.suggested&&r.due!==r.suggested).length;
+      status.textContent=[plan.missed?'Launch target missed. Choose a fallback date.':'',plan.contract?'Launch blocked until contract readiness is recorded. Verify with the solicitor.':'',plan.blockers.length?plan.blockers.length+' launch checks outstanding.':'',drift?drift+' existing task dates differ from the suggestions.':'','Planning guidance only. Verify all prerequisites independently.'].filter(Boolean).join(' ');
+      form.querySelector('[data-plan]').innerHTML=plan.rows.map((r,i)=>`<div class="field-recipient"><b>${esc(r.title)}</b><small>${esc([r.done?'Recorded complete':r.task?'Existing task':'Suggested',name(r.owner),r.due||'Date needed',r.overdue?'Overdue':'',!r.done&&r.task&&r.suggested&&r.due!==r.suggested?'Suggested '+r.suggested:''].filter(Boolean).join(' · '))}</small>${r.done?'':`<button type="button" data-milestone="${i}">${r.task?'Open task':'Review new task'}</button>`}</div>`).join('');
+    }
+    preview();form.oninput=preview;
+    form.onclick=e=>{
+      const b=e.target.closest('button');if(!b||!form.open)return;
+      if(!accessible())return form.fail('Campaign changed. Close and reopen the plan.');
+      const {launch,auction,settlement}=plan.dates;
+      if(launch&&auction&&auction<launch||settlement&&(auction||launch)&&settlement<(auction||launch))return form.fail('Review the order of the target dates.');
+      if(b.hasAttribute('data-save-targets')){
+        try{localStorage.setItem(planKey(l),JSON.stringify(targets))}catch{return form.fail('Check storage before saving.')}
+        preview();status.textContent='Saved on this device. '+status.textContent;render();env.scheduleChanged?.();return;
+      }
+      const row=plan.rows[b.dataset.milestone];if(!row||row.done)return;
+      form.close();
+      if(row.task)return showEditor('task',l,row.task.id);
+      showEditor('task',l,'',{title:row.title,kind:row.kind,assignedToUid:row.owner,dueDate:row.due||env.today()});
+    };
+  }
   function detailMarkup(l){
     if(!l)return`${button('‹ All campaigns','back')}<div class="os-empty">This campaign is not available in your current workspace.</div>`;
     if(l.archived)return button('‹ Campaigns','back')+`<header class="os-property-head"><span class="os-record-stage">Archived</span><h2>${esc(l.address)}</h2><p>${esc(l.suburb)}</p></header><p class="os-muted">This campaign is archived for the team. Its records and financial history are retained.</p>`+blockedListingMarkup(l)+archiveControl(l);
@@ -886,7 +969,7 @@ export function createOperatingSystem(env,practice=null){
     if(detailTab==='overview'){
       const sold=isSoldCampaign(l),sale=sold?`<section class="os-section os-sale-summary" aria-label="Sale summary"><div class="os-section-head"><h3>Sale summary</h3>${button('View figures','detail-tab','finance')}</div>${saleSnapshot(l)}</section>`:'';
       const dates=[['Pitch',l.pitchDate],['Listed',l.listedDate],['Launch',l.launchDate],['Auction',l.auctionDate],['Exchange',l.exchangeDate],['Expected settlement',sold?'':l.settlementDate]].filter(([,date])=>date);
-      body=sale+`<section class="os-section" id="campaignActions"><div class="os-section-head"><div><h3>${queue.length?'Next actions':'Actions up to date'}</h3></div>${button('+ Add action','task',l.id)}</div>${queue.length?taskRows(queue,{buyerLinks:true}):'<p class="os-muted">Add the next step or move the campaign forward.</p>'}${done.length?`<details class="os-disclosure" data-os-expand="completed"${expanded.has(l.id+':completed')?' open':''}><summary>Completed actions <span>${done.length}</span></summary>${taskRows(done.map(task=>({listing:l,task})),{buyerLinks:true})}</details>`:''}<details class="os-disclosure"><summary>Stage checklist</summary><p class="os-muted">Starter actions are assigned to your lead and associate. Without an associate, the lead takes responsibility.</p>${button('Apply stage checklist','checklist',l.id)}</details></section><section class="os-section"><div class="os-section-head"><h3>Campaign dates</h3>${button('Update stage & dates','progress',l.id)}</div>${dates.length?`<dl class="os-facts">${dates.map(([label,date])=>`<div><dt>${label}</dt><dd>${dateLabel(date)}</dd></div>`).join('')}</dl>`:'<p class="os-muted">Add launch, auction and settlement dates as they are confirmed.</p>'}</section><section class="os-section"><div class="os-section-head"><h3>Campaign brief</h3>${button('Edit','edit',l.id)}</div><p class="os-note">${esc(l.notes||'Record what matters to the vendor, campaign priorities and the agreed plan.')}</p></section><section class="os-section"><div class="os-section-head"><h3>Documents & links</h3>${button('+ Add link','link',l.id)}</div>${l.links.map(link=>`<div class="os-link-row"><a href="${esc(safeUrl(link.url))}" target="_blank" rel="noopener noreferrer">${esc(link.label)} <span aria-hidden="true">↗</span></a></div>`).join('')||'<p class="os-muted">Keep the contract, marketing folder and vendor report close.</p>'}</section>`;
+      body=sale+`<section class="os-section" id="campaignActions">${planSummary(l)}<div class="os-section-head"><div><h3>${queue.length?'Next actions':'Actions up to date'}</h3></div>${button('+ Add action','task',l.id)}</div>${queue.length?taskRows(queue,{buyerLinks:true}):'<p class="os-muted">Add the next step or move the campaign forward.</p>'}${done.length?`<details class="os-disclosure" data-os-expand="completed"${expanded.has(l.id+':completed')?' open':''}><summary>Completed actions <span>${done.length}</span></summary>${taskRows(done.map(task=>({listing:l,task})),{buyerLinks:true})}</details>`:''}<details class="os-disclosure"><summary>Stage checklist</summary><p class="os-muted">Starter actions are assigned to your lead and associate. Without an associate, the lead takes responsibility.</p>${button('Apply stage checklist','checklist',l.id)}</details></section><section class="os-section"><div class="os-section-head"><h3>Campaign dates</h3>${button('Update stage & dates','progress',l.id)}</div>${dates.length?`<dl class="os-facts">${dates.map(([label,date])=>`<div><dt>${label}</dt><dd>${dateLabel(date)}</dd></div>`).join('')}</dl>`:'<p class="os-muted">Add launch, auction and settlement dates as they are confirmed.</p>'}</section><section class="os-section"><div class="os-section-head"><h3>Campaign brief</h3>${button('Edit','edit',l.id)}</div><p class="os-note">${esc(l.notes||'Record what matters to the vendor, campaign priorities and the agreed plan.')}</p></section><section class="os-section"><div class="os-section-head"><h3>Documents & links</h3>${button('+ Add link','link',l.id)}</div>${l.links.map(link=>`<div class="os-link-row"><a href="${esc(safeUrl(link.url))}" target="_blank" rel="noopener noreferrer">${esc(link.label)} <span aria-hidden="true">↗</span></a></div>`).join('')||'<p class="os-muted">Keep the contract, marketing folder and vendor report close.</p>'}</section>`;
     }
     if(detailTab==='buyers'){
       const today=env.today(),suggestions=suggestedCampaignBuyers(l,env.contacts(),{uid:context.uid,excludedIds:new Set(env.excludedContacts?.()||[])}).slice(0,8);
@@ -1331,6 +1414,12 @@ export function createOperatingSystem(env,practice=null){
         if(editor!==editing)return;editor=null;viewDraft=null;selected=l.id;detailTab='activity';savePlace();render();env.callReceipt?.(call.outcome,{offline:!navigator.onLine});return;
       }else if(editing.kind==='stage'){
         const clean=normaliseListing({...l,...data,splits:l.splits});
+        const changed=['launchDate','auctionDate','settlementDate'].filter(k=>clean[k]!==l[k]);
+        if(changed.length){
+          const dates=changed.map(k=>k.replace('Date','')+' · '+(l[k]||'unset')+' → '+(clean[k]||'unset'));
+          if(!confirm(dates.join('\n')+'\nExisting tasks and completed milestones keep their dates. Review the plan after saving. Continue?'))return;
+        }
+        if(data.stage==='Live'&&l.stage!=='Live'&&campaignPlan(l,{},env.today()).contract&&!confirm('Launch blocked · NSW contract readiness is unconfirmed. Check with the solicitor before marketing. Record an already live listing anyway?'))return;
         next=transition({...clean,stage:l.stage},data.stage,env.today(),context.uid);
         if(l.stage===data.stage)next=appendHistory(next,context.uid,'Campaign dates updated');
       }else if(editing.kind==='task'){
@@ -1352,7 +1441,7 @@ export function createOperatingSystem(env,practice=null){
   function visitKey(b){return JSON.stringify((b.openHomeVisits||[]).map(v=>[v.date||'',v.time||'']).sort());}
   function needsCallback(b){return !!b.openHomeVisits?.length&&!['Not proceeding','Successful buyer'].includes(b.status)&&(!b.callbackAt||b.callbackVisitKey!==visitKey(b));}
   function scheduleWorkload(date){
-    if(!context||denied)return null;
+    if(!context||denied||context.mode==='team'&&(!verifiedCampaigns||!env.teamAvailable()))return null;
     const all=visible().filter(l=>!l.archived&&!l.importDraft&&!['Lost','Withdrawn'].includes(l.stage));
     const tasks=actionQueue(all,{uid:context.uid,mine:!todayTeam,date}),buyers=date<env.today()?0:all.filter(l=>todayTeam||l.leadUid===context.uid||l.associateUid===context.uid).reduce((n,l)=>n+l.buyers.filter(needsCallback).length,0),dates=all.filter(l=>todayTeam||l.leadUid===context.uid||l.associateUid===context.uid).filter(l=>[l.launchDate,l.auctionDate,l.exchangeDate,l.settlementDate].some(d=>validDate(d)&&d>=date&&d<=new Date(Date.parse(date+'T12:00:00Z')+7*86400000).toISOString().slice(0,10))).length;
     if(!tasks.length)return null;
@@ -1362,6 +1451,7 @@ export function createOperatingSystem(env,practice=null){
   function renderSchedule(){const host=document.getElementById('osSchedule');if(host){if(!host.hidden)host.hidden=true;if(host.firstChild)host.replaceChildren();}}
   async function handle(event){
     const b=event.target.closest('[data-os]');if(!b)return;if(b.closest('#osSchedule')&&!['today-scope','toggle-task'].includes(b.dataset.os)){returnToday=true;todayScroll=document.getElementById('scheduleView')?.scrollTop||0;todayDate=scheduleDate();}const action=b.dataset.os,id=b.dataset.id,l=byId(id);try{
+      if(action==='review-plan'&&l)return reviewPlan(l);
       if(action==='today-scope'){todayTeam=!todayTeam;savePlace();renderSchedule();env.scheduleChanged?.();return;}
       if(action==='open-callbacks'){if(!l)return;open('listings',l.id);detailTab='buyers';savePlace();render();return;}
       if(action.startsWith('owner-share-')){
@@ -1402,7 +1492,7 @@ export function createOperatingSystem(env,practice=null){
         if(!buyer||!runQueue(l).some(row=>row.buyerId===buyer.id))return env.toast('This buyer is no longer eligible. Pause or skip to continue.');
         if(action==='run-sms'&&buyer.doNotSms===true)return env.toast('SMS is not enabled for this buyer.');
         saveEditorDraft();
-        if(action==='run-call'||action==='run-sms'){const dial=dialNumber(buyer.phone);if(dial)window.location.href=(action==='run-call'?'tel:':'sms:')+dial;return;}
+        if(action==='run-call'||action==='run-sms'){const dial=dialNumber(buyer.phone);if(action==='run-sms')return env.composeSms({listingId:l.id,buyerId:buyer.id,runId:run.id});if(dial&&outreachRecipient({listingId:l.id,buyerId:buyer.id,runId:run.id})&&env.allowDial(dial,'',buyer))window.location.href='tel:'+dial;return;}
         if(runBuyerAlreadySaved(buyer)||buyer.contactId&&buyer.contactOwnerUid!==context.uid)return;
         runHandoff={listingId:l.id,buyerId:buyer.id,scope:context.scope,uid:context.uid,runId:run.id};
         env.saveVisitor(buyer,runHandoff);return;
@@ -1421,6 +1511,7 @@ export function createOperatingSystem(env,practice=null){
       }
       if(action==='buyer-call'||action==='next-move-log'||action==='buyer-log'){
         event.preventDefault();const buyer=l?.buyers.find(x=>x.id===b.dataset.buyer),target=nextMoveForBuyer(l,b.dataset.buyer);
+        if(action==='buyer-call'&&(!outreachRecipient({listingId:l?.id,buyerId:buyer?.id})||buyer?.doNotContact))return env.toast('Check buyer access and contact permission.');
         if(!buyer||l.archived||action==='buyer-call'&&!dialNumber(buyer.phone)||action==='next-move-log'&&!target||action==='buyer-log'&&viewDraft)return;
         const own=l.tasks.filter(t=>t.kind==='Buyer'&&t.relatedBuyerId===buyer.id&&t.status!=='done'&&t.assignedToUid===context.uid);
         // Direct logging uses the existing task only when there is exactly one unambiguous match.
@@ -1497,6 +1588,7 @@ export function createOperatingSystem(env,practice=null){
         event.preventDefault();if(!l||l.archived)return;
         const o=ownersFor(l).find(o=>o.id===b.dataset.ownerId&&o.phone===b.dataset.phone&&o.contactId===b.dataset.owner&&o.contactOwnerUid===b.dataset.ownerUid);
         if(!o||action==='vendor-log'&&viewDraft)return;
+        if(action==='vendor-call'&&!outreachRecipient({listingId:l.id,ownerId:o.id}))return env.toast('Check vendor access.');
         showEditor('vendor-call',l,'',{...o,callId:newId()});
         if(editor?.kind==='vendor-call'&&action==='vendor-call')window.location.href='tel:'+o.phone.replace(/[^+\d]/g,'');
         return;
@@ -1722,7 +1814,14 @@ export function createOperatingSystem(env,practice=null){
     const filter=event.target.dataset.osFilter;if(filter){if(filter==='stage')stage=event.target.value;if(filter==='mine'){mine=event.target.value==='mine';if(document.activeElement?.id==='osSearch')document.activeElement.blur();}if(filter==='period')period=event.target.value;if(filter==='chase')chaseDue=event.target.value==='due';savePlace();render();}
     if(event.target.matches('[data-os-contact]')){const p=env.contacts().find(p=>p.id===event.target.value),form=root()?.querySelector('#osEditor');if(p&&form){const listing=editor.kind==='listing';form.elements.namedItem(listing?'vendorName':'name').value=p.name;form.elements.namedItem(listing?'vendorPhone':'phone').value=env.phone(p);if(listing&&!editor.base){form.elements.namedItem('address').value=p.address||'';form.elements.namedItem('suburb').value=p.suburb||'';}}saveEditorDraft();}
   });
-  window.addEventListener('online',()=>{resetRetry();message='';syncContext();flush();render()});
+  window.addEventListener('offline',()=>{
+    if(context?.mode==='team'){stream++;unsubscribe?.();unsubscribe=null;verifiedCampaigns=false;accessChanged()}
+  });
+  window.addEventListener('online',()=>{
+    resetRetry();message='';syncContext();
+    if(context?.mode==='team'&&!unsubscribe&&!storageOpening)subscribeCampaigns(env.context(),context.scope,generation);
+    flush();render();
+  });
   document.addEventListener('visibilitychange',()=>{if(document.hidden){if(editor)saveEditorDraft()}else{syncContext();flush();renderSchedule();}});
   async function linkVisitor(source,id,canReturn=()=>true){
     if(!context||context.uid!==source.uid||context.scope!==source.scope)throw Error('Workspace changed');
@@ -1737,7 +1836,41 @@ export function createOperatingSystem(env,practice=null){
     return button('‹ Campaigns','back')+`<section class="os-section"><h3>${esc(p.name)}</h3><p>Choose a property or open an existing campaign.</p><div class="os-contact-campaigns">${linked.map(l=>button(l.address,'open',l.id)).join('')}</div>${button('Create campaign','create-from-contact',id)}<label>Find an existing campaign<input type="search" data-link-campaign-contact="${esc(id)}" placeholder="Search property address"></label><div id="osLinkCampaignResults" class="os-lookup-results"></div></section>`;
   }
   function scheduleDate(){const date=env.viewDate?.();return validDate(date)?date:env.today();}
-  return {refreshInspectionRows,highlightInspectionBooking,offerWalkthrough:startWalkthrough,openScheduledTasks(){const scroll=document.getElementById('scheduleView')?.scrollTop||0,date=scheduleDate();open('chase','',()=>{returnToday=true;todayScroll=scroll;todayDate=date;mine=!todayTeam;chaseDue=true;});},scheduleWorkload,vendorLogOptions,saveContactCallCampaigns,propertyHistory,linkVisitor,returnFromRunBuyer,syncContext,stop,open,visit,leaving,restore,renderSchedule,render,fromContact(id){
+  function outreachRecipient({listingId,buyerId,ownerId,runId}){
+    if(!context||!same(generation)||practice||denied||!env.teamAvailable()||context.mode==='team'&&!verifiedCampaigns)return null;
+    const l=byId(listingId);if(!l||l.archived||l.importDraft)return null;
+    const p=buyerId?l.buyers.find(b=>b.id===buyerId):ownersFor(l).find(o=>o.id===ownerId);
+    if(!p||runId&&followupRuns.get(l.id)?.id!==runId)return null;
+    return {name:p.name,phone:p.phone,person:p.contactOwnerUid===context.uid?p.contactId||'':'',doNotSms:p.doNotSms,doNotContact:p.doNotContact,restricted:context.mode==='team',team:context.mode==='team'?context.scope:'',revision:l.revision,address:l.address};
+  }
+  function priorityActions(){
+    if(!context||!ready||!same(generation)||practice||denied||!env.teamAvailable()||context.mode==='team'&&!verifiedCampaigns)return [];
+    const today=env.today(),uid=context.uid,excludedIds=new Set(env.excludedContacts()),blocked=new Set(outbox.filter(o=>o.state==='blocked').map(o=>o.listingId));
+    const all=visible().filter(l=>!l.archived&&!l.importDraft&&!blocked.has(l.id)&&!['Lost','Withdrawn','Settled'].includes(l.stage));
+    const rows=actionQueue(all,{uid,mine:true,date:today}).map(({listing:l,task:t})=>({
+      id:['task',l.id,t.id],title:t.title,why:l.address+' · Assigned to you',due:t.dueDate,rank:t.dueDate<today?1:3,
+      open:()=>{open('listings',l.id);showEditor('task',byId(l.id),t.id)}
+    }));
+    for(const l of all){
+      if(l.leadUid!==uid)continue;
+      const plan=campaignPlan(l,targetsFor(l),today);
+      if(validDate(plan.dates.launch)&&plan.dates.launch<=new Date(Date.parse(today+'T12:00:00Z')+7*86400000).toISOString().slice(0,10)){
+        const missing=plan.blockers.filter(r=>!r.task);
+        if(missing.length)rows.push({id:['launch',l.id,plan.dates.launch],title:l.address,why:(plan.missed?'Launch target missed · ':'')+(missing.some(r=>r.key==='contract')?'NSW contract readiness unconfirmed':missing[0].title),due:plan.dates.launch,rank:1,open:()=>{open('listings',l.id);reviewPlan(l)}});
+      }
+      const move=campaignNextMove(l,{uid,today,excludedIds});
+      for(const item of runQueue(l)){
+        if(item.taskId)continue;
+        const b=l.buyers.find(x=>x.id===item.buyerId);if(!b||b.doNotContact)continue;
+        const visits=new Set([b.inspectedDate,...(b.openHomeVisits||[]).map(v=>v.date)].filter(d=>validDate(d)&&d<=today));
+        const signal=move?.buyer.id===b.id&&move.evidence||((b.madeOffer||b.offer>0)?'Offer recorded':b.contractTaken?'Contract taken':b.status==='Contract requested'?'Contract requested':'');
+        rows.push({id:['inspection',l.id,b.id,item.date],title:b.name,why:[l.address,signal,visits.size>1?'Repeat inspections':'Inspected '+item.date,'No follow-up recorded'].filter(Boolean).join(' · '),rank:signal?3:visits.size>1?4:6,
+          open:()=>{open('listings',l.id,()=>{detailTab='buyers'});focusNextMoveBuyer(b.id)}});
+      }
+    }
+    return rows;
+  }
+  return {accessChanged,priorityActions,outreachRecipient,refreshInspectionRows,highlightInspectionBooking,offerWalkthrough:startWalkthrough,openScheduledTasks(){const scroll=document.getElementById('scheduleView')?.scrollTop||0,date=scheduleDate();open('chase','',()=>{returnToday=true;todayScroll=scroll;todayDate=date;mine=!todayTeam;chaseDue=true;});},scheduleWorkload,vendorLogOptions,saveContactCallCampaigns,propertyHistory,linkVisitor,returnFromRunBuyer,syncContext,stop,open,visit,leaving,restore,renderSchedule,render,fromContact(id){
     open('listings');if(!context){env.toast('Choose Solo or a team in Profile first.');return}
     if(!env.contacts().some(p=>p.id===id))return;
     contactEntryId=id;render();
