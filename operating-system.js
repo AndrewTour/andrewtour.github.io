@@ -1,7 +1,7 @@
 import {phoneKey} from './outreach.js';
 import {campaignPlan,vendorOutstanding} from './readiness.js';
 import {fieldDialog} from './field-dialog.js';
-// AGNT Campaign workspace 3.0.0-rc.3
+// AGNT Campaign workspace 3.0.0-rc.4
 import {openCampaignStorage} from './campaign-storage.js';
 import {splitCampaignAddress,campaignPropertyMatches} from './campaign-contacts.js';
 import {gciPerformance} from './gci-data.js';

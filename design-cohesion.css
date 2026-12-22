@@ -879,7 +879,7 @@ html[data-theme=dark] .shared-inbox-panel{background:var(--ds-surface,#191919)}
 #marketReviewList .market-review-placeholder i:nth-child(5){width:65%;height:16px}
 
 
-/* AGNT field tools 3.0.0-rc.3. A focused, native dialog over the current workspace. */
+/* AGNT field tools 3.0.0-rc.4. A focused, native dialog over the current workspace. */
 html[data-theme] body dialog.agnt-field {
   position:fixed; inset:var(--field-top,0) 0 auto; margin:max(10px,env(safe-area-inset-top)) auto 0;
   width:min(480px,calc(100vw - 24px)); max-width:calc(100vw - 24px);
@@ -917,3 +917,71 @@ html[data-theme] body dialog.agnt-field :is(.field-body,.field-recipient,.field-
 html[data-theme] body dialog.agnt-field :is(button,b,strong,small,p,header>div){min-width:0;max-width:100%;overflow-wrap:anywhere;white-space:normal;height:auto;box-sizing:border-box}
 html[data-theme] body dialog.agnt-field :is(small,p){white-space:pre-line}
 html[data-theme] body dialog.agnt-field header button{flex:none}
+
+/* Performance Overview 3.0.0-rc.4 */
+html[data-theme] body #app #personalInsights #performanceOverview{
+  --pair:color-mix(in srgb,var(--ds-muted) 65%,var(--ds-canvas));
+  color:var(--ds-ink);font:12px/1.3 var(--ds-font);font-variant-numeric:tabular-nums;
+  margin:0 0 12px;padding:0;text-align:left;
+}
+html[data-theme] body #app[data-workspace-area="performance"][data-workspace-screen="scheduleView"] #workspaceToolbar{gap:0!important}
+html[data-theme] body #app[data-workspace-area="performance"][data-workspace-screen="scheduleView"] #workspaceToolbar button{flex:1 1 0;font-size:13px!important}
+html[data-theme] body #app[data-workspace-area="performance"][data-workspace-screen="scheduleView"] #workspaceToolbar button.active{box-shadow:inset 0 -2px var(--ds-accent)!important;font-weight:600!important}
+@media(min-width:740px){
+html[data-theme] body #app[data-workspace-area="performance"][data-workspace-screen="scheduleView"] :is(#workspaceToolbar,#personalInsights){max-width:680px!important;margin-inline:auto!important;width:100%!important}
+}
+
+#app #personalInsights #performanceOverview :is(button,summary){
+    display:flex;align-items:center;justify-content:center;cursor:pointer;
+    min-height:44px!important;min-width:0;padding:0!important;margin:0;border:0!important;
+    box-shadow:none!important;background:transparent!important;color:var(--ds-muted)!important;
+    font:400 13px/1.2 var(--ds-font)!important;
+  }
+#app #personalInsights #performanceOverview :is(button,summary):focus-visible{outline:2px solid var(--ds-focus)!important;outline-offset:-2px}
+#app #personalInsights #performanceOverview button:disabled{cursor:default;opacity:.4}
+#app #personalInsights #performanceOverview .periods{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;border-bottom:1px solid var(--ds-rule);padding-bottom:3px}
+#app #personalInsights #performanceOverview .periods button[aria-pressed=true]{background:var(--ds-soft)!important;color:var(--ds-ink)!important;font-weight:700!important;border-radius:var(--ds-control-radius)!important}
+#app #personalInsights #performanceOverview .reportDate,.reportHero,.reportHead,.reportRate{display:flex;align-items:center;justify-content:space-between}
+#app #personalInsights #performanceOverview :is(h2,h3){margin:0!important;padding:0!important;font:700 17px/1.25 var(--ds-font)!important;letter-spacing:-.35px!important;color:var(--ds-ink)!important}
+#app #personalInsights #performanceOverview .reportDate h2{flex:1}
+#app #personalInsights #performanceOverview .reportDate button{width:44px!important;font-size:22px!important}
+#app #personalInsights #performanceOverview .reportDate button{text-indent:14px}
+#app #personalInsights #performanceOverview .reportHero{padding:4px 4px 10px 0;gap:8px}
+#app #personalInsights #performanceOverview .targetLabel{text-transform:uppercase;font-size:11px;font-weight:600;color:var(--ds-muted)}
+#app #personalInsights #performanceOverview #reportScore{font-size:48px;font-weight:700;line-height:1.1;letter-spacing:-1.9px;margin:4px 0 6px}
+#app #personalInsights #performanceOverview #reportDelta{color:var(--ds-muted);font-size:12px}
+#app #personalInsights #performanceOverview #reportDelta.gain{color:var(--ds-success);font-weight:600}
+#app #personalInsights #performanceOverview #reportDelta.gain:before{content:"";display:inline-block;width:6px;height:6px;background:currentColor;border-radius:50%;vertical-align:middle;margin-right:6px}
+#app #personalInsights #performanceOverview .reportRing{display:grid;place-items:center;flex:none;width:88px;height:88px;border-radius:50%;background:conic-gradient(var(--ds-accent) var(--completion,0%),var(--ds-rule) 0)}
+#app #personalInsights #performanceOverview .reportRing span{display:grid;place-items:center;width:80px;height:80px;border-radius:50%;background:var(--ds-canvas);color:var(--ds-muted);font-weight:700;font-size:13px}
+#app #personalInsights #performanceOverview #reportTotals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-block:1px solid var(--ds-rule);padding:9px 0;color:var(--ds-muted);font-size:11px}
+#app #personalInsights #performanceOverview .reportValue{font-size:26px;line-height:30px;font-weight:700;letter-spacing:-.6px;color:var(--ds-ink);margin-bottom:3px;overflow-wrap:anywhere}
+#app #personalInsights #performanceOverview .reportValue.compact{font-size:clamp(18px,5.4vw,24px)}
+#app #personalInsights #performanceOverview .reportHead{padding:10px 0 0;gap:8px;color:var(--ds-muted);font-size:11px;text-align:right}
+#app #personalInsights #performanceOverview .reportHead span,.reportRate span{text-transform:none!important}
+#app #personalInsights #performanceOverview .reportHead h3{text-align:left}
+#app #personalInsights #performanceOverview #reportChart{border-bottom:1px solid var(--ds-rule);color:var(--ds-muted);font-size:11px}
+#app #personalInsights #performanceOverview .reportEmpty{padding:36px 0;text-align:center;font-size:12px}
+#app #personalInsights #performanceOverview .reportPlot{display:flex;gap:10px;height:94px;margin:17px 0 25px}
+#app #personalInsights #performanceOverview .reportScale{display:flex;flex-direction:column;justify-content:space-between;min-width:14px;margin:-7px 0}
+#app #personalInsights #performanceOverview .reportBars{flex:1;display:flex;position:relative;border-block:1px solid var(--ds-rule)}
+#app #personalInsights #performanceOverview .reportBars:before{content:"";position:absolute;inset:50% 0 auto;height:1px;background:var(--ds-rule)}
+#app #personalInsights #performanceOverview .barPair{position:relative;display:flex;flex:1;gap:3px;align-items:end;justify-content:center}
+#app #personalInsights #performanceOverview .barPair i{width:min(30%,14px);border-radius:3px 3px 0 0;background:var(--ds-accent)}
+#app #personalInsights #performanceOverview .barPair i+i{background:var(--pair)}
+#app #personalInsights #performanceOverview .barPair span{position:absolute;top:calc(100% + 7px)}
+#app #personalInsights #performanceOverview .reportLegend{display:flex;justify-content:center;gap:24px;padding:2px 0 10px}
+#app #personalInsights #performanceOverview .reportLegend span:before{content:"";display:inline-block;width:8px;height:8px;border-radius:2px;background:var(--ds-accent);margin-right:5px}
+#app #personalInsights #performanceOverview .reportLegend span+span:before{background:var(--pair)}
+#app #personalInsights #performanceOverview .reportRate{color:var(--ds-secondary);margin:12px 0 8px;gap:8px;font-size:13px}
+#app #personalInsights #performanceOverview .reportRate b{color:var(--ds-ink);overflow-wrap:anywhere;text-align:right}
+#app #personalInsights #performanceOverview .rateTrack,.rateTrack div{height:4px;background:var(--ds-rule);border-radius:4px}
+#app #personalInsights #performanceOverview .rateTrack div{background:var(--ds-success)}
+#app #personalInsights #performanceOverview button.teamLink{margin:2px 0 0;width:100%;justify-content:space-between;color:var(--ds-accent)!important;font-weight:600!important}
+#app #personalInsights #performanceOverview .teamLink span{font-size:23px;font-weight:400;padding-right:5px}
+#app #personalInsights #performanceOverview details{border-block:1px solid var(--ds-rule);color:var(--ds-secondary)}
+#app #personalInsights #performanceOverview details summary{justify-content:space-between;font-size:12px!important}
+#app #personalInsights #performanceOverview summary::-webkit-details-marker{display:none}
+#app #personalInsights #performanceOverview summary:after{content:"+";font-size:16px}
+#app #personalInsights #performanceOverview details[open] summary:after{content:"−"}
+#app #personalInsights #performanceOverview details p{margin:0 0 12px;line-height:1.5}

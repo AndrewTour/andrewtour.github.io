@@ -3774,8 +3774,108 @@ function insightAchievements(momentum){
     {label:'100% Weekly Score',value:bestWeek,target:100}
   ];
 }
+// Performance → Overview. View state only. Week shares the original scorecard cursor.
+let reportPeriod='Month',reportOwner=null;
+const reportOffsets={Month:0,Year:0,FY:0};
+function personalReport(period,offset,limit=Infinity){
+  const now=new Date(),year=now.getFullYear(),month=now.getMonth();
+  let start,end,label;
+  if(period==='Week'){
+    start=weekDateFromOffset(offset);
+    end=new Date(start);end.setDate(end.getDate()+7);
+    const last=new Date(end.getTime()-1);
+    label=formatWeekRange(start)+' '+last.getFullYear();
+  }else{
+    const fy=period==='FY';
+    start=period==='Month'?new Date(year,month+offset,1):new Date(year+offset-(fy&&month<6?1:0),fy?6:0,1);
+    const y=start.getFullYear();
+    end=new Date(y,start.getMonth()+(period==='Month'?1:12),1);
+    label=fy?`FY ${y}–${y+1}`:period==='Year'?String(y):start.toLocaleDateString('en-AU',{month:'long',year:'numeric'});
+  }
+  let count=0,calls=0,connects=0,data=0,knock=0;
+  const rows=[];
+  for(const d=new Date(start);d<end;d.setDate(d.getDate()+1)){
+    if(!workDays.includes(d.getDay()))continue;
+    count++;
+    if(d>now||rows.length>=limit)continue;
+    const key=dateKey(d),m=dayMetrics(key);
+    calls+=m.calls;connects+=m.connects;data+=m.data;knock+=liveKnockSeconds(m);
+    rows.push({key,calls:m.calls,connects:m.connects});
+  }
+  const minutes=targets.weeklyKnock*count/Math.max(1,workDays.length);
+  const score=Math.round((pct(calls,targets.calls*count)+pct(connects,targets.connects*count)+pct(data,targets.data*count)+pct(knock/60,minutes))/4);
+  return {label,count,rows,calls,connects,data,knock,score,active:!!(calls||connects||data||knock)};
+}
+function reportNumber(n,threshold=1000000){
+  return n.toLocaleString('en-AU',n>=threshold?{notation:'compact',maximumFractionDigits:1}:{});
+}
+function renderActivityChart(rows){
+  const n=rows.length,peak=Math.max(0,...rows.flatMap(r=>[r.calls,r.connects]));
+  setRenderedText('#trendWindow',n?`Last ${n} working day${n===1?'':'s'}`:'');
+  if(!peak){
+    setRenderedMarkup($('#reportChart'),`<div class="reportEmpty">${n?'No calls or connects in this window.':'No working days in this window.'}</div>`);
+    return;
+  }
+  const step=peak<=10?1:5*10**Math.max(0,Math.floor(Math.log10(peak))-1);
+  const top=Math.ceil(peak/(2*step))*2*step;
+  const labels=[top,top/2,0].map(v=>`<span>${reportNumber(v,10000)}</span>`).join('');
+  const bars=rows.map(({key,calls,connects})=>{
+    const date=parseKey(key),text=`${date.toLocaleDateString('en-AU',{dateStyle:'medium'})}, ${calls} calls, ${connects} connects`;
+    return `<div class="barPair" role="img" aria-label="${text}" title="${text}"><i style="height:${calls/top*100}%"></i><i style="height:${connects/top*100}%"></i><span>${date.getDate()}</span></div>`;
+  }).join('');
+  setRenderedMarkup($('#reportChart'),`<div class="reportPlot"><div class="reportScale" aria-hidden="true">${labels}</div><div class="reportBars">${bars}</div></div><div class="reportLegend"><span>Calls</span><span>Connects</span></div>`);
+}
+function renderPerformanceOverview(){
+  if(reportOwner!==uid){
+    reportOwner=uid;reportPeriod='Month';scorecardWeekOffset=0;
+    for(const period in reportOffsets)reportOffsets[period]=0;
+    $('#performanceOverview details').open=false;
+  }
+  const period=reportPeriod,offset=period==='Week'?scorecardWeekOffset:reportOffsets[period];
+  const r=personalReport(period,offset),elapsed=r.rows.length;
+  for(const b of $$('#performanceOverview [data-report]'))b.setAttribute('aria-pressed',String(b.dataset.report===period));
+  const unit=period==='FY'?'financial year':period.toLowerCase();
+  $('#reportPrev').setAttribute('aria-label','Previous '+unit);
+  $('#reportNext').setAttribute('aria-label','Next '+unit);
+  $('#reportNext').disabled=offset>=0;
+  setRenderedText('#reportRange',r.label);
+  setRenderedText('#ringPeriod',period);
+  setRenderedText('#reportScore',r.count?r.score+'%':'—');
+  $('#performanceOverview .reportRing').style.setProperty('--completion',r.score+'%');
+  let note=r.active?`${elapsed} of ${r.count} working days`:'No workday activity recorded',gain=false;
+  if(r.active){
+    const prev=personalReport(period,offset-1,offset===0?elapsed:Infinity);
+    if(prev.active&&(offset<0||prev.rows.length===elapsed)){
+      const diff=r.score-prev.score;
+      gain=diff>0;
+      const prior=period==='Month'?prev.label.slice(0,3):'prior '+(period==='FY'?'FY':unit);
+      note=`${gain?'+':''}${diff} ${Math.abs(diff)===1?'pt':'pts'} vs ${prior}${offset===0?' · '+elapsed+' workday'+(elapsed===1?'':'s'):''}`;
+    }
+  }
+  setRenderedText('#reportDelta',note);
+  $('#reportDelta').classList.toggle('gain',gain);
+  setRenderedText('#reportBasis',`${r.label} · ${elapsed} of ${r.count} scheduled days. ${r.calls.toLocaleString('en-AU')} calls, ${r.connects.toLocaleString('en-AU')} connects, ${r.data.toLocaleString('en-AU')} data, ${Math.floor(r.knock/60)} knocking minutes. FY runs from 1 July to 30 June.`);
+  setRenderedMarkup($('#reportTotals'),[['Calls',r.calls],['Connects',r.connects],['Data',r.data]].map(([label,v])=>
+    `<div><div class="reportValue${v>=10000?' compact':''}" title="${v}" aria-label="${v}">${reportNumber(v)}</div>${label}</div>`).join(''));
+  renderActivityChart(r.rows.slice(-7));
+  setRenderedText('#ratioWindow',offset===0?period+' to date':r.label);
+  setRenderedMarkup($('#reportRatios'),[['Connects / calls',r.connects,r.calls],['Data / connects',r.data,r.connects]].map(([label,a,b])=>{
+    const rate=b?100*a/b:0;
+    return `<div class="reportRate"><span>${label}</span><b>${b?rate.toLocaleString('en-AU',{minimumFractionDigits:1,maximumFractionDigits:1})+'%':'—'}</b></div><div class="rateTrack"><div style="width:${Math.min(rate,100)}%"></div></div>`;
+  }).join(''));
+}
+function movePersonalReport(delta){
+  if(reportPeriod==='Week'){
+    scorecardWeekOffset=Math.min(0,scorecardWeekOffset+delta);
+    renderScorecard();
+  }else{
+    reportOffsets[reportPeriod]=Math.min(0,reportOffsets[reportPeriod]+delta);
+    renderPerformanceOverview();
+  }
+}
 function renderScorecard(){
   if(!$('#scorecardScore'))return;
+  renderPerformanceOverview();
   const base=scorecardWeekDate(),w=weekSummaryFor(base),prev=weekSummaryFor(previousWeekDate(base)),m=w.metricPcts||{},pm=prev.metricPcts||{};
   const metrics=Object.entries(m),strongest=[...metrics].sort((a,b)=>b[1]-a[1])[0]||['calls',0],weakest=[...metrics].sort((a,b)=>a[1]-b[1])[0]||['calls',0];
   $('#scorecardWeekLabel').textContent=scorecardWeekOffset===0?`This week · ${formatWeekRange(base)}`:`Week ${formatWeekRange(base)}`;
@@ -8457,6 +8557,12 @@ $('#dayToday').onclick=()=>{leaderboardDayOffset=0;renderUnifiedLeaderboard()};
 $('#weekPrev').onclick=()=>{leaderboardWeekOffset--;renderUnifiedLeaderboard()};
 $('#weekNext').onclick=()=>{if(leaderboardWeekOffset<0)leaderboardWeekOffset++;renderUnifiedLeaderboard()};
 $('#weekLast').onclick=()=>{leaderboardWeekOffset=0;renderUnifiedLeaderboard()};
+for(const button of $$('#performanceOverview [data-report]'))button.onclick=()=>{
+  reportPeriod=button.dataset.report;
+  renderPerformanceOverview();
+};
+$('#reportPrev').onclick=()=>movePersonalReport(-1);
+$('#reportNext').onclick=()=>movePersonalReport(1);
 $('#scorecardPrev').onclick=()=>{scorecardWeekOffset--;renderScorecard()};$('#scorecardNext').onclick=()=>{if(scorecardWeekOffset<0)scorecardWeekOffset++;renderScorecard()};
 $('#appointmentDatePicker').onchange=()=>{};
 $('#appointmentCampaignContact').onchange=e=>{
@@ -9070,7 +9176,7 @@ $('#signOut').onclick=async()=>{
   location.reload();
 };
 function mergeBackupRecords(current=[],incoming=[]){const byId=new Map();[...(Array.isArray(current)?current:[]),...(Array.isArray(incoming)?incoming:[])].forEach((item,index)=>{if(!item||typeof item!=='object')return;const id=cleanText(item.id,180)||`backup-record-${index}`;byId.set(id,item)});return[...byId.values()]}
-function completeBackupPayload(){return{schemaVersion:2,appVersion:'3.0.0-rc.3',exportedAt:new Date().toISOString(),targets,workDays,agentName,agentMobile,calendarPreference,appearancePreference,days:normaliseDaysMap(days),prospects:normaliseProspects(prospects),prospectInteractions:normaliseProspectInteractions(prospectInteractions),marketPulseEvents:normaliseMarketPulseEvents(marketPulseEvents),marketPulseHistory:normaliseMarketPulseHistory(marketPulseHistory),marketPulseLedger:normaliseLedger(marketPulseLedger),campaignHistory:[...campaignHistory],bulkSmsTestLaunches:[...bulkSmsTestLaunches],buyerSession:{...buyerSession,contacts:[...(buyerSession.contacts||[])]}}}
+function completeBackupPayload(){return{schemaVersion:2,appVersion:'3.0.0-rc.4',exportedAt:new Date().toISOString(),targets,workDays,agentName,agentMobile,calendarPreference,appearancePreference,days:normaliseDaysMap(days),prospects:normaliseProspects(prospects),prospectInteractions:normaliseProspectInteractions(prospectInteractions),marketPulseEvents:normaliseMarketPulseEvents(marketPulseEvents),marketPulseHistory:normaliseMarketPulseHistory(marketPulseHistory),marketPulseLedger:normaliseLedger(marketPulseLedger),campaignHistory:[...campaignHistory],bulkSmsTestLaunches:[...bulkSmsTestLaunches],buyerSession:{...buyerSession,contacts:[...(buyerSession.contacts||[])]}}}
 function restoreBuyerSessionBackup(value){if(!value||!Array.isArray(value.contacts))return false;buyerSession={contacts:value.contacts.map((contact,index)=>({id:cleanText(contact.id,80)||`buyer_${index}`,name:cleanText(contact.name,120)||'Unknown buyer',phone:normaliseDialNumber(contact.phone),address:cleanText(contact.address,240),doNotSms:Boolean(contact.doNotSms),status:cleanText(contact.status,40)})).filter(contact=>contact.phone),index:Math.max(0,Number(value.index)||0),active:Boolean(value.active),visible:false,fileName:cleanText(value.fileName,160),importedAt:Number(value.importedAt)||0};buyerSession.index=Math.min(buyerSession.index,buyerSession.contacts.length);return saveBuyerSession()}
 function syncImportedBackup(dayKeys=[],prospectingIncluded=false){if(!cloud)return;saveTargets().catch(err=>console.error('Imported settings sync failed',err));dayKeys.forEach(key=>saveDay(key,{quiet:true,awaitCloud:false,render:false}).catch?.(err=>console.error('Imported day sync failed',err)));if(prospectingIncluded)saveProspecting({render:false,awaitCloud:false}).catch(err=>console.error('Imported prospecting sync failed',err))}
 function missingMarketRecoveryRows(rows){
@@ -9188,7 +9294,7 @@ async function checkCloudSync(){
 $('#checkCloudSync')?.addEventListener('click',checkCloudSync);
 $('#exportDiagnostics')?.addEventListener('click',()=>{
   let runtimeEvents=[];try{runtimeEvents=JSON.parse(window.agntRuntime?.export?.()||'[]')}catch{}
-  const data=JSON.stringify({schemaVersion:2,appVersion:'3.0.0-rc.3',exportedAt:new Date().toISOString(),runtimeEvents,deviceStorage:deviceStorageDiagnostics(),sync:syncHealth.snapshot(syncDiagnosticContext())},null,2),blob=new Blob([data],{type:'application/json'}),link=document.createElement('a');link.href=URL.createObjectURL(blob);link.download='AGNT-runtime-diagnostics.json';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000)
+  const data=JSON.stringify({schemaVersion:2,appVersion:'3.0.0-rc.4',exportedAt:new Date().toISOString(),runtimeEvents,deviceStorage:deviceStorageDiagnostics(),sync:syncHealth.snapshot(syncDiagnosticContext())},null,2),blob=new Blob([data],{type:'application/json'}),link=document.createElement('a');link.href=URL.createObjectURL(blob);link.download='AGNT-runtime-diagnostics.json';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000)
 });
 $('#exportData').onclick=()=>{const blob=new Blob([JSON.stringify(completeBackupPayload(),null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`agnt-complete-backup-${todayKey()}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),0)};
 $('#importData').onchange=async e=>{const file=e.target.files?.[0];e.target.value='';if(!file)return;const isCurrent=captureAccountScope();try{const json=await file.text();if(!isCurrent())return;const raw=JSON.parse(json);if(!raw||typeof raw!=='object'||Array.isArray(raw))throw new Error('Invalid backup');if(!confirm('Import this AGNT backup?\n\nExisting records with the same date or ID may be updated.'))return;const importedDays=normaliseDaysMap(raw.days||{}),dayKeys=Object.keys(importedDays),prospectingIncluded=Array.isArray(raw.prospects)||Array.isArray(raw.prospectInteractions)||Array.isArray(raw.marketPulseEvents)||Array.isArray(raw.marketPulseHistory)||Array.isArray(raw.marketPulseLedger);if(raw.targets&&typeof raw.targets==='object')targets=normaliseTargets(raw.targets);if(Array.isArray(raw.workDays)&&raw.workDays.length)workDays=normaliseWorkDays(raw.workDays);if(typeof raw.agentName==='string'&&raw.agentName.trim())agentName=cleanText(raw.agentName,120);if(typeof raw.agentMobile==='string')agentMobile=cleanText(raw.agentMobile,50);if(raw.calendarPreference==='apple'||raw.calendarPreference==='outlook')calendarPreference=raw.calendarPreference;if(['system','light','dark'].includes(raw.appearancePreference))applyAppearance(raw.appearancePreference);days={...days,...importedDays};if(Array.isArray(raw.prospects))prospects=normaliseProspects(mergeBackupRecords(prospects,raw.prospects));if(Array.isArray(raw.prospectInteractions))prospectInteractions=normaliseProspectInteractions(mergeBackupRecords(prospectInteractions,raw.prospectInteractions));if(Array.isArray(raw.marketPulseEvents))marketPulseEvents=normaliseMarketPulseEvents(mergeBackupRecords(marketPulseEvents,raw.marketPulseEvents));if(Array.isArray(raw.marketPulseLedger))marketPulseLedger=normaliseLedger([...marketPulseLedger,...raw.marketPulseLedger]);if(Array.isArray(raw.marketPulseHistory))marketPulseHistory=normaliseMarketPulseHistory(mergeBackupRecords(marketPulseHistory,raw.marketPulseHistory));if(Array.isArray(raw.campaignHistory))campaignHistory=mergeBackupRecords(campaignHistory,raw.campaignHistory).sort((a,b)=>(Number(b.createdAt)||0)-(Number(a.createdAt)||0)).slice(0,20);if(Array.isArray(raw.bulkSmsTestLaunches))bulkSmsTestLaunches=mergeBackupRecords(bulkSmsTestLaunches,raw.bulkSmsTestLaunches).sort((a,b)=>(Number(b.createdAt)||0)-(Number(a.createdAt)||0)).slice(0,10);saveLocal();restoreBuyerSessionBackup(raw.buyerSession);renderAll();syncImportedBackup(dayKeys,prospectingIncluded);toast('Backup restored · cloud sync running')}catch(err){if(isCurrent()){console.error('Backup import failed',err);toast('Backup could not be read')}}};

@@ -1,4 +1,4 @@
-// AGNT outreach 3.0.0-rc.3. A device handoff has no delivery semantics.
+// AGNT outreach 3.0.0-rc.4. A device handoff has no delivery semantics.
 export function mobileKey(value){
   const s=String(value||'').replace(/[\s().-]/g,'');
   if(/^(?:\+?61|0)?4\d{8}$/.test(s))return '0'+s.slice(-9);

@@ -1,4 +1,4 @@
-// AGNT message review 3.0.0-rc.3. All opens require a user gesture.
+// AGNT message review 3.0.0-rc.4. All opens require a user gesture.
 import {mobileKey,counts,unresolved,smsTemplates} from './outreach.js';
 import {fieldDialog,htmlText as esc} from './field-dialog.js';
 

@@ -13,11 +13,11 @@
 <meta name="apple-mobile-web-app-title" content="AGNT">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="stylesheet" href="styles.css?v=3.0.0-rc.3">
-<link rel="stylesheet" href="cleanup.css?v=3.0.0-rc.3">
-<link rel="stylesheet" href="visual-system.css?v=3.0.0-rc.3">
-<link rel="stylesheet" href="operating-system.css?v=3.0.0-rc.3">
-<link rel="stylesheet" href="design-cohesion.css?v=3.0.0-rc.3">
+<link rel="stylesheet" href="styles.css?v=3.0.0-rc.4">
+<link rel="stylesheet" href="cleanup.css?v=3.0.0-rc.4">
+<link rel="stylesheet" href="visual-system.css?v=3.0.0-rc.4">
+<link rel="stylesheet" href="operating-system.css?v=3.0.0-rc.4">
+<link rel="stylesheet" href="design-cohesion.css?v=3.0.0-rc.4">
 <title>AGNT</title>
 </head>
 <body>
@@ -477,6 +477,36 @@
       </div>
       <div id="todayInsightsPanel" class="today-page-panel today-insights-panel" aria-hidden="true">
         <div id="personalInsights" class="insights-page active">
+
+        <section id="performanceOverview" aria-label="Personal performance">
+          <div class="periods" role="group" aria-label="Reporting period">
+            <button type="button" data-report="Week">Week</button>
+            <button type="button" data-report="Month">Month</button>
+            <button type="button" data-report="Year">Year</button>
+            <button type="button" data-report="FY" aria-label="Financial year">FY</button>
+          </div>
+          <div class="reportDate">
+            <h2 id="reportRange" aria-live="polite"></h2>
+            <button type="button" id="reportPrev">‹</button>
+            <button type="button" id="reportNext">›</button>
+          </div>
+          <div class="reportHero">
+            <div><div class="targetLabel">Target completion</div><div id="reportScore"></div><div id="reportDelta"></div></div>
+            <div class="reportRing" aria-hidden="true"><span id="ringPeriod"></span></div>
+          </div>
+          <div id="reportTotals"></div>
+          <div class="reportHead"><h3>Activity trend</h3><span id="trendWindow"></span></div>
+          <div id="reportChart"></div>
+          <div class="reportHead"><h3>Conversion</h3><span id="ratioWindow"></span></div>
+          <div id="reportRatios"></div>
+          <button type="button" class="teamLink" data-workspace-route="leaderboard">View team leaderboard<span aria-hidden="true">›</span></button>
+          <details>
+            <summary>How these numbers work</summary>
+            <p id="reportBasis"></p>
+            <p>Calls, connects, data and door knocking each contribute up to 25 points. We count recorded activity on scheduled days only. We use your current targets, scaling the weekly knocking target by working days. Comparisons use each period’s full target and match elapsed working days for periods in progress.</p>
+            <p>Ratios compare totals across the period. They can exceed 100% because activities are recorded separately. A dash means there’s no denominator. The weekly scorecard below has its own week controls.</p>
+          </details>
+        </section>
 
         <section class="scorecard-hero glass">
           <div class="scorecard-head">
@@ -1158,7 +1188,7 @@ Thanks,
         </div></details>
         <button id="signOut" class="danger">Sign out</button>
         <p id="modeNote"></p>
-        <small class="release-version">AGNT v3.0.0-rc.3</small>
+        <small class="release-version">AGNT v3.0.0-rc.4</small>
       </div>
     </section>
   </main>
@@ -1321,7 +1351,7 @@ Thanks,
 
 
 
-<script src="runtime.js?v=3.0.0-rc.3"></script>
-<script type="module" src="app.js?v=3.0.0-rc.3"></script>
+<script src="runtime.js?v=3.0.0-rc.4"></script>
+<script type="module" src="app.js?v=3.0.0-rc.4"></script>
 </body>
 </html>

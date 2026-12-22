@@ -1,3 +1,9 @@
+# AGNT OS v3.0.0-rc.4 | Staging release candidate
+
+- Performance → Overview opens on Month. Choose Week, Month, Year or the July–June financial year and browse earlier periods.
+- Compare progress against your full target, see recent working days and check activity ratios. Scroll down for the existing weekly scorecard and insights.
+- Includes RC3. Device, team access and production policy checks remain open.
+
 # AGNT OS v3.0.0-rc.3 | Staging release candidate
 
 - In Bulk SMS, Review messages opens the only outstanding batch directly. Back returns to history. You still choose which messages you sent.

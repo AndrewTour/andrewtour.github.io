@@ -1,4 +1,4 @@
-// AGNT campaign readiness 3.0.0-rc.3
+// AGNT campaign readiness 3.0.0-rc.4
 import {validDate,addDays} from './operating-system-data.js';
 // Offsets are calendar-day suggestions. Existing task dates always win.
 const milestones=[
