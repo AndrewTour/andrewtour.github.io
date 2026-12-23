@@ -1,9 +1,3 @@
-# AGNT OS v3.0.0-rc.5 | Staging release candidate
-
-- Open a campaign and choose Playbook for stage-specific drafts, buyer follow-ups, vendor reports and optional agency checks.
-- Review dates, permissions and the recipient. Use Messages or copy to an existing verified conversation. Confirm only what you actually sent.
-- Today shows assigned next steps and unresolved handoffs. Confirmation history and message preferences stay on this device. Check with teammates before sending.
-
 # AGNT OS v3.0.0-rc.4 | Staging release candidate
 
 - Performance → Overview opens on Month. Choose Week, Month, Year or the July–June financial year and browse earlier periods.

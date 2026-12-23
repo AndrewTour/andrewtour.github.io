@@ -1,4 +1,4 @@
-// AGNT outreach 3.0.0-rc.5. A device handoff has no delivery semantics.
+// AGNT outreach 3.0.0-rc.4. A device handoff has no delivery semantics.
 export function mobileKey(value){
   const s=String(value||'').replace(/[\s().-]/g,'');
   if(/^(?:\+?61|0)?4\d{8}$/.test(s))return '0'+s.slice(-9);
@@ -44,30 +44,6 @@ export function createOutreachJournal({scope,storage=()=>localStorage,now=Date.n
     if(!Array.isArray(list)||!list.every(b=>b&&b.uid===c.uid&&validId(b.id)&&Array.isArray(b.rows)&&b.rows.length&&b.rows.every(r=>r&&validId(r.id)&&states.includes(r.state))))throw Error('Message history needs recovery. No message was opened.');
     return list;
   }
-  // Keep compact confirmed campaign receipts when the normal 40-batch window rolls over.
-  const archiveKey=(c,team,play)=>key(c)+':play:'+JSON.stringify([team||'',play]);
-  function playIndex(team){
-    const c=requireScope(),records=new Map(),pending=[];
-    for(const b of read(c)){
-      if((b.team||'')!==(team||''))continue;
-      for(const r of b.rows){
-        if(!r.play||records.has(r.play))continue;
-        if(unresolved(r))pending.push({id:b.id,listingId:r.listingId,title:b.title,play:r.play});
-        records.set(r.play,{id:b.id,state:r.state,at:r.preparedAt||b.at,confirmedAt:r.confirmedAt,pending:unresolved(r)});
-      }
-    }
-    const lookup=play=>{
-      if(!same(c))throw Error('Account changed.');
-      const cached=records.get(play);
-      if(cached)return cached;
-      const raw=storage().getItem(archiveKey(c,team,play));
-      if(!raw)return null;
-      const [at,confirmedAt]=JSON.parse(raw);
-      if(!Number.isFinite(at)||!Number.isFinite(confirmedAt))throw Error('Campaign receipt unavailable.');
-      return {state:'confirmed',at,confirmedAt};
-    };
-    lookup.pending=pending;return lookup;
-  }
   function commit(c,list){
     if(!same(c))throw Error('Account changed. Reopen messages.');
     // Never evict an unresolved recipient to make room for another launch.
@@ -75,12 +51,6 @@ export function createOutreachJournal({scope,storage=()=>localStorage,now=Date.n
     const keep=list.filter(b=>b.rows.some(unresolved)||++closed<=40);
     try{
       const bytes=JSON.stringify(keep),store=storage();
-      for(const b of list)if(!keep.includes(b))for(const r of b.rows){
-        if(!r.play||r.state!=='confirmed')continue;
-        const k=archiveKey(c,b.team,r.play),receipt=JSON.stringify([r.preparedAt||b.at,r.confirmedAt]);
-        store.setItem(k,receipt);
-        if(store.getItem(k)!==receipt)throw Error();
-      }
       store.setItem(key(c),bytes);
       if(store.getItem(key(c))!==bytes)throw Error();
     }catch{throw Error('Could not save message status on this device. Check storage before continuing.')}
@@ -109,10 +79,6 @@ export function createOutreachJournal({scope,storage=()=>localStorage,now=Date.n
     if(!validId(id)||!rows.length)throw Error('Check the message details.');
     for(const row of conflicts){if(row.ref)refs.add(row.ref);if(row.number)numbers.add(row.number);if(row.person)people.add(row.person)}
     const items=rows.map((r,i)=>{
-      if(r.play){
-        const prior=playIndex(team)(r.play);
-        if(prior?.pending||prior?.state==='confirmed')throw Error('Already handed off. Check the existing campaign receipt.');
-      }
       const next={...r,id:r.id||id+'-'+i.toString(36),state:'prepared'};
       if(!validId(next.id)||ids.has(next.id))throw Error('Review duplicate selections.');
       if(r.ref&&refs.has(r.ref)||r.number&&numbers.has(r.number)||r.person&&people.has(r.person))throw Error('Review the outstanding message for this recipient before another handoff.');
@@ -131,12 +97,6 @@ export function createOutreachJournal({scope,storage=()=>localStorage,now=Date.n
     return update(requireScope(),id,b=>{
       if(!b.rows.every(r=>r.state==='prepared'))throw Error('This handoff has already been requested.');
       b.launchedAt=now();for(const r of b.rows)r.state='launched';
-    });
-  }
-  function failedCopy(id){
-    return update(requireScope(),id,b=>{
-      if(b.source!=='campaign-copy'||b.rows.length!==1||b.rows[0].state!=='launched')throw Error('Check the existing result.');
-      b.rows[0].state='failed';
     });
   }
   const busy=new Set();
@@ -176,7 +136,7 @@ export function createOutreachJournal({scope,storage=()=>localStorage,now=Date.n
       });
     }finally{busy.delete(guard)}
   }
-  return {read,playIndex,failedCopy,pending,prepare,launched,settle,exclusive,revision};
+  return {read,pending,prepare,launched,settle,exclusive,revision};
 }
 
 export function smsTemplates({first='there',agent='',suggested='',address=''}){

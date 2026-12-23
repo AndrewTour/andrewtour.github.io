@@ -91,9 +91,6 @@ const operatingSystem=createOperatingSystem({
   members:()=>appointmentAssignees,contacts:()=>sharedContactsEnabled?campaignContactDirectory({includeShared:false}):prospects,name:displayAgentName,
   phone:primaryProspectPhone,today:sydneyDateKey,viewDate:()=>selectedDate,toast,contactActionIcon:buyerMatchActionIcon,
   followUps:()=>todayFollowUpQueueModel(),
-  playIndex:team=>outreachJournal.playIndex(team),playReview:id=>messageReview.review(id),
-  playCompose:options=>composeSms(options),playProblem:(p,dir)=>outreachProblem(p,mobileKey(p.phone),'sms',dir),
-  playDirectory:outreachDirectory,
   composeSms:composeCampaignSms,allowDial,teamAvailable:()=>accountMode!=='team'||navigator.onLine&&!!teamId&&confirmedMembership===teamId,
   excludedContacts:()=>[...outreachBlockedIds()],
   openFollowUp:id=>{const row=todayFollowUpQueueModel().find(row=>row.id===id);if(!row)return;if(row.type==='appointment'){updateAppointmentOutcome(row.recordId,row.sourceDate);return}openProspectLog(row.recordId,false,{returnMode:'listings'});switchView('prospectingView');},
@@ -2957,7 +2954,6 @@ function composeCampaignSms(row){
 }
 function messageRowLabel(row,b){
   if(b.team&&b.team!==teamId)return '';
-  if(b.source==='campaign-copy')return 'Private campaign update';
   if(b.source==='campaign'){
     const who=operatingSystem.outreachRecipient(row);
     return who?.name||'Campaign recipient';
@@ -2974,10 +2970,6 @@ function smsDayAccepted(k,id){
 }
 async function applyMessageResults(batch,rows,isCurrent){
   if(!isCurrent())throw Error('Account changed');
-  if(batch.source==='campaign-copy'){
-    for(const r of rows)r.receiptOnly=true;
-    return;
-  }
   if(!prospectingCloudReady&&rows.some(row=>row.person&&!prospectById(row.person)))throw Error('Reopen contacts before confirming this message.');
   const already=new Set(prospectInteractions.map(r=>r.id)),byId=new Map(prospects.map(p=>[p.id,p])),touches=new Map();
   let checkpoint=false;
@@ -2988,10 +2980,7 @@ async function applyMessageResults(batch,rows,isCurrent){
     // Unlinked or revoked team targets have a private device receipt only.
     // Do not publish message content to an assigned team appointment.
     const accessible=(!batch.team||batch.team===teamId)&&(!row.teamAppointmentId||appointmentSmsTarget(row.exportId,row.sourceDate,row.teamAppointmentId))&&(batch.source!=='campaign'||operatingSystem.outreachRecipient(row));
-    if(!accessible||row.play&&(accessible.person!==row.person||accessible.revision!==row.playRevision||
-       !p||mobileKey(primaryProspectPhone(p))!==mobileKey(accessible.phone))){
-      row.receiptOnly=true;continue;
-    }
+    if(!accessible){row.receiptOnly=true;continue}
     let appointment=false;
     if(batch.source==='appointment'&&!row.teamAppointmentId){
       const entry=appointmentSmsEntry(row.exportId,row.sourceDate,'');
@@ -3047,7 +3036,6 @@ function messageChanged(batch){
 }
 function afterMessageReview(batch){
   const row=batch.rows[0],sent=row.state==='confirmed';
-  if(batch.source==='campaign-copy')return toast(sent?'Update confirmed on this device':'No update recorded as sent');
   if(batch.source==='hotspot'&&prospectSessionActive&&activeViewId()==='prospectingView'&&prospectSessionIds[prospectSessionIndex]===row.person&&(prospectSessionContext?.eventId||'')===batch.eventId){
     if(sent&&batch.eventId){prospectSessionStats.sms=(Number(prospectSessionStats.sms)||0)+1}
     if(row.afterOutcome||sent&&batch.eventId)advanceHotSpotSmsOutcome();else showProspectingSession();
@@ -3069,7 +3057,6 @@ function retrySmsBatch(b){
   toast('Unsent recipients only. Review the audience and message again.');
 }
 const messageReview=createMessageReview({
-  playChanged:()=>{renderNowCard();renderTimeline()},
   journal:outreachJournal,toast,current:captureAccountScope,agent:smsAgentFirstName,first:smsFirstName,
   restricted:r=>Boolean(r.person&&prospectById(r.person)?.sharedOwnerTeam),check:outreachProblem,open:(...args)=>openSmsDevice(...args),label:messageRowLabel,
   recent:who=>Boolean(who.person&&prospectInteractions.some(r=>r.prospectId===who.person&&r.date===todayKey()&&['SMS','Call'].includes(r.type))),
@@ -9189,7 +9176,7 @@ $('#signOut').onclick=async()=>{
   location.reload();
 };
 function mergeBackupRecords(current=[],incoming=[]){const byId=new Map();[...(Array.isArray(current)?current:[]),...(Array.isArray(incoming)?incoming:[])].forEach((item,index)=>{if(!item||typeof item!=='object')return;const id=cleanText(item.id,180)||`backup-record-${index}`;byId.set(id,item)});return[...byId.values()]}
-function completeBackupPayload(){return{schemaVersion:2,appVersion:'3.0.0-rc.5',exportedAt:new Date().toISOString(),targets,workDays,agentName,agentMobile,calendarPreference,appearancePreference,days:normaliseDaysMap(days),prospects:normaliseProspects(prospects),prospectInteractions:normaliseProspectInteractions(prospectInteractions),marketPulseEvents:normaliseMarketPulseEvents(marketPulseEvents),marketPulseHistory:normaliseMarketPulseHistory(marketPulseHistory),marketPulseLedger:normaliseLedger(marketPulseLedger),campaignHistory:[...campaignHistory],bulkSmsTestLaunches:[...bulkSmsTestLaunches],buyerSession:{...buyerSession,contacts:[...(buyerSession.contacts||[])]}}}
+function completeBackupPayload(){return{schemaVersion:2,appVersion:'3.0.0-rc.4',exportedAt:new Date().toISOString(),targets,workDays,agentName,agentMobile,calendarPreference,appearancePreference,days:normaliseDaysMap(days),prospects:normaliseProspects(prospects),prospectInteractions:normaliseProspectInteractions(prospectInteractions),marketPulseEvents:normaliseMarketPulseEvents(marketPulseEvents),marketPulseHistory:normaliseMarketPulseHistory(marketPulseHistory),marketPulseLedger:normaliseLedger(marketPulseLedger),campaignHistory:[...campaignHistory],bulkSmsTestLaunches:[...bulkSmsTestLaunches],buyerSession:{...buyerSession,contacts:[...(buyerSession.contacts||[])]}}}
 function restoreBuyerSessionBackup(value){if(!value||!Array.isArray(value.contacts))return false;buyerSession={contacts:value.contacts.map((contact,index)=>({id:cleanText(contact.id,80)||`buyer_${index}`,name:cleanText(contact.name,120)||'Unknown buyer',phone:normaliseDialNumber(contact.phone),address:cleanText(contact.address,240),doNotSms:Boolean(contact.doNotSms),status:cleanText(contact.status,40)})).filter(contact=>contact.phone),index:Math.max(0,Number(value.index)||0),active:Boolean(value.active),visible:false,fileName:cleanText(value.fileName,160),importedAt:Number(value.importedAt)||0};buyerSession.index=Math.min(buyerSession.index,buyerSession.contacts.length);return saveBuyerSession()}
 function syncImportedBackup(dayKeys=[],prospectingIncluded=false){if(!cloud)return;saveTargets().catch(err=>console.error('Imported settings sync failed',err));dayKeys.forEach(key=>saveDay(key,{quiet:true,awaitCloud:false,render:false}).catch?.(err=>console.error('Imported day sync failed',err)));if(prospectingIncluded)saveProspecting({render:false,awaitCloud:false}).catch(err=>console.error('Imported prospecting sync failed',err))}
 function missingMarketRecoveryRows(rows){
@@ -9307,7 +9294,7 @@ async function checkCloudSync(){
 $('#checkCloudSync')?.addEventListener('click',checkCloudSync);
 $('#exportDiagnostics')?.addEventListener('click',()=>{
   let runtimeEvents=[];try{runtimeEvents=JSON.parse(window.agntRuntime?.export?.()||'[]')}catch{}
-  const data=JSON.stringify({schemaVersion:2,appVersion:'3.0.0-rc.5',exportedAt:new Date().toISOString(),runtimeEvents,deviceStorage:deviceStorageDiagnostics(),sync:syncHealth.snapshot(syncDiagnosticContext())},null,2),blob=new Blob([data],{type:'application/json'}),link=document.createElement('a');link.href=URL.createObjectURL(blob);link.download='AGNT-runtime-diagnostics.json';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000)
+  const data=JSON.stringify({schemaVersion:2,appVersion:'3.0.0-rc.4',exportedAt:new Date().toISOString(),runtimeEvents,deviceStorage:deviceStorageDiagnostics(),sync:syncHealth.snapshot(syncDiagnosticContext())},null,2),blob=new Blob([data],{type:'application/json'}),link=document.createElement('a');link.href=URL.createObjectURL(blob);link.download='AGNT-runtime-diagnostics.json';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000)
 });
 $('#exportData').onclick=()=>{const blob=new Blob([JSON.stringify(completeBackupPayload(),null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`agnt-complete-backup-${todayKey()}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),0)};
 $('#importData').onchange=async e=>{const file=e.target.files?.[0];e.target.value='';if(!file)return;const isCurrent=captureAccountScope();try{const json=await file.text();if(!isCurrent())return;const raw=JSON.parse(json);if(!raw||typeof raw!=='object'||Array.isArray(raw))throw new Error('Invalid backup');if(!confirm('Import this AGNT backup?\n\nExisting records with the same date or ID may be updated.'))return;const importedDays=normaliseDaysMap(raw.days||{}),dayKeys=Object.keys(importedDays),prospectingIncluded=Array.isArray(raw.prospects)||Array.isArray(raw.prospectInteractions)||Array.isArray(raw.marketPulseEvents)||Array.isArray(raw.marketPulseHistory)||Array.isArray(raw.marketPulseLedger);if(raw.targets&&typeof raw.targets==='object')targets=normaliseTargets(raw.targets);if(Array.isArray(raw.workDays)&&raw.workDays.length)workDays=normaliseWorkDays(raw.workDays);if(typeof raw.agentName==='string'&&raw.agentName.trim())agentName=cleanText(raw.agentName,120);if(typeof raw.agentMobile==='string')agentMobile=cleanText(raw.agentMobile,50);if(raw.calendarPreference==='apple'||raw.calendarPreference==='outlook')calendarPreference=raw.calendarPreference;if(['system','light','dark'].includes(raw.appearancePreference))applyAppearance(raw.appearancePreference);days={...days,...importedDays};if(Array.isArray(raw.prospects))prospects=normaliseProspects(mergeBackupRecords(prospects,raw.prospects));if(Array.isArray(raw.prospectInteractions))prospectInteractions=normaliseProspectInteractions(mergeBackupRecords(prospectInteractions,raw.prospectInteractions));if(Array.isArray(raw.marketPulseEvents))marketPulseEvents=normaliseMarketPulseEvents(mergeBackupRecords(marketPulseEvents,raw.marketPulseEvents));if(Array.isArray(raw.marketPulseLedger))marketPulseLedger=normaliseLedger([...marketPulseLedger,...raw.marketPulseLedger]);if(Array.isArray(raw.marketPulseHistory))marketPulseHistory=normaliseMarketPulseHistory(mergeBackupRecords(marketPulseHistory,raw.marketPulseHistory));if(Array.isArray(raw.campaignHistory))campaignHistory=mergeBackupRecords(campaignHistory,raw.campaignHistory).sort((a,b)=>(Number(b.createdAt)||0)-(Number(a.createdAt)||0)).slice(0,20);if(Array.isArray(raw.bulkSmsTestLaunches))bulkSmsTestLaunches=mergeBackupRecords(bulkSmsTestLaunches,raw.bulkSmsTestLaunches).sort((a,b)=>(Number(b.createdAt)||0)-(Number(a.createdAt)||0)).slice(0,10);saveLocal();restoreBuyerSessionBackup(raw.buyerSession);renderAll();syncImportedBackup(dayKeys,prospectingIncluded);toast('Backup restored · cloud sync running')}catch(err){if(isCurrent()){console.error('Backup import failed',err);toast('Backup could not be read')}}};

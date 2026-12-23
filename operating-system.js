@@ -1,13 +1,13 @@
-import {phoneKey,mobileKey} from './outreach.js';
-import {campaignPlan,vendorOutstanding,communicationPlan,agencyChecks,playClosings} from './readiness.js';
+import {phoneKey} from './outreach.js';
+import {campaignPlan,vendorOutstanding} from './readiness.js';
 import {fieldDialog} from './field-dialog.js';
-// AGNT Campaign workspace 3.0.0-rc.5
+// AGNT Campaign workspace 3.0.0-rc.4
 import {openCampaignStorage} from './campaign-storage.js';
 import {splitCampaignAddress,campaignPropertyMatches} from './campaign-contacts.js';
 import {gciPerformance} from './gci-data.js';
 import {gciDashboard} from './gci-view.js';
 import {collection,doc,onSnapshot,runTransaction} from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js';
-import {STAGES,CLOSED,text,validDate,addDays,SETTLEMENT_PERIODS,settlementDateFor,settlementPeriodFor,newId,normaliseListing,validateListing,applyChecklist,transition,appendHistory,actionQueue,listingGci,listingCommission,listingReferralFee,updateListingReferralFee,gciSummary,prepareOperation,mergeVisible,assertRevision,suggestedCampaignBuyers,nextCampaignStage,campaignNextDate,buyerCallBrief,campaignNextMove,ownerUpdate,ownerWhatsAppDraft,ownerWhatsAppNumber,inspectionFollowupQueue,suggestImportCampaign,importDestination,importLinkBlock,prepareImportLink} from './operating-system-data.js';
+import {STAGES,CLOSED,text,validDate,SETTLEMENT_PERIODS,settlementDateFor,settlementPeriodFor,newId,normaliseListing,validateListing,applyChecklist,transition,appendHistory,actionQueue,listingGci,listingCommission,listingReferralFee,updateListingReferralFee,gciSummary,prepareOperation,mergeVisible,assertRevision,suggestedCampaignBuyers,nextCampaignStage,campaignNextDate,buyerCallBrief,campaignNextMove,ownerUpdate,ownerWhatsAppDraft,ownerWhatsAppNumber,inspectionFollowupQueue,suggestImportCampaign,importDestination,importLinkBlock,prepareImportLink} from './operating-system-data.js';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 // Keep the underlying form value intact for existing drafts, analytics and validation.
 const primaryCallChoices=new Map([['Connected','Connected'],['Left voicemail','Voicemail'],['No answer','No answer'],['Wrong / disconnected','Disconnected']]);
@@ -250,8 +250,6 @@ export function createOperatingSystem(env,practice=null){
         if(prior&&((context.mode!=='team'&&prior.revision>listing.revision)||JSON.stringify(prior)===JSON.stringify(listing)))continue;
         next.set(id,listing);changed.push(listing);
       }
-      const preview=document.querySelector('dialog[data-playbook][open]');
-      if(preview&&(changed.some(x=>x.id===preview.dataset.playbook)||removed.includes(preview.dataset.playbook)))preview.close();
       records=[...next.values()];ready=true;denied=false;message='';
       storage?.modify({records:changed,removeRecords:removed}).catch(()=>{
         if(!same(token)||ticket!==stream)return;storageIssue='Cloud campaigns loaded. The device cache could not update.';render();
@@ -812,7 +810,6 @@ export function createOperatingSystem(env,practice=null){
         <div><dt>Buyer tasks due now</dt><dd>${update.dueBuyerTasks}</dd></div>
         ${milestone?`<div><dt>Next date · ${esc(milestone[0])}</dt><dd>${esc(dateLabel(milestone[1]))}</dd></div>`:''}</dl>
       ${update.sameDayVisits?`<p class="os-muted os-owner-evidence">${update.sameDayVisits} same-day ${update.sameDayVisits===1?'visit is':'visits are'} excluded because the timing relative to the vendor call isn’t confirmed.</p>`:''}
-      ${playAllowed(l)?button('Campaign playbook','playbook',l.id):''}
       ${practice?'':`<details class="os-disclosure os-owner-update-details" data-os-expand="owner-share"${expand('owner-share')}><summary>WhatsApp vendor summary</summary><div id="osOwnerShare">${ownerShare?.listingId===l.id?ownerShareMarkup(l):''}</div></details>`}
       <details class="os-disclosure os-owner-update-details" data-os-expand="owner-feedback"${expand('owner-feedback')}><summary>Buyer feedback <span>${update.feedback.length||'None logged'}</span></summary>
         ${feedback?`<p class="os-muted">Logged buyer call notes. Check what’s appropriate to share.</p>${feedback}${update.feedback.length>5?button('See all in History','detail-tab','activity'):''}`:'<p class="os-muted">No connected buyer call notes recorded in this period.</p>'}</details>
@@ -921,124 +918,6 @@ export function createOperatingSystem(env,practice=null){
     try{return JSON.parse(localStorage.getItem(planKey(l))||'{}')||{}}catch{return {}}
   }
   const planning=l=>l&&!l.archived&&!l.importDraft&&!['Withdrawn','Lost','Settled'].includes(l.stage);
-  const playTeam=()=>context.mode==='team'?context.scope:'';
-  const styleKey=()=> 'agnt:play-style:'+JSON.stringify([context.uid,context.mode,context.scope]);
-  function playAllowed(l){
-    return !!(l&&context&&!practice&&ready&&!denied&&same(generation)&&!teamLocked()&&!l.archived&&!l.importDraft&&!['Lost','Withdrawn'].includes(l.stage)&&
-      [l.leadUid,l.associateUid,...l.tasks.map(t=>t.assignedToUid)].includes(context.uid));
-  }
-  function playRows(l,plan=campaignPlan(l,targetsFor(l),env.today()),queue=runQueue(l)){
-    return communicationPlan(l,{today:env.today(),uid:context.uid,plan,queue});
-  }
-  function playEntry(l){
-    if(!playAllowed(l))return '';
-    return `<div class="os-section-head"><div><h3>Campaign updates</h3><p class="os-muted">Messages and vendor reports</p></div>${button('Playbook','playbook',l.id)}</div>`;
-  }
-  function playWho(l,r){
-    if(!r.buyerId&&!r.ownerId)return {name:r.role,phone:'',person:'',team:playTeam(),restricted:true,revision:l.revision};
-    return outreachRecipient({listingId:l.id,buyerId:r.buyerId,ownerId:r.ownerId});
-  }
-  function playIssue(l,r,directory){
-    if(r.block)return r.block;
-    if(outbox.some(o=>o.listingId===l.id))return 'Wait for campaign changes to sync.';
-    if(!r.buyerId&&!r.ownerId)return '';
-    const who=playWho(l,r);
-    if(!who?.name||!mobileKey(who.phone))return 'Check the linked name and Australian mobile.';
-    const person=r.buyerId?l.buyers.find(x=>x.id===r.buyerId):l;
-    const mobile=mobileKey(who.phone);
-    if(l.buyers.some(b=>mobileKey(b.phone)===mobile&&(b.doNotContact||b.doNotSms)))return 'Messaging is restricted for this number.';
-    if(person?.contactId&&person.contactOwnerUid!==context.uid)return 'Ask the contact owner to verify this link and permission.';
-    
-    return env.playProblem(who,directory);
-  }
-  function showPlaybook(id,focus='',offset=0){
-    const l=byId(id);if(!playAllowed(l))return env.toast('Verify campaign access and assignment first.');
-    const token=generation,today=env.today(),snapshot=JSON.stringify(l);
-    const current=()=>same(token)&&playAllowed(byId(id))&&today===env.today()&&JSON.stringify(byId(id))===snapshot;
-    const back=()=>{if(current())showPlaybook(id,focus,offset)};
-    let index,style,entries;
-    try{
-      index=env.playIndex(playTeam());
-      style=Number(localStorage.getItem(styleKey()))||0;
-      entries=playRows(l).map(row=>({row,receipt:index(row.key)}));
-    }catch{return env.toast('Check device storage. Reopen the playbook before sharing.')}
-    const directory=env.playDirectory(),order=e=>e.receipt?.pending?0:e.receipt?.state==='confirmed'?4:e.row.priority&&(!e.row.due||e.row.due<=today)?1:e.row.report?2:3;
-    entries.sort((a,b)=>order(a)-order(b)||(a.row.due||'9999').localeCompare(b.row.due||'9999'));
-    const ix=entries.findIndex(e=>e.row.key===focus);
-    if(ix>=0)entries.unshift(entries.splice(ix,1)[0]);
-    const size=12,page=entries.slice(offset,offset+size);
-    const line=({row:r,receipt},i)=>{
-      const issue=playIssue(l,r,directory),sent=receipt?.state==='confirmed',pending=receipt?.pending;
-      const who=playWho(l,r),label=r.buyerId?who?.name:'';
-      const copy=!r.ownerId&&!r.buyerId,channel=copy?'Copy':r.report&&ownersFor(l).length===1?'WhatsApp group or SMS':'SMS';
-      const result=sent?'Confirmed by you · '+new Date(receipt.confirmedAt).toLocaleDateString('en-AU')+' · '+Math.max(0,Math.round((receipt.confirmedAt-receipt.at)/60000))+' min from draft':pending?'Check before another handoff':receipt?'Last attempt not sent':'';
-      return `<div class="field-recipient" data-play="${r.code}"><b>${esc([r.title,label].filter(Boolean).join(' · '))}</b>
-        <small>${esc([r.role,channel,r.owner===context.uid?'You':name(r.owner),r.due?'Due '+dateLabel(r.due):''].filter(Boolean).join(' · '))}</small><small>${esc(r.reason)}</small>
-        ${result?'<small>'+esc(result)+'</small>':''}
-        <div class="play-actions">${pending?`<button data-result="${i}">Review outcome</button>`:sent?'':issue?`<p class="field-warning">${esc(issue)}</p>`:
-          `<button data-compose="${i}" data-channel="${copy?'copy':'sms'}">${copy?'Preview update':'Review SMS'}</button>${r.report&&ownersFor(l).length===1?`<button data-compose="${i}" data-channel="group">Preview group update</button>`:''}`}
-        ${r.taskId?`<button data-task-row="${i}">View action</button>`:''}
-        ${!pending&&!sent&&(issue||r.route==='plan')?`<button data-fix="${i}">${esc(r.block&&r.route==='link'?'Add link':r.route==='plan'&&(!issue||r.block)?'Review plan':r.block&&r.route==='stage'?'Review dates':r.buyerId?'Check buyer':'Check campaign')}</button>`:''}
-      </div></div>`;
-    };
-    const waiting=index.pending.filter(p=>p.listingId===id&&!entries.some(e=>e.receipt?.id===p.id));
-    const d=fieldDialog({title:'Campaign playbook',eyebrow:l.address,body:`<p>${esc(l.stage)} · ${entries.filter(e=>e.receipt?.state==='confirmed').length} confirmed by you for these steps on this device. Check with your team before sharing.</p>
-      ${waiting.map((p,i)=>`<button data-older="${i}">Review earlier handoff · ${esc(p.title)}</button>`).join('')}
-      ${!navigator.onLine?'<p>Offline · check saved facts again when connected.</p>':''}
-      ${page.map(line).join('')||'<p>No messages due for your role at this stage. Check campaign actions and dates.</p>'}
-      ${offset?'<button data-plays="-1">Previous updates</button>':''}${offset+size<entries.length?'<button data-plays="1">More updates</button>':''}
-      <details><summary>Team Pana · message style</summary>
-      <label>Closing for my drafts on this device<select data-closing>${playClosings.map((x,i)=>`<option value="${i}" ${i===style?'selected':''}>${esc(x||'No extra closing')}</option>`).join('')}</select></label>
-      <button data-reset-style>Reset closing</button><small role="status" data-style-status></small></details>
-      <details><summary>Agency checks · optional</summary><p>Only use agency-approved steps. Save status only in a campaign action visible to the team. Keep identity, screening and payment details outside AGNT. A tick does not certify compliance.</p>
-      ${agencyChecks.map((t,i)=>{const match=l.tasks.find(a=>a.title===t);return `<button data-check="${i}">${match?(match.status==='done'?'Done · ':'View · '):'Add · '}${esc(t)}</button>`}).join('')}</details>`});
-    d.dataset.playbook=id;d.dataset.restricted='1';
-    function saveStyle(value){
-      if(!current())return d.close();
-      try{
-        localStorage.setItem(styleKey(),String(value));style=value;
-        d.querySelector('[data-closing]').value=String(value);d.querySelector('[data-style-status]').textContent='Saved for your drafts on this device.';
-      }catch{d.fail('Could not save the preference.')}
-    }
-    d.querySelector('[data-closing]').onchange=e=>saveStyle(Number(e.target.value));
-    d.onclick=e=>{
-      const b=e.target.closest('button');if(!b||!d.open||b.hasAttribute('data-field-close'))return;
-      if(!current()){d.close();return env.toast('Campaign changed. Reopen the playbook.')}
-      const data=b.dataset;
-      if(data.older!==undefined)return env.playReview(waiting[data.older].id);
-      if(data.plays)return showPlaybook(id,focus,offset+size*Number(data.plays));
-      if(data.resetStyle!==undefined)return saveStyle(0);
-      if(data.check!==undefined){
-        const title=agencyChecks[data.check],task=l.tasks.find(t=>t.title===title);
-        d.close();return showEditor('task',l,task?.id||'',task?null:{title,dueDate:today,assignedToUid:context.uid,kind:'Campaign'});
-      }
-      const entry=page[data.result??data.taskRow??data.fix??data.compose];if(!entry)return;
-      const {row:r,receipt}=entry;
-      if(data.result!==undefined)return env.playReview(receipt.id);
-      if(data.taskRow!==undefined){d.close();return showEditor('task',l,r.taskId)}
-      if(data.fix!==undefined){
-        d.close();
-        if(r.route==='plan'&&planning(l)&&(!playIssue(l,r)||r.block))return reviewPlan(l);
-        if(r.block&&r.route==='link')return showEditor('link',l);
-        if(r.block&&r.route==='stage')return showEditor('stage',l,'',{stage:l.stage});
-        return r.buyerId?showEditor('buyer',l,r.buyerId):showEditor('listing',l);
-      }
-      const copy=data.channel!=='sms';
-      const resolve=()=>current()&&playRows(byId(id)).some(x=>x.key===r.key&&x.body===r.body)?playWho(l,r):null;
-      const problem=()=>!current()?'Reopen the campaign.':playIssue(l,r);
-      const issue=problem();if(issue)return d.fail(issue);
-      const row={listingId:id,buyerId:r.buyerId,ownerId:r.ownerId,play:r.key,playRevision:l.revision};
-      const body=[r.body,playClosings[style]].filter(Boolean).join('\n\n');
-      const draft=env.playCompose({row,ref:JSON.stringify([playTeam(),id,r.buyerId,r.ownerId||r.role]),resolve,problem,title:r.title,source:copy?'campaign-copy':'campaign',
-        message:body,address:l.address,reason:l.address,copy:copy?(r.report?'Existing vendor WhatsApp group':'Verified '+r.role.toLowerCase()+' conversation'):'',marketing:!copy||r.report,onCancel:back});
-      if(draft?.dataset.smsCompose){
-        draft.dataset.playbook=id;draft.dataset.restricted='1';
-        // A preview is local, ephemeral and distinct from an attempted handoff.
-        row.preparedAt=Date.now();
-      }
-    };
-  }
-
   function planSummary(l){
     if(!planning(l))return '';
     const model=campaignPlan(l,targetsFor(l),env.today());
@@ -1090,7 +969,7 @@ export function createOperatingSystem(env,practice=null){
     if(detailTab==='overview'){
       const sold=isSoldCampaign(l),sale=sold?`<section class="os-section os-sale-summary" aria-label="Sale summary"><div class="os-section-head"><h3>Sale summary</h3>${button('View figures','detail-tab','finance')}</div>${saleSnapshot(l)}</section>`:'';
       const dates=[['Pitch',l.pitchDate],['Listed',l.listedDate],['Launch',l.launchDate],['Auction',l.auctionDate],['Exchange',l.exchangeDate],['Expected settlement',sold?'':l.settlementDate]].filter(([,date])=>date);
-      body=sale+`<section class="os-section" id="campaignActions">${planSummary(l)}${playEntry(l)}<div class="os-section-head"><div><h3>${queue.length?'Next actions':'Actions up to date'}</h3></div>${button('+ Add action','task',l.id)}</div>${queue.length?taskRows(queue,{buyerLinks:true}):'<p class="os-muted">Add the next step or move the campaign forward.</p>'}${done.length?`<details class="os-disclosure" data-os-expand="completed"${expanded.has(l.id+':completed')?' open':''}><summary>Completed actions <span>${done.length}</span></summary>${taskRows(done.map(task=>({listing:l,task})),{buyerLinks:true})}</details>`:''}<details class="os-disclosure"><summary>Stage checklist</summary><p class="os-muted">Starter actions are assigned to your lead and associate. Without an associate, the lead takes responsibility.</p>${button('Apply stage checklist','checklist',l.id)}</details></section><section class="os-section"><div class="os-section-head"><h3>Campaign dates</h3>${button('Update stage & dates','progress',l.id)}</div>${dates.length?`<dl class="os-facts">${dates.map(([label,date])=>`<div><dt>${label}</dt><dd>${dateLabel(date)}</dd></div>`).join('')}</dl>`:'<p class="os-muted">Add launch, auction and settlement dates as they are confirmed.</p>'}</section><section class="os-section"><div class="os-section-head"><h3>Campaign brief</h3>${button('Edit','edit',l.id)}</div><p class="os-note">${esc(l.notes||'Record what matters to the vendor, campaign priorities and the agreed plan.')}</p></section><section class="os-section"><div class="os-section-head"><h3>Documents & links</h3>${button('+ Add link','link',l.id)}</div>${l.links.map(link=>`<div class="os-link-row"><a href="${esc(safeUrl(link.url))}" target="_blank" rel="noopener noreferrer">${esc(link.label)} <span aria-hidden="true">↗</span></a></div>`).join('')||'<p class="os-muted">Keep the contract, marketing folder and vendor report close.</p>'}</section>`;
+      body=sale+`<section class="os-section" id="campaignActions">${planSummary(l)}<div class="os-section-head"><div><h3>${queue.length?'Next actions':'Actions up to date'}</h3></div>${button('+ Add action','task',l.id)}</div>${queue.length?taskRows(queue,{buyerLinks:true}):'<p class="os-muted">Add the next step or move the campaign forward.</p>'}${done.length?`<details class="os-disclosure" data-os-expand="completed"${expanded.has(l.id+':completed')?' open':''}><summary>Completed actions <span>${done.length}</span></summary>${taskRows(done.map(task=>({listing:l,task})),{buyerLinks:true})}</details>`:''}<details class="os-disclosure"><summary>Stage checklist</summary><p class="os-muted">Starter actions are assigned to your lead and associate. Without an associate, the lead takes responsibility.</p>${button('Apply stage checklist','checklist',l.id)}</details></section><section class="os-section"><div class="os-section-head"><h3>Campaign dates</h3>${button('Update stage & dates','progress',l.id)}</div>${dates.length?`<dl class="os-facts">${dates.map(([label,date])=>`<div><dt>${label}</dt><dd>${dateLabel(date)}</dd></div>`).join('')}</dl>`:'<p class="os-muted">Add launch, auction and settlement dates as they are confirmed.</p>'}</section><section class="os-section"><div class="os-section-head"><h3>Campaign brief</h3>${button('Edit','edit',l.id)}</div><p class="os-note">${esc(l.notes||'Record what matters to the vendor, campaign priorities and the agreed plan.')}</p></section><section class="os-section"><div class="os-section-head"><h3>Documents & links</h3>${button('+ Add link','link',l.id)}</div>${l.links.map(link=>`<div class="os-link-row"><a href="${esc(safeUrl(link.url))}" target="_blank" rel="noopener noreferrer">${esc(link.label)} <span aria-hidden="true">↗</span></a></div>`).join('')||'<p class="os-muted">Keep the contract, marketing folder and vendor report close.</p>'}</section>`;
     }
     if(detailTab==='buyers'){
       const today=env.today(),suggestions=suggestedCampaignBuyers(l,env.contacts(),{uid:context.uid,excludedIds:new Set(env.excludedContacts?.()||[])}).slice(0,8);
@@ -1572,7 +1451,6 @@ export function createOperatingSystem(env,practice=null){
   function renderSchedule(){const host=document.getElementById('osSchedule');if(host){if(!host.hidden)host.hidden=true;if(host.firstChild)host.replaceChildren();}}
   async function handle(event){
     const b=event.target.closest('[data-os]');if(!b)return;if(b.closest('#osSchedule')&&!['today-scope','toggle-task'].includes(b.dataset.os)){returnToday=true;todayScroll=document.getElementById('scheduleView')?.scrollTop||0;todayDate=scheduleDate();}const action=b.dataset.os,id=b.dataset.id,l=byId(id);try{
-      if(action==='playbook'&&l)return showPlaybook(l.id);
       if(action==='review-plan'&&l)return reviewPlan(l);
       if(action==='today-scope'){todayTeam=!todayTeam;savePlace();renderSchedule();env.scheduleChanged?.();return;}
       if(action==='open-callbacks'){if(!l)return;open('listings',l.id);detailTab='buyers';savePlace();render();return;}
@@ -1990,51 +1868,7 @@ export function createOperatingSystem(env,practice=null){
           open:()=>{open('listings',l.id,()=>{detailTab='buyers'});focusNextMoveBuyer(b.id)}});
       }
     }
-    // Enrich the same task / inspection / launch identity. Explicit task completion
-    // stays independent of the agent's private message receipt.
-    if(env.playIndex){
-      const positions=new Map(rows.map((r,i)=>[JSON.stringify(r.id),i]));
-      let index;
-      try{index=env.playIndex(playTeam())}catch{return rows}
-      const eligible=visible().filter(l=>playAllowed(l)&&!blocked.has(l.id)&&!outbox.some(o=>o.listingId===l.id));
-      for(const l of eligible){
-        const plan=campaignPlan(l,targetsFor(l),today),queue=runQueue(l);
-        const buyerSteps=new Map(queue.map(q=>[q.buyerId,q]));
-        const next=campaignNextMove(l,{uid,today,excludedIds});
-        let urgent=null;
-        const messages=playRows(l,plan,queue);
-        for(const prior of index.pending)if(prior.listingId===l.id&&!messages.some(m=>m.key===prior.play)){
-          rows.push({id:['review',l.id,prior.id],title:'Review earlier handoff',why:l.address+' · '+prior.title+' · You',rank:1,open:()=>env.playReview(prior.id)});
-        }
-        for(const r of messages){
-          let receipt;
-          try{receipt=index(r.key)}catch{continue}
-          const pending=receipt?.pending,visit=buyerSteps.get(r.buyerId);
-          let id=r.taskId?['task',l.id,r.taskId]:visit?['inspection',l.id,r.buyerId,visit.date]:['update',l.id,r.key];
-          if(['contract','delay'].includes(r.code)&&!r.taskId&&positions.has(JSON.stringify(['launch',l.id,plan.dates.launch])))id=['launch',l.id,plan.dates.launch];
-          const pos=positions.get(JSON.stringify(id)),base=rows[pos];
-          if(receipt?.state==='confirmed'){
-            if(base&&id[0]==='inspection')rows[pos]=null;
-            continue;
-          }
-          if(!pending&&(!r.priority||r.due&&r.due>today||!base&&r.taskId&&l.tasks.some(t=>t.id===r.taskId&&t.status==='done')&&r.code!=='invoice'))continue;
-          if(!pending&&!base&&r.due&&r.due<addDays(today,-7)&&['live','settled','exchange','after'].includes(r.code))continue;
-          if(!pending&&r.buyerId&&!base)continue;
-          if(!pending&&base&&base.play)continue;
-          const evidence=r.buyerId&&next?.buyer?.id===r.buyerId?next.evidence:'';
-          const rank=pending?1:base?.rank??(r.code==='offer'||r.code==='delay'||r.code==='contract'&&r.due&&r.due<=today?1:r.block?2:4);
-          const item={id,play:true,title:pending?'Review outcome · '+r.title:base?.title||r.title,
-            why:[base?.why||l.address,base&&r.title,evidence&&!base?evidence:'',r.block||r.reason,r.owner===uid?'You':name(r.owner)].filter(Boolean).join(' · '),
-            due:base?.due||r.due||'',rank,open:()=>{open('listings',l.id);showPlaybook(l.id,r.key)}};
-          if(base)rows[pos]=item;
-          else if(pending)rows.push(item);
-          else if(!urgent||item.rank<urgent.rank||item.rank===urgent.rank&&(item.due||'9999')<(urgent.due||'9999'))urgent=item;
-        }
-        if(urgent)rows.push(urgent);
-      }
-    }
-    return rows.filter(Boolean);
-
+    return rows;
   }
   return {accessChanged,priorityActions,outreachRecipient,refreshInspectionRows,highlightInspectionBooking,offerWalkthrough:startWalkthrough,openScheduledTasks(){const scroll=document.getElementById('scheduleView')?.scrollTop||0,date=scheduleDate();open('chase','',()=>{returnToday=true;todayScroll=scroll;todayDate=date;mine=!todayTeam;chaseDue=true;});},scheduleWorkload,vendorLogOptions,saveContactCallCampaigns,propertyHistory,linkVisitor,returnFromRunBuyer,syncContext,stop,open,visit,leaving,restore,renderSchedule,render,fromContact(id){
     open('listings');if(!context){env.toast('Choose Solo or a team in Profile first.');return}
