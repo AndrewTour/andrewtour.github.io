@@ -1,4 +1,4 @@
-// AGNT message review 3.0.0-rc.4. All opens require a user gesture.
+// AGNT message review 3.0.0-rc.5. All opens require a user gesture.
 import {mobileKey,counts,unresolved,smsTemplates} from './outreach.js';
 import {fieldDialog,htmlText as esc} from './field-dialog.js';
 
@@ -28,22 +28,23 @@ export function createMessageReview(env){
   }
   function review(id,fromHistory=false,offset=0){
     const b=journal.read().find(x=>x.id===id);if(!b)return;
+    const copy=b.source==='campaign-copy';
     const active=env.current(),n=counts(b),many=b.rows.length>1,chunk=30;
     const ordered=b.rows.slice().sort((a,b)=>Number(unresolved(b))-Number(unresolved(a)));
     const current=ordered.slice(offset,offset+chunk);
     const detail=ordered.length>chunk?`<p>${offset+1}–${offset+current.length} of ${ordered.length}. Save changes before changing pages.</p>`:'';
     const d=fieldDialog({eyebrow:formatTime(b.at),title:n.pending?'Review messages':'Message history',back:fromHistory?'Back':'Close',onExit:()=>{if(fromHistory&&active())history()},
       body:`<strong>${esc(b.title)}</strong><p>${summary(b)}</p>
-      ${n.pending?'<p>Check Messages on your phone. Confirm only what you sent. Unknown results stay here and won’t be sent again automatically.</p>':''}
+      ${n.pending?`<p>${copy?'Check the intended conversation. A copy request does not mean anything was sent.':'Check Messages on your phone. Confirm only what you sent. Unknown results stay here and won’t be sent again automatically.'}</p>`:''}
       ${detail}
       ${current.map((r,i)=>{
         const who=env.label(r,b)||'Recipient '+(b.rows.indexOf(r)+1);
         const choose=unresolved(r)&&r.state!=='confirming';
-        return `<div class="field-recipient"><b>${esc(who)}</b><small>${labels[r.state]}${r.receiptOnly?' · private receipt only':''}</small>
+        return `<div class="field-recipient"><b>${esc(who)}</b><small>${copy&&r.state==='launched'?'Copy requested · check outcome':labels[r.state]}${r.receiptOnly?' · private receipt only':''}</small>
           ${r.message&&unresolved(r)?`<details><summary>Prepared draft</summary><p>${esc(r.message)}</p></details>`:''}
           ${choose&&many?`<select aria-label="Outcome for ${esc(who)}" data-recipient="${i}"><option value="">Unknown</option>${r.state==='launched'?'<option value="sent">I sent this</option>':''}<option value="skipped">Skipped</option><option value="cancelled">Not sent</option><option value="failed">Failed</option></select>`:''}</div>`;
       }).join('')}
-      ${n.pending?`<div class="field-actions">${many?'<button type="button" class="field-primary" data-save-sms="selected">Save reviewed results</button>':n.confirming?'<button type="button" class="field-primary" data-save-sms="selected">Retry saving</button>':`${n.launched?'<button type="button" class="field-primary" data-save-sms="sent">I sent this SMS</button>':''}<button type="button" data-save-sms="cancelled">Not sent</button><button type="button" data-save-sms="failed">Failed to open</button>`}
+      ${n.pending?`<div class="field-actions">${many?'<button type="button" class="field-primary" data-save-sms="selected">Save reviewed results</button>':n.confirming?'<button type="button" class="field-primary" data-save-sms="selected">Retry saving</button>':`${n.launched?`<button type="button" class="field-primary" data-save-sms="sent">${copy?'I sent this update':'I sent this SMS'}</button>`:''}<button type="button" data-save-sms="cancelled">Not sent</button><button type="button" data-save-sms="failed">${copy?'Copy failed':'Failed to open'}</button>`}
       ${many&&n.pending>Number(n.confirming||0)?'<button type="button" data-save-sms="cancelled">Remaining messages weren’t sent</button>':''}</div>`:''}
       ${offset?'<button type="button" data-review-page="-1">Previous recipients</button>':''}
       ${offset+chunk<ordered.length?'<button type="button" data-review-page="1">Next recipients</button>':''}
@@ -102,21 +103,21 @@ export function createMessageReview(env){
     const active=env.current(),initial=options.resolve(),revision=journal.revision();
     if(!initial)return env.toast('Recipient is no longer available.');
     const number=mobileKey(initial.phone);
-    if(!number)return env.toast('Check the Australian mobile number first.');
-    const error=env.check(initial,number);
+    if(!number&&!options.copy)return env.toast('Check the Australian mobile number first.');
+    const error=options.copy?options.problem():env.check(initial,number);
     if(error)return env.toast(error);
-    const prior=journal.read().find(b=>b.rows.some(r=>unresolved(r)&&(r.number===number||r.person&&r.person===initial.person||options.ref&&options.ref===r.ref)));
+    const prior=journal.read().find(b=>b.rows.some(r=>unresolved(r)&&(number&&r.number===number||r.person&&r.person===initial.person||options.ref&&options.ref===r.ref)));
     if(prior)return review(prior.id);
-    const templates=smsTemplates({suggested:options.message,agent:env.agent(),first:env.first(initial.name),address:options.address});
+    const templates=options.row?.play?[[options.title,options.message]]:smsTemplates({suggested:options.message,agent:env.agent(),first:env.first(initial.name),address:options.address});
     const message=templates[0][1];
-    const d=fieldDialog({eyebrow:options.title,title:'Review SMS',back:'Cancel',onExit:options.onCancel,
-      body:`<strong>${esc(initial.name||'Recipient')}</strong><p>${esc(initial.phone)}${options.reason?' · '+esc(options.reason):''}</p>
-      ${env.recent(initial,number)?'<p class="field-warning">Recent contact or earlier launch. Check Messages before continuing.</p>':''}
-      <label>Template<select data-sms-template>${templates.map(([label],i)=>`<option value="${i}">${esc(label)}</option>`).join('')}</select></label>
-      <label>Message<textarea data-sms-body rows="5" maxlength="10000">${esc(message)}</textarea></label>
-      <p>Review the number, permission and wording. You’ll send it yourself in Messages.</p>
+    const d=fieldDialog({eyebrow:options.title,title:options.copy?'Review update':'Review SMS',back:'Cancel',onExit:options.onCancel,
+      body:`<strong>${esc(initial.name||'Recipient')}</strong><p>${esc(options.copy?options.copy:initial.phone)}${options.reason?' · '+esc(options.reason):''}</p>
+      ${!options.copy&&env.recent(initial,number)?'<p class="field-warning">Recent contact or earlier launch. Check Messages before continuing.</p>':''}
+      <label${options.row?.play?' hidden':''}>Template<select data-sms-template>${templates.map(([label],i)=>`<option value="${i}">${esc(label)}</option>`).join('')}</select></label>
+      <label>Message<textarea data-sms-body rows="${options.row?.play?9:5}" maxlength="10000">${esc(message)}</textarea></label>
+      <p>${options.copy?'Check the wording and permission. Paste only in the verified conversation. Copying puts the text on your device clipboard.':'Review the number, permission and wording. You’ll send it yourself in Messages.'}</p>
       ${options.marketing?'<label class="field-check"><input type="checkbox" data-sms-permission> I checked permission, sender details and opt-out instructions.</label>':''}
-      <button type="button" class="field-primary" data-open-sms>Open Messages</button>`});
+      <button type="button" class="field-primary" data-open-sms>${options.copy?'Copy update':'Open Messages'}</button>`});
     d.dataset.smsCompose=options.source;if(initial.restricted)d.dataset.restricted='1';
     const text=d.querySelector('textarea'),select=d.querySelector('select'),open=d.querySelector('[data-open-sms]');
     let selected=0;
@@ -124,12 +125,12 @@ export function createMessageReview(env){
       if(text.value&&text.value!==templates[selected][1]&&!confirm('Replace the edited message with this template?')){select.value=String(selected);return}
       selected=Number(select.value);text.value=templates[selected][1];text.focus();
     };
-    open.onclick=()=>journal.exclusive(()=>{
+    open.onclick=()=>journal.exclusive(async()=>{
       if(!active()||!d.open||open.disabled)return;
       if(revision!==journal.revision())return d.fail('Message history changed. Check it and reopen this draft.');
       const who=options.resolve(),draft=text.value.trim();
       if(!who||who.person!==initial.person||mobileKey(who.phone)!==number||who.revision!==initial.revision)return d.fail('Recipient or source changed. Reopen the draft.');
-      const issue=env.check(who,number);
+      const issue=options.problem?.()||(!options.copy&&env.check(who,number));
       if(issue)return d.fail(issue);
       const permission=d.querySelector('[data-sms-permission]');
       if(options.marketing&&!permission.checked){
@@ -141,13 +142,27 @@ export function createMessageReview(env){
       try{
         const row={...options.row,ref:options.ref||'',person:who.person||''};
         // Team details stay behind the verified source. The private journal retains IDs only.
-        if(who.restricted)row.restricted=true;else{row.number=number;row.message=draft}
+        if(who.restricted||options.copy)row.restricted=true;else{row.number=number;row.message=draft}
         const b=journal.prepare({title:options.title,source:options.source,rows:[row],team:who.team||'',eventId:options.eventId||''});
-        journal.launched(b.id);review(b.id);refresh();
-        env.open(number,draft);
+        journal.launched(b.id);
+        if(options.copy){
+          try{await navigator.clipboard.writeText(draft)}
+          catch{
+            if(!active())return;
+            journal.failedCopy(b.id);refresh();env.playChanged();
+            if(d.open)d.fail('Copy failed. Go back and reopen the draft to try again.');
+            return;
+          }
+          if(!active()||!d.open)return;
+          review(b.id);refresh();env.toast('Copied. Send it yourself, then confirm.');
+        }else{
+          review(b.id);refresh();env.open(number,draft);
+        }
+        if(options.row?.play&&active())env.playChanged();
+
       }catch(err){
-        if(d.open){open.disabled=false;d.fail(err.message)}
-        else env.toast('Check Messages before trying again. Use message review to record the result.');
+        if(active()&&d.open){open.disabled=false;d.fail(err.message)}
+        else if(active())env.toast('Check Messages before trying again. Use message review to record the result.');
       }
     }).catch(err=>{if(active()&&d.open)d.fail(err.message)});
     return d;

@@ -1,4 +1,4 @@
-// AGNT field dialogs 3.0.0-rc.4. Native modality, keyboard focus and safe areas.
+// AGNT field dialogs 3.0.0-rc.5. Native modality, keyboard focus and safe areas.
 export const htmlText=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export function closeFieldDialog(){document.querySelector('dialog.agnt-field')?.close()}
 export function fieldDialog({title,eyebrow='',body,back='Close',onExit}){

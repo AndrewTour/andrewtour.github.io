@@ -1,4 +1,4 @@
-// AGNT Campaign data 2.31.8 — pure listing, action and commission rules.
+// AGNT Campaign data 3.0.0-rc.5 — pure listing, action and commission rules.
 export const STAGES=['Pitched','Pending','Listed','Live','Under Offer','Sold','Settled','Lost','Withdrawn'];
 export const CLOSED=new Set(['Settled','Lost','Withdrawn']);
 export const text=(v,max=240)=>String(v??'').trim().slice(0,max);
@@ -277,6 +277,7 @@ const itemCount=(n,one,many=one+'s')=>n+' '+(n===1?one:many);
 export function ownerWhatsAppDraft({address,summary:s,variation='quick'}){
   const place=text(address,240).replace(/\s+/g,' ');
   const start='Hi, a quick update on '+place+'.';
+  if(variation==='salutation')return start;
   const range=s.lastCall?'Since '+ownerDraftDate.format(new Date(s.sinceDay+'T12:00:00Z')):'Over the last seven days';
   const calls=s.spoken?range+', we spoke with '+itemCount(s.spoken,'buyer')+'.':'';
   const visits=s.inspections?'We recorded '+itemCount(s.inspections,'inspection visit')+' from '+itemCount(s.inspectedBuyers,'buyer')+'.':'';
